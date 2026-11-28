@@ -18,6 +18,7 @@ What is built, on which heads, which suites pass, and what is next. For core dev
 | `TraitTables`, `TraitCSV`, `TraitReport` | `unified` | e1ec1f4, 094dcb2, ec34d12 | the table library, the CSV reader, the report against pandas |
 | `forks` | forks, `unified` | a3a37d6 | Tables, DataFrames and CSV ported, with upstream's suites |
 | `ndport` | `main` | e8e1e00 | NetworkDynamics (its branch `unified` 4992049), Graphs and GraphMakie ported, with the workload |
+| `wt/w19-julia` | julia, `w19-traits-v4-head` | ad99d1d2ae | the changes to Julia as patches for upstream: 68 commits on v1.13.2 ([the inventory §5](design/julia-changes.md#patches)) |
 | `julia-vanilla` | julia, v1.13.2 | 45b6d15e34 | plain Julia: the baseline |
 
 The suites below ran on these heads, but for the library: the round's rows (E-519 to E-523) and NetworkDynamics' subset ran at the freeze `round-2026-11-c`, whose library is TraitWorld 42d60e1. The gates, the library's suite, the examples and the suites of the ODE port, TraitTables and TraitMakie ran on 57879c3 too. The gates (75 and 9), the library's suite (120 testsets), the examples (33, 129, 10), the ODE port's suite, NetworkDynamics' subset and the four trimmed programs (0 errors, each output equal to a session's) ran on `next` 7fdfa7e0f8 with TraitWorld 0f54043 (the gates now 97 and 9), TraitDifferentialEquations 21a5aa5 and NetworkDynamics 4992049.
@@ -59,7 +60,7 @@ Base's own test files against the vanilla control, and the acceptance cases of t
 
 ## 4. What is next
 
-The last stage of [the next iteration](plans/2026-11-15-next-iteration.md), in [the work queue](record/todo.md): the changes to Julia as patches for upstream (W-19).
+The next iteration is done: [the work queue](record/todo.md) is empty, and the order of work that follows is a question for the user ([open issue Q-2](open-issues.md#1-questions-for-the-user)).
 
 The round at the freeze `round-2026-11-c` and the work after it are in [the evidence](design/evidence.md) and [the synthesis](plans/2026-11-14-synthesis.md) §8.
 

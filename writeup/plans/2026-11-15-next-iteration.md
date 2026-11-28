@@ -1,6 +1,6 @@
 # The next iteration: one plan from the synthesis and the review
 
-**Status:** adopted (2026-11-15, the user: "Have Opus agents implement the plan"). Written in the main session as a proposal the same day. Not normative: nothing here is in force until it is written into a reference. How it is run: §6.
+**Status:** done (2026-11-28: stage 8, the patches for upstream, W-19, is made; what follows is open issue Q-2). Adopted 2026-11-15 (the user: "Have Opus agents implement the plan"). Written in the main session as a proposal the same day. Not normative: nothing here is in force until it is written into a reference. How it is run: §6.
 
 The user (2026-11-15): "What would be the best way to act on the Synthesis+Review? Would it make sense to write a consolidated implementation plan that a new session can pick up?"
 

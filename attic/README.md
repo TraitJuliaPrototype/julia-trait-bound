@@ -246,3 +246,9 @@ Keys, entries and workers, trait objects, the first ports. The library of that t
 
 What it harvested is the notebook, `writeup/record/harvest-2026-11.md`.
 
+## The patches for upstream, done 2026-11-28
+
+| Document | What it was |
+|---|---|
+| [`writeup/plans/2026-11-22-upstream-series.md`](writeup/plans/2026-11-22-upstream-series.md) | the plan for the facts series and the traits series (W-19): the diff by part, the order, what does not go upstream as it is (§5) |
+

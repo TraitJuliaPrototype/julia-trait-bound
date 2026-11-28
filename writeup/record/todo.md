@@ -11,7 +11,7 @@ The work an agent can do: what is to be done, in what order, and the first step 
 
 ## The order
 
-1. The rest of the patches for upstream: the traits series (W-19).
+The queue is empty: the next iteration is done. What follows is a question for the user ([open issue Q-2](../open-issues.md#1-questions-for-the-user)).
 
 No item claims better steady-state speed. A slowdown found is recorded as a tension ([the goals](../goals.md) §3).
 
@@ -19,4 +19,3 @@ No item claims better steady-state speed. A slowdown found is recorded as a tens
 
 | ID | Work | First step | Source | Status | Links |
 |---|---|---|---|---|---|
-| W-19 | **The changes to Julia as small, self-contained patches** for upstream: as orthogonal as possible, each reviewable by a core developer alone, each marked as useful without traits, belonging to the facts mode, or belonging to traits. **The series is made whole** ([the inventory §5](../design/julia-changes.md#patches); [the plan](../plans/2026-11-22-upstream-series.md)): 25 patches useful without traits (`up/01` to `up/25`, `w19-stack-v2`), the facts series (F0 to F12 with its tests), the traits series (T1 to T17 with S3): 66 commits on v1.13.2, 12,381 lines added; its head builds, passes the gates and Base's tests, and runs the library's suite and the nine loads (E-533, E-534, E-539). Left: rows 182 to 203 of the inventory into the parts they belong to, and what the audit (W-171) still adds; T16 cut in three; testsets in Julia's `test/` for T11 to T17; the parts not built alone, built; the static check of the collectors' roots over the new C; `trimming`'s test run; each patch's message and comments read once more for a core developer; the branch of work-in-progress trees (`w19-traits-v2-cut`) removed when nothing needs it. | Rows 182 to 203 as commits on the stack (`traits-v2/…`), then T16's cut, each compiled, the head built once: the gates all pass (`n38` too). | the user: "Split all the changes to julia into a set of small, self contained and as orthogonal as possible parts. Each should be easily reviewable by a core developer in isolation." | running: the seventh part, in `wt/w19-julia` (the series follows the head; T16's cut; the last parts' tests) | [Julia's changes](../design/julia-changes.md) |

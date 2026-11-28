@@ -96,6 +96,8 @@ What the work taught, stated as it holds now. Each lesson is one sentence in bol
 ## 8. The method
 
 - **Evidence before the build.** Unification passed its first gate on quick runs of minutes. (L85)
+- **A timing that varies by build is measured over several builds.** Method matching's time follows the method cache's hash collisions, and a type's hash mixes its module's build id: three builds of one source gave 198, 208 and 235 ns (E-546).
+- **A merge runs every check its change concerns.** The audit's merges into `next` skipped the static check of GC roots and brought four findings (inventory row 209).
 - **A plan, a hostile review, the review's changes, then the build.** (L96)
 - **A design's claim about Julia's internals is checked against the code by a second reader.** (L86)
 - **Sort every open question into bins by what it blocks.** "Conceptually complete" then has a definition. (L99)
