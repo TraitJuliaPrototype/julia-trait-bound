@@ -239,6 +239,7 @@ Oldest first. The last column names the commit of the earlier line (branch `trai
 | 206 | 545349d2e2 | **W-171:** a lookup asks a lower bound's entries only of a method marked as having one (`jl_method_sig_lower_bounds`). Row 190's cost to a plain load, about half. | traits | [compiler §5.5](../reference/compiler.md#55-a-membership-invalidates-as-a-method-does) |
 | 207 | 726ef30981 | **W-171:** a listed interference between two closed signatures is read from the list (`listed_interference_holds`). Row 198's cost to a plain load. | traits | [compiler §5.2](../reference/compiler.md#52-specificity) |
 | 208 | ba98f879c5 | **W-171:** an opaque closure's call whose test about a set could change by a membership is left to the closure's own test; a positive records its entry. Gate `n58_opaque_closure_set`. Retires C-170. | compiler | [compiler §4.8](../reference/compiler.md#48-negatives-fold-with-an-edge-positives-through-entries) |
+| 209 | 7fdfa7e0f8 | **W-19:** three places of rows 196, 197 and 199 that Julia's static check of GC roots flags: a union's component promised rooted, the walk over the patterns bounded by a set starting its round again where the entries' table may have moved, a lookup's drops read only where `cells_out` is given. | traits | [compiler §5.5](../reference/compiler.md#55-a-membership-invalidates-as-a-method-does) |
 
 <a id="73-branch-next-s3-the-third-wave"></a>
 ## 4. The commits merged from branch `next-s3`

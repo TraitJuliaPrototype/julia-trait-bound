@@ -40,10 +40,10 @@ In this order, each a few minutes at most:
 2. The library's tests, as a file: `julia-next/julia --startup-file=no --project=TraitWorld TraitWorld/test/runtests.jl`. Not after `using TraitWorld` in `Main`: a test must not rest on what `Main` has loaded (a message prints `Core.Dynamic` where `Main` does not see the name).
 3. After a change to the library or a port: the four trimmed programs, `experiments/implementation/w158/m-builds.sh <label>` (0 errors, each output equal to a session's). The gates build trimmed programs with the stub library only.
 4. After a change to Julia's sets, memberships, dispatch at sets or the compiler's folds: the set-folds report, `julia-next/julia --startup-file=no experiments/implementation/audit/set_folds.jl` (about three minutes; 0 mismatches), and its image mode `set_folds_images.jl`.
-3. The examples of `intro/` (`experiments/docs-examples/`).
-4. One or two demonstrators' suites, chosen to reveal a regression first.
-5. Base's four test files against the vanilla control (`experiments/implementation/e262_suites.sh`), for a change to the type system, dispatch or inference.
-6. Julia's static check of GC roots over the changed runtime files (`experiments/implementation/w163/sagc.sh`; 0 findings on the head, as on vanilla) and the globals' roots (`roots.sh`), for a change to the runtime's C code.
+5. The examples of `intro/` (`experiments/docs-examples/`).
+6. One or two demonstrators' suites, chosen to reveal a regression first.
+7. Base's four test files against the vanilla control (`experiments/implementation/e262_suites.sh`), for a change to the type system, dispatch or inference.
+8. Julia's static check of GC roots over the changed runtime files (`experiments/implementation/w163/sagc.sh <tool tree> <tree> <log>`; 0 findings on the head, as on vanilla) and the globals' roots (`roots.sh`), for a change to the runtime's C code. A merge into `next` that touches `src/*.c` runs it before the push: the audit's three merges of 2026-11-23 did not, and brought four findings (inventory row 209).
 
 **Testing a compiler change** (L26, L27, L36):
 - Test at concrete argument types, and by what the runtime compiled. Reflection on the abstract signature, or after a run, shows something else.
