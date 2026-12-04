@@ -11,7 +11,7 @@ The work an agent can do: what is to be done, in what order, and the first step 
 
 ## The order
 
-The next iteration is done. W-172 runs; the order of work after it is a question for the user ([open issue Q-2](../open-issues.md#1-questions-for-the-user)).
+The queue is empty: the next iteration is done. What follows is a question for the user ([open issue Q-2](../open-issues.md#1-questions-for-the-user)).
 
 No item claims better steady-state speed. A slowdown found is recorded as a tension ([the goals](../goals.md) §3).
 
@@ -19,4 +19,3 @@ No item claims better steady-state speed. A slowdown found is recorded as a tens
 
 | ID | Work | First step | Source | Status | Links |
 |---|---|---|---|---|---|
-| W-172 | **Base, the standard libraries and the compiler compiled by facts: what it costs** (E-547). A system image written under the test bed; the compiler compiled by facts, with and without results asserted at its hot dynamic call sites; the compiler's instances a load ends; the deep-G2 share of what a session compiles. | Build julia `e547` (two switches on `next`) in `wt/w171-julia`; the image under `all` by the last image stage's command. | the user, 2026-12-04: "Register this as an experiment and then do the experiment." | running (the main session, `wt/w171-julia`) | E-547; [GT-3](../open-issues.md#gt-3-the-compiler-and-base-are-compiled-plainly); [PE-23](performance-explorations.md) |

@@ -44,11 +44,12 @@ Between G-4 and G-7, against G-1.
   - Loading upstream CSV and DataFrames logs 132 instances of the compiler, against 122 on vanilla; the ODE port's load logs 489 (E-516, `next` cf0f039f51).
   - Upstream's REPL session takes 14.1–14.4 s, against 13.5–13.6 s on vanilla (E-386, `unified` 21c9b33e39).
   - Inference on plain code takes 1.5 times vanilla's (E-389).
-  - Base compiled by facts needs a system image of its own: an empty session under the test bed `all` takes 24–25 s without one (E-275).
+  - Base compiled by facts needs a system image of its own: an empty session under the test bed `all` takes 25.8–26.2 s without one, 0.44–0.54 s with an image written under `all` (product 0.19–0.49 s; E-547, a branch).
+  - The compiler compiled by facts, written into that image by the plain compiler, infers a workload of new functions and types in 3.0–3.1× the plain compiler's time; 2.35× with its functions owner-only; 1.55–1.69× with its own types' constructors owner-only too (E-547). Loading upstream CSV and DataFrames then ends none of its facts instances (0 of 4,890; its plain code loses 132).
   - Of the calls a load checks by signature, the costliest edges, 732 of 882 are in plain code that fails G2 (E-325).
 - **The proposals:**
-  - (1) Measure first: the compiler's module compiled by facts, in a system image so built; inference's speed and the invalidations at load.
-  - (2) Where inference slows, declared results at the compiler's hot abstract positions (a trait for lattice elements, one for call infos), found by the dispatch profiler.
+  - (1) Measured (E-547). What makes it work: the image writer reaches its list as the runtime reaches it; the compiler's facts code is written ahead by the plain compiler, since it cannot compile itself at run time; the compiler's module carries the option `owner_only`, with its interface to other interpreters `public`.
+  - (2) What remains slow is named by the dispatch profiler (E-547, `experiments/implementation/e547/logs/dprof-C3.log`): Base's open functions called at an argument typed `Any` ([open issue 266](#2-design)), Core's constructors, and the public lattice functions `widenconst` and `ignorelimited`. Declared results at the lattice's positions (a trait for lattice elements, one for call infos) address the last; owner-only constructors ([open issue 265](#2-design)) the second.
   - (3) Meanwhile, the stack's compiler code is held to no dynamic call of Base's generic functions, with `experiments/implementation/e289/dyncalls.jl` as a gate.
   - The library's check code typed throughout would reach Base's methods statically ([PE-28](record/performance-explorations.md)).
 
@@ -401,6 +402,17 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
   - (a) A run-time site in facts code types its result as the declared result `RT` of every method it could select now, asserted at the call, as an operation's is ([traits §7.9](reference/traits.md#79-operations-on-a-value-the-code-knows-only-by-its-trait)). A later method returning something else raises `TypeError` there.
   - (b) An idiom, no rule: a kernel whose result callers rely on becomes an operation of the trait, with a default.
   - (c) The check infers under the serving method's own policy. It needs (a) or (b) first: with (c) alone TraitMakie fails to load (E-311).
+
+**265. A constructor is never owner-only.**
+- *The case:* the compiler compiled by facts calls its own types' constructors with arguments typed `Any` (`RTEffects`, `UseRefIterator`): 2 M dynamic calls each in a workload of 129 M (E-547). Owner-only covers functions only: `is_owner_only(F)` asks `F <: Function`, and a constructor's callee is `Type{T}`.
+- *The rule that blocks it:* [facts §1](reference/facts.md#term-owner-only), [compiler §1.2](reference/compiler.md): an owner-only function is a function's binding. So any owner of a type may add a method to `RTEffects`, and the call is a run-time site.
+- *The proposal:* the constructor of a type that an owner-only module neither exports nor declares `public` is owner-only (a method of it by another module is a pirate). Measured on a branch (E-547, `E547_OWNER_ONLY_TYPES`): the compiler by facts goes from 2.35× to 1.55–1.69× the plain compiler's time. Core's constructors (`Const`, `Pair`, `SSAValue`) stay open: Core has no option.
+
+**266. A call of an open function at an argument typed `Any` is a run-time site, though no method dispatches on that argument.**
+- *The case:* `setindex!(::Vector{Any}, ::Any, ::Int)`, `isexpr(::Any, ::Symbol)`, `unwrap_unionall(::Any)`, `!`, `==`: in the compiler compiled by facts with owner-only functions and constructors, these are most of the 52 M dynamic calls that remain (`setindex!` on `Vector{Any}` alone 10 M; E-547). Plain Julia calls the one method that matches.
+- *The rule that blocks it:* a fact signature is concrete or a call of an owner-only function ([facts §3](reference/facts.md#3-fact-signatures)). The owner of any type may add `setindex!(::Vector{Any}, ::MyType, ::Int)` and is a stakeholder, so the call is not settled.
+- *The tool:* the dispatch profiler (`JULIA_DISPATCH_PROFILE=1`) lists the sites by count; E-547's logs hold the compiler's.
+- *The proposals:* (a) a Base function's owner declares an argument position closed to dispatch (no method may specialize it; a method that does is a pirate), so a call is settled whatever that argument's type; (b) the compiler's code passes such values with their type known where it can (an IR statement's type is `Any` by its design); (c) leave it: the compiler stays plain (GT-3).
 
 ### The compiler
 
