@@ -252,3 +252,17 @@ Item 10, from Siek ([The C++0x "Concepts" Effort](https://arxiv.org/pdf/1201.002
 - The exact date of the Embedded Swift revision (commit metadata, August 2026).
 - Mojo's internal `__extension` and whether an orphan restriction is enforced.
 - Mojo's history in 2026: 1.0 on 2026-08-11, Qualcomm acquisition on 2026-07-29, compiler open-sourced on 2026-08-18. These come from Modular's blog and changelogs, as the agent read them.
+
+## Addendum (2026-12-04): speculation checked at run time, and declarations that close extension
+
+Added for E-548 and PE-34. Each point is checked against the source named.
+
+- **Inline caches.** Self's polymorphic inline caches keep at each call site the receiver types seen with their targets, and check the type at each call. On Self's programs they gave a median speed-up of about 11 %, and with the type feedback they record, 27 % (Hölzle, Chambers, Ungar, "Optimizing Dynamically-Typed Object-Oriented Languages With Polymorphic Inline Caches", ECOOP '91, LNCS 512, pp. 21–38, [doi:10.1007/BFb0057013](https://doi.org/10.1007/BFb0057013); [the paper](https://bibliography.selflanguage.org/pics.html)).
+- **HotSpot** binds a virtual call directly where the class hierarchy allows. It records a dependency, and deoptimizes the code when a later class load breaks the assumption. A call site's inline cache starts monomorphic and becomes megamorphic, through vtable stubs, when a second receiver type appears ([OpenJDK wiki, "Performance techniques used in the Hotspot JVM"](https://wiki.openjdk.org/display/HotSpot/PerformanceTechniques)). This is plain Julia's position: an assumption compiled in, undone on a load.
+- **.NET:** RyuJIT devirtualizes calls on sealed classes. .NET 6 newly marked over 2,300 internal and private classes `sealed` ([Toub, "Performance Improvements in .NET 6"](https://devblogs.microsoft.com/dotnet/performance-improvements-in-net-6/); [InfoQ on RyuJIT's devirtualization, 2017](https://www.infoq.com/news/2017/12/Devirtualization/)). A polymorphic site relies on guarded devirtualization from profile data.
+- **Kotlin:** classes and members are final by default; `open` allows inheritance and overriding ([Kotlin docs, "Inheritance"](https://kotlinlang.org/docs/inheritance.html)).
+
+What it predicts for us:
+- the declarations that close extension (owner-only functions here, `sealed`/`final` there) are the static way to make a call direct;
+- for the calls that stay open, the others' way is a check at the site at each call (an inline cache) or an assumption compiled in and undone (HotSpot's dependencies, plain Julia's invalidation). Only the first keeps the facts rule's guarantee.
+
