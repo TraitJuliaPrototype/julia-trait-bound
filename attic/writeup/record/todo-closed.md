@@ -284,3 +284,9 @@ Each with its last row, as the work queue held it.
 |---|---|---|---|---|---|
 | W-172 | **Base, the standard libraries and the compiler compiled by facts: what it costs** (E-547). A system image written under the test bed; the compiler compiled by facts, with and without results asserted at its hot dynamic call sites; the compiler's instances a load ends; the deep-G2 share of what a session compiles. | Build julia `e547` (two switches on `next`) in `wt/w171-julia`; the image under `all` by the last image stage's command. | the user, 2026-12-04: "Register this as an experiment and then do the experiment." | done (E-547; the branch julia `e547`, not merged) | E-547; [GT-3](../open-issues.md#gt-3-the-compiler-and-base-are-compiled-plainly); [PE-23](performance-explorations.md) |
 
+**W-173, done (2026-12-04).** The compiler compiled by facts, profiled; (a) and (b) taken, (c) not, by the profile (E-548). Its last row:
+
+| ID | Work | First step | Source | Status | Links |
+|---|---|---|---|---|---|
+| W-173 | **Where the compiler compiled by facts spends its time, profiled; then the changes the profile supports** (E-548): Core's constructors owner-only, the start's missing instances in the image, declared results at the lattice's hot positions. | A `perf` profile of E-547's workload, A1 against C3, classed by innermost frame and phase. | the user, 2026-12-04: "Do this, but also don't speculate on hot paths and don't rely on overall timings, do proper profiling to figure out what is really happening and get evidence before speculating." | done (E-548; julia `e547` 64bd2d1665, not merged) | E-548; E-547; [GT-3](../open-issues.md#gt-3-the-compiler-and-base-are-compiled-plainly); open issues 265, 266 |
+
