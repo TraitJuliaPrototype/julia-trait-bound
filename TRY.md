@@ -59,6 +59,6 @@ The build was `next` 7fdfa7e0f8 (2026-12-05). The current numbers, with the runs
 
 ## Further
 
-- **Why it is faster:** [the introduction](writeup/intro/) and [the design](writeup/design.md).
+- **Why it is faster:** [the introduction](writeup/intro/traits-for-julia.md) and [the design](writeup/design.md).
 - **Writing trait code:** [traits by example](writeup/intro/traits-by-example.md), whose examples run in `experiments/docs-examples/`.
 - **The other demonstrators:** the ODE solver (TraitDifferentialEquations), the plotting library (TraitMakie), and the CSV-to-report task (TraitReport). Each has a README with the commands; the full setup is [`writeup/setup.md`](writeup/setup.md).
