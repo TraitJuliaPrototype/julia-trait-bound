@@ -25,5 +25,6 @@ site-src/
 /.julia-depot/
 /.jl-locks/
 /tools-local/logs/
+/.venvs/
 
 
