@@ -64,8 +64,10 @@ cd forks
 "$PLAIN" --startup-file=no --project=env_upstream -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
 [ -f data/people.csv ] || "$PLAIN" --startup-file=no scripts/gendata.jl
 
-step "6. the session: $RUNS fresh runs per setting"
+step "6. the session: one warm-up run per setting (not counted: it fills the file cache), then $RUNS fresh runs"
 mkdir -p "$DIR/.locks"
+JULIA_LOCK=$DIR/.locks/run.lock JULIA_GATE=$DIR/.locks/gate.lock STOCK=$PLAIN PATCHED=$PATCHED PYENV=${PYENV:-} \
+    bash scripts/measure_session.sh 1 "$CONFIGS" > /dev/null
 JULIA_LOCK=$DIR/.locks/run.lock JULIA_GATE=$DIR/.locks/gate.lock STOCK=$PLAIN PATCHED=$PATCHED PYENV=${PYENV:-} \
     bash scripts/measure_session.sh "$RUNS" "$CONFIGS" | tee "$DIR/session-times.txt"
 

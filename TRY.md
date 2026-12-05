@@ -30,7 +30,7 @@ The script:
 2. builds Julia: about half an hour to an hour the first time;
 3. installs plain Julia 1.13.2 with juliaup, and pandas with uv;
 4. precompiles each environment with the Julia that runs it;
-5. runs the session three times per setting, and prints the minimum and median seconds of each step.
+5. runs the session once per setting to warm the file cache, then three times per setting, and prints the minimum and median seconds of each step.
 
 These environment variables adjust it:
 
