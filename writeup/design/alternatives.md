@@ -702,6 +702,7 @@ Decided on 2026-10-27 for the facts-keyed cache (W-66; [decisions](../record/dec
   - *Every root, the G2 bit aside:* the frontier keeps the stored class the deep class; recording roots outside it is measured in E-555.
   - *Loading an entry at the first compile miss of its key,* not at a package's load: a session would pay only for what it uses; a proposal.
   - *On by default in the product setting:* its plain code is mostly outside the deep class, and its trait packages' images hold their code.
+  - *Packages' precompile workloads off by default, the store in their place:* precompiling halves (74 → 39 s) and the images shrink by a third, but the session with the store filled takes 7.3–7.6 s against 2.9–3.1 s with workloads, and its first run 34 s, past plain Julia's 13.84 s (E-556). The workloads put the packages' own plain code into their images; the store keeps only the deep class. Proposal: PE-37.
 
 ## 8. Compiling ahead
 
