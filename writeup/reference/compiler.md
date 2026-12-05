@@ -945,10 +945,10 @@ void jl_set_member_hook(jl_value_t *hook);   // hook(T::Type, X::Type) -> nothin
 - **Inference never calls it,** and no runtime lock is held while it runs. It runs in the latest world. Inference reads the kept answer: none, it notes the member for the queue; a failure, it leaves the call to dispatch. A per-(member type, set) state marks a check in progress; a check that reaches its own member again raises, and code compiled inside a check uses its member without waiting for it.
 - **A package image keeps the answers that passed while it was built** ([lowering §11](lowering.md#11-checks-errors-and-what-images-keep)): the pairs (member type, set) travel with the image's memberships. At load they count as passed, so the hook is not asked again, and the library reads the list (`jl_activated_member_checks`) to make the checks' records again.
 - **A check that failed can pass later** (a member by its definition, once declared). The code compiled while it failed is then compiled again, with the use resolved.
-- The runtime keeps the answer per (member type, set) on the member's `TypeName`, a failure included, and every later use reads it.
-- **A package image keeps the answers** found while it was built, with the methods each check relied on, and drops an answer at load where those methods dispatch differently. Checks at a first use are for members no image checked.
+- **The runtime keeps the answer per (member type, set),** in a table that inference and the compile queue read. A passed answer stays. A failure stays for inference, which leaves the use to dispatch; dispatch asks the hook again at its next miss, since a later declaration or method can make the check pass, and the cache entries the failure left are dropped. Checks at a first use are for members no image checked.
+- What a kept answer rests on is its check's records, which an image keeps as code and validates at load ([traits §5.10](traits.md#510-checks), with traits T-129).
 
-**Status:** Implemented, but for C-30 and C-31 (gate `n24_hook_compile_queue`).
+**Status:** Implemented, but for C-31 (gate `n24_hook_compile_queue`).
 
 ---
 
@@ -1007,7 +1007,7 @@ Each applies to all code.
 | world-checked caches: `:caller_world`, the per-call-site cache | Implemented; exact-type entries: Optional | §8.1, §8.2 |
 | further caches at dynamic boundaries | Optional | §8.3 |
 | memberships in images; the record toward a machine-code cache; the store across sessions | Implemented, but for C-52 and facts F-27; compiling ahead: Planned | §9 |
-| hooks, the module-end hook included; the member hook | Implemented, but for C-30 and C-31; the hook for a binding redefined from another module: Planned, with [traits T-96](traits.md#19-deviations) | §10 |
+| hooks, the module-end hook included; the member hook | Implemented, but for C-31; the hook for a binding redefined from another module: Planned, with [traits T-96](traits.md#19-deviations) | §10 |
 | changes useful without traits | Implemented | §11 |
 
 ---
@@ -1018,7 +1018,6 @@ The rows below are where the implementation falls short of this page; the heads 
 
 | ID | Section | The reference says | The implementation does | Where |
 |---|---|---|---|---|
-| C-30 | [§10.4](#104-the-member-hook) | The runtime keeps the member hook's answer per (member type, set) on the member's `TypeName`, a failure included. | The runtime keeps the state in a table of its own (`jl_member_states`), read by inference and the compile queue, and an image keeps the passed ones. The library keeps the answer too (`TraitWorld._CHECKED`), and the runtime calls the hook at every dispatch miss of such a call with no answer, and lowers the cache entries a failed check left. A failure is not kept by an image. | `src/gf.c` (`member_hook_at_dispatch`, `jl_member_note_use`, `jl_member_checks_passed_here`); TraitWorld `src/implement.jl` |
 | C-31 | [§10.4](#104-the-member-hook) | The hook also runs in the compile queue, before code that relies on the member runs; a use whose check failed is left to dispatch, which raises the check's error. | Built for a call inference resolves at a concrete member (gate `n24_hook_compile_queue`). A call by `invoke` at the set's method asks no hook, compiled or at run time. With several threads, another thread can run the compiled code before the queue's check of it ends. | `src/gf.c` (`jl_member_queue_drain`); `Compiler/src/abstractinterpretation.jl` (`member_check_failed`) |
 | C-38 | [§7.2](#72-the-split) | A set's candidates are ordered by their declarations' file and line. | By the order in which the memberships are declared or activated: across images, by load order. | `src/datatype.c` (`register_candidate`) |
 | C-47 | [§1.4](#14-return_type) | In code compiled by facts, plain inference's answer is folded where it rests on facts (at most four concrete signatures, one covering method each, every edge at a fact). | Such an answer is asked at run time too: only a constant, a concrete type that is not a kind, or `Union{}` from the facts answer is folded. | `Compiler/src/tfuncs.jl` (`return_type_tfunc`) |
@@ -1038,4 +1037,4 @@ The rows below are where the implementation falls short of this page; the heads 
 | C-149 | [§4.9](#49-intersections) | Two instances of one set that may differ in an input meet as `All{X{A}, X{B}}`, also where both leave parameters free. | Where the two instances' variables unify, the answer is the unified instance alone: `Callable{Tuple{T}, T} where T` against `Callable{Tuple{Int}, S} where S` gives `Callable{Tuple{Int}, Int}`, without the members of both at other input values. The answer is exact where one side has no free variable. | `src/subtype.c` (`intersect`, the branch for two instances of one set) |
 | C-156 | [§7.6](#76-a-closed-build) | Past the product's bound, a call that a forwarder serves is the forwarder's, called once. | A forwarder whose source an image strips is not recognised: the product's rule applies, and past the bound the verifier refuses the call. | `closed_is_forwarder` in `Compiler/src/abstractinterpretation.jl` |
 
-**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): C-1 to C-29, C-32 to C-37, C-39 to C-44, C-45, C-46, C-48, C-53 to C-76, C-78, C-80 to C-85, C-89 to C-93, C-100 to C-102, C-104 to C-106, C-110, C-112 to C-114, C-116, C-130, C-147, C-148, C-150 to C-155, C-157 to C-170.
+**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): C-1 to C-30, C-32 to C-37, C-39 to C-44, C-45, C-46, C-48, C-53 to C-76, C-78, C-80 to C-85, C-89 to C-93, C-100 to C-102, C-104 to C-106, C-110, C-112 to C-114, C-116, C-130, C-147, C-148, C-150 to C-155, C-157 to C-170.

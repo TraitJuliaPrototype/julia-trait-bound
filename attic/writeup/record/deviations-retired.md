@@ -157,6 +157,8 @@ Moved here by the documentation clean-up of 2026-11-18 (W-162). Every row is unc
 
 | C-39 | [§7.3](../../../writeup/reference/compiler.md#73-the-table-of-a-calls-targets) | *Retired* (2026-12-05, W-184): the library's compiling ahead compiles each member's split targets into its package's image (`_split_target_sig`, `Base._split_pointer` at the table's signature), where the receiver is the call's first argument and the other arguments are concrete; E-557: the first call over 64 member types 0.57–0.82 ms against 446–455 ms. TraitWorld (W-184) | — | — |
 
+| C-30 | [§10.4](../../../writeup/reference/compiler.md#104-the-member-hook) | *Retired* (2026-12-05, W-185): the reference follows the rule the runtime keeps. A failure kept for every later use would contradict "a check that failed can pass later": a later declaration or method can make it pass, so dispatch asks the hook again at its next miss, while inference reads the failure and leaves the use to dispatch. The table (`jl_member_states`) is the runtime's record; the `TypeName` was a place, not a rule. An image keeps the passed answers; what they rest on is traits T-129. | — | — |
+
 ## Lowering (L-)
 
 | ID | Section | The reference says | The implementation does | Where |

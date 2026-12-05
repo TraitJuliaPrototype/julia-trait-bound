@@ -107,7 +107,7 @@ What plain Julia does where the design sets out to change it. No trait code is i
 
 **Not shown.**
 - The store across sessions keyed by content, across environments with other builds: not built (facts F-27). Its lifetime across package updates is not measured.
-- A failed member check, and one no image ran, are asked again in each session (compiler C-30).
+- A failed member check, and one no image ran, are asked again in each session ([compiler §10.4](../reference/compiler.md#104-the-member-hook)).
 - Validation remembered for an unchanged environment: deep code holds most of a load's instances but under a quarter of its calls by signature (E-480), so it is not built.
 - A cache across sessions, emulated or keyed on the environment: measured only on the library of October 2026 (E-175, E-180 in the ledger); not measured on this implementation.
 

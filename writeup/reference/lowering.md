@@ -131,7 +131,7 @@ A membership with a pattern (a family `S{P} where P`, a closed abstract type, a 
 - Inference never calls the hook, and no runtime lock is held while it runs. A check that reaches its own member again raises.
 - Members checked while a package image is built are kept in the image with the methods each check relied on. At load, a member whose relied-on methods dispatch the same is not checked again.
 
-**Status:** Implemented, but for [compiler C-30, C-31](compiler.md#deviations).
+**Status:** Implemented, but for [compiler C-31](compiler.md#deviations).
 
 ---
 
