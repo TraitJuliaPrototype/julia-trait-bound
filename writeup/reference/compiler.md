@@ -207,7 +207,7 @@ jl_options.compile_by_facts             # 1 under all; Base.JLOptions().compile_
 - Under `all` every neutral method takes the policy of the code that reaches it, and the runtime's own entries reach with facts ([facts §13.2](facts.md#132-the-setting-all)).
 - So every method that user code reaches is compiled by facts. The compiler stays plain, and so do the neutral methods it reaches; their plain code in the system image serves it.
 - **The system image.** The build writes `sysfacts` beside `sys`: the last image stage again, from the same base image, under `--compile-by-facts=all` (`make sysfacts-release`). Its writer compiles its list as the runtime reaches it, by facts, and an instance plainly too where plain code (the compiler) reached it while the image was written: an image keeps machine code for each policy of code it holds. A session under `all` whose image is the default one loads `sysfacts`, where it exists; otherwise it says so and keeps `sys`.
-- **Images are written under the setting:** a package image written under `all` holds code compiled by facts. An image records the policy of each CodeInstance, so it is correct under either setting, but the other setting finds no code of its policy in it. So each setting keeps its own caches: under `all` a depot's package images are in `compiled/v1.13-facts`, beside `compiled/v1.13`. `Base.julia_cmd()` passes the flag on, so a package precompiles under its session's setting.
+- **Images are written under the setting:** a package image written under `all` holds code compiled by facts. An image records the policy of each CodeInstance, so it is correct under either setting, but the other setting finds no code of its policy in it. So each setting keeps its own caches: under `all` a depot's package images are in `compiled/v1.13-facts`, beside `compiled/v1.13`, and so is its store across sessions (§9). `Base.julia_cmd()` passes the flag on, so a package precompiles under its session's setting.
 
 **Status:** Implemented (gate `f6_reach_policy`).
 
@@ -878,10 +878,17 @@ Optional, each only if a measurement asks for it:
   - a type by path and layout;
   - a membership by member, set and declarer.
 
-  So a cache of machine code later adds a loader, not a mechanism. No cache across sessions is built: what a session compiles beyond the package images is compiled again in the next session ([the goals](../goals.md#2-where-each-axis-stands), G-3).
+  So a cache of machine code later adds a loader, not a mechanism.
+- **The store across sessions** ([facts §12](facts.md#12-package-images); F-27):
+  - *Recording.* The runtime appends each CodeInstance it compiles at run time (a root) to an array Base owns (`jl_set_session_roots`), where it traces a compile. At exit a root is recorded where it is valid, deep G2, in no image, of the policy `precompile` gives it, named back by `precompile`'s lookup (`jl_get_compile_hint_specialization`), and its signature names no `Main` or anonymous module, no free variable, no value with identity; otherwise its *frontier* is: the first instances below it, through its edges, for which that holds.
+  - *The list* of a key holds one `precompile` statement per recorded root, with its compile time. The key is the packages its signature, its method and the methods of its record at any depth name (an extension as its parent and triggers), without Julia's own and without a package another package of the key requires; no build id. Sessions append files of their own; a writer folds them, most costly first within a budget.
+  - *The key's argument.* The stakeholders of every fact below a deep-G2 root are in the closure of the packages its signature and method name (facts §2.2); a pirate or an extension its code selected is the module of a method among its edges. So a writer that loads the key's packages compiles what any session would.
+  - *The image* of a list is named by the list and the builds of its packages, the system image and the CPU target. A detached writer (one per depot, under pidfiles) writes it by `compilecache`'s sequence from a module of the list's statements, with the key's packages as concrete dependencies and `--compiled-modules=strict`, and a sidecar: the list's digest and the requirements of the image's header.
+  - *Loading.* After each package load, and never where an image is written, the image of every list whose packages and sidecar requirements are loaded at their builds is restored (`jl_restore_package_image_from_file`) and its CodeInstances handed to the validation of loaded code (`insert_backedges`); its module enters no list of loaded modules. A list with no image for the session's builds, or with a changed list, is behind, and written again at exit.
+  - *Where.* The setting's cache directory's `sessionstore` (§2.5). `JULIA_SESSION_STORE=1` or `0`; on by default under the setting `all`; off in Julia's build.
 - No part of this design stores a world, a session object or an address where a stable identity serves.
 
-**Status:** Implemented, but for C-52; compiling ahead: Planned; the machine-code cache across sessions: Optional (gates `n12_image_instances`, `n17_rtsite_targets`, `n19_io_trait`).
+**Status:** Implemented, but for C-52; compiling ahead: Planned; the store across sessions: Implemented, but for facts F-27 (gates `n12_image_instances`, `n17_rtsite_targets`, `n19_io_trait`, `n61_store_roundtrip` to `n64_store_off`).
 
 ---
 
@@ -998,7 +1005,7 @@ Each applies to all code.
 | a closed build | Implemented, but for C-86, C-87 and C-156; a call in the latest world: Planned, with C-103 | §7.6 |
 | world-checked caches: `:caller_world`, the per-call-site cache | Implemented; exact-type entries: Optional | §8.1, §8.2 |
 | further caches at dynamic boundaries | Optional | §8.3 |
-| memberships in images; the record toward a machine-code cache | Implemented, but for C-52; compiling ahead: Planned; the machine-code cache across sessions: Optional | §9 |
+| memberships in images; the record toward a machine-code cache; the store across sessions | Implemented, but for C-52 and facts F-27; compiling ahead: Planned | §9 |
 | hooks, the module-end hook included; the member hook | Implemented, but for C-30 and C-31; the hook for a binding redefined from another module: Planned, with [traits T-96](traits.md#19-deviations) | §10 |
 | changes useful without traits | Implemented | §11 |
 

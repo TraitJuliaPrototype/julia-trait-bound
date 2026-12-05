@@ -88,7 +88,7 @@ What plain Julia does where the design sets out to change it. No trait code is i
 
 ## G-3 Caching
 
-**The claim:** what is compiled is kept in package images ([compiler §9](../reference/compiler.md#9-images-and-the-machine-code-cache)). No cache across sessions is built.
+**The claim:** what is compiled is kept in package images and, under the setting `all`, in the store across sessions ([compiler §9](../reference/compiler.md#9-images-and-the-machine-code-cache); facts F-27).
 
 | What is measured | With traits, or by facts | Plain Julia | Python | Build | Experiment |
 |---|---|---|---|---|---|
@@ -99,10 +99,11 @@ What plain Julia does where the design sets out to change it. No trait code is i
 | An image keeps the member checks that pass while it is built | with traits: kept and restored; a method outside the declared result is refused before any use | — | — | `unified` b1c0b50f4c; one run | E-366 |
 | Code the system image holds without machine code | — | compiled by the JIT in every session: in the CSV-to-histogram task 8 of 28 compiled instances, 45.6 of 309.7 ms | — | `unified` 352b916899 (source); one traced session | E-351 |
 | Base, the standard libraries and the compiler compiled by facts, in a system image written under the setting `all` (on the branch `e547`, since merged into `next`) | by facts: an empty session 0.44–0.54 s, 168–174 MB (with no image of its own 25.8–26.2 s); the compiler by facts 0.69–0.87 s; every instance a workload of new functions and types makes is deep G2; loading upstream CSV and DataFrames ends none of the compiler's facts instances; the compiler by facts infers that workload in 1.55–1.69× the plain compiler's time, with its functions and its types' constructors owner-only (3.0–3.1× without); code generation, 74 % of that workload, is unchanged, and inference with optimization takes 3.0× (E-548); with the start's signatures in the image an empty session starts in 0.23 s, as with the plain compiler (E-548) | vanilla: 0.18–0.20 s, 123 MB; the load ends 122 of the compiler's instances (the build's product setting 132); the workload 3.3 s a batch | — | `e547` 974eab6be7 and 64bd2d1665 on `next` 7fdfa7e0f8; one thread; three or five interleaved rounds; profiles sampled every 2 ms | E-547, E-548 |
+| The store across sessions: the REPL session of E-553 again, upstream CSV and DataFrames as they are, under `all` | by facts, the store filled: 2.89–3.07 s, its steps compiling 1.68 s; the store off: 8.39–8.57 s; still compiled 1.54 s (0.63 s outside the deep class); E-554's frames work after it 0.14–0.16 s against 0.61–0.64 s; an empty session 0.25 s either way | plain Julia, vanilla v1.13.2: 13.84 s (E-553) | pandas: 0.59 s (E-553) | `next` e5cc147d17; 3 runs after the run that fills the store; load 4.7–6.9 | E-555 |
 | What a load validates, after the nine loads | by facts: deep code holds 68.3 % of the 7,484 instances the forks' CSV and DataFrames bring, 49.9 % of the edges, 129 of 701 calls by signature (18.4 %) | — (a count) | — | `next-s3` bc844be7c0 | E-480 |
 
 **Not shown.**
-- A cache across sessions, with its gain: not built (below, "Not shown").
+- The store across sessions keyed by content, across environments with other builds: not built (facts F-27). Its lifetime across package updates is not measured.
 - A failed member check, and one no image ran, are asked again in each session (compiler C-30).
 - Validation remembered for an unchanged environment: deep code holds most of a load's instances but under a quarter of its calls by signature (E-480), so it is not built.
 - A cache across sessions, emulated or keyed on the environment: measured only on the library of October 2026 (E-175, E-180 in the ledger); not measured on this implementation.
@@ -286,7 +287,7 @@ What no experiment shows. Each goal's own list is under its table.
 - **Scale.** Composition is measured with twenty small packages (E-378). The ports are parts of three ecosystems, not the ecosystems.
 - **A second port by another author.** Every port is the project's own.
 - **Teaching.** Whether `intro/` teaches the design is not tested.
-- **A cache across sessions.** Not built. By E-375 and E-521 it would serve:
+- **The store across sessions in the product setting, and keyed by content.** Built under `all` (E-555); in the product setting off by default. By E-375 and E-521 a store in the product setting would serve:
   - the session's own code and Julia's methods at its signatures, which plain Julia compiles too: about 155 ms of the generated workload (E-375); of the ODE session's 871 ms of compiling, the session's own 316 ms and Julia's own 234 ms; of the table session's 169 ms, 82 ms and 82 ms (E-521);
   - a library's code at another package's type, where the membership is declared in the session and compiled for the type: 152 ms;
   - a membership declared in the session: 139 to 144 ms;

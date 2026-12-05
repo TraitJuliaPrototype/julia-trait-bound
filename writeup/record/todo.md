@@ -11,7 +11,7 @@ The work an agent can do: what is to be done, in what order, and the first step 
 
 ## The order
 
-The aim is to go public with the design ([the decision log](decisions.md) §18, 2026-12-04). The items run in the order W-178, W-176, W-177; each change is judged by profiles (`experiments/implementation/e548/`).
+The aim is to go public with the design ([the decision log](decisions.md) §18, 2026-12-04). The items run in the order W-176, W-177; each change is judged by profiles (`experiments/implementation/e548/`).
 
 No item claims better steady-state speed. A slowdown found is recorded as a tension ([the goals](../goals.md) §3).
 
@@ -19,6 +19,5 @@ No item claims better steady-state speed. A slowdown found is recorded as a tens
 
 | ID | Work | First step | Source | Status | Links |
 |---|---|---|---|---|---|
-| W-178 | **The store across sessions** (G-3): images of the roots a session compiled, keyed by the images they name, validated at load by Julia's own validation (facts §12, compiler §9). | [The plan](../plans/2026-12-05-session-store.md), reviewed by a Fable agent; then build it in `julia-next`, the main session alone. | the user, 2026-12-05: "Build it. Make a detailed plan and have a Fable agent review the plan. Then implement it yourself without further agents." | running (the main session, `julia-next`): the plan under review | E-554; [the plan](../plans/2026-12-05-session-store.md); facts §12 |
 | W-176 | **The evidence for going public, on the head:** the ODE program's speed against its plain twin; invalidations by unrelated loads; whole sessions against Python and plain Julia; each with a profile of where the time goes. | Read the evidence's current rows for each; run the smallest set that gives a current number per claim. | the user, 2026-12-04: "Over night explore the high value options for addressing the slowdowns [...] especially a principled way of closing internal parts of a package [...] The call site work, too... The overarching goal now should be to get to a point where we can go public with this design." | running (the main session) | [the evidence](../design/evidence.md); [the goals](../goals.md) |
 | W-177 | **Easy to try:** a page and a script that build the changed Julia, install the library and run a demonstration session beside plain Julia. | Read `setup.md` and `intro/`; write `TRY.md` with a script. | the user, 2026-12-04: "Over night explore the high value options for addressing the slowdowns [...] especially a principled way of closing internal parts of a package [...] The call site work, too... The overarching goal now should be to get to a point where we can go public with this design." | `TRY.md` and `try/try.sh` written; run from fresh clones and a fresh depot on this machine, with every step passing but the build, which `PATCHED` skipped (`experiments/implementation/w177/`); a warm-up session per setting added; the build from a clone and another machine are not tested | `writeup/setup.md`; `writeup/intro/` |

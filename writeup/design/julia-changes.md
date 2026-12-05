@@ -257,6 +257,8 @@ Oldest first. The last column names the commit of the earlier line (branch `trai
 | 224 | 2887db21bf | the traced sessions of an image written under `all` run under it (`generate_precompile.jl` passes the flag on) | facts | compiler §2.5 |
 | 225 | 4a39b676e4 | ownership makes a call a fact only where code compiled by facts reaches the owner's code by facts (`reached_by_facts`, `fact_by_ownership`): an owner-only function compiled plainly makes none. Gate `n36_library_deep` | facts | [facts §3](../reference/facts.md#3-fact-signatures) |
 | 226 | 6555e72160 | an image written under `all` compiles an instance plainly too where plain code (the compiler) reached it in the writing process (`holds_plain_code`); E-553 | facts | [compiler §2.5](../reference/compiler.md#25-the-setting-all) |
+| 227 | 3eb54c7e98 | **W-178:** the store across sessions: the runtime records the roots it compiles (`jl_set_session_roots`); `Base.SessionStore` lists them at exit by key, a detached writer compiles each list into an image per set of builds, a later session restores it after a package load and hands its code to the validation of loaded code; off in Julia's build. Gates `n61_store_roundtrip` to `n64_store_off`; E-555 | facts | [facts §12](../reference/facts.md#12-package-images); [compiler §9](../reference/compiler.md#9-images-and-the-machine-code-cache) |
+| 228 | e5cc147d17 | the store records no root that names `Main` | facts | compiler §9 |
 
 <a id="73-branch-next-s3-the-third-wave"></a>
 ## 4. The commits merged from branch `next-s3`

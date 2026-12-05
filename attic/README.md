@@ -252,3 +252,10 @@ What it harvested is the notebook, `writeup/record/harvest-2026-11.md`.
 |---|---|
 | [`writeup/plans/2026-11-22-upstream-series.md`](writeup/plans/2026-11-22-upstream-series.md) | the plan for the facts series and the traits series (W-19): the diff by part, the order, what does not go upstream as it is (§5) |
 
+
+## The store across sessions, done 2026-12-05
+
+| Document | What it was |
+|---|---|
+| [`writeup/plans/2026-12-05-session-store.md`](writeup/plans/2026-12-05-session-store.md) | the plan for the store across sessions (W-178), revision 2 after its review: images of learned lists of roots, keyed by the packages they name, an image per set of builds; built in julia `next` 3eb54c7e98, e5cc147d17; E-555 |
+| [`writeup/reviews/2026-12-05-session-store.md`](writeup/reviews/2026-12-05-session-store.md) | its Fable review: one blocking and nine major findings, each with its place in the addendum |

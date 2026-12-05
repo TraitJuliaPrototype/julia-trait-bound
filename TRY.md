@@ -76,6 +76,7 @@ What to look for, against plain Julia 1.13.2 on the same code:
 - **Slower:** code that is not fully typed. Where a call's argument types are abstract (`Vector{Any}`, `Dict{Any,…}`, a field of an abstract type), the call is dispatched when it runs and its result is `Any`, without plain Julia's guesses over the methods that exist today.
 - **Different:** tests that check what inference knows (`@inferred`, JET) see `Any` at such calls.
 - **To find where:** `JULIA_DISPATCH_PROFILE=1` prints, when Julia exits, the dynamic calls by count and by call site.
+- **The second session is faster than the first.** Under `all` the store across sessions is on: at exit a session lists what it compiled at run time, a background process compiles those lists into images, and the next session that loads the same packages uses them. The data session above takes 2.9–3.1 s the second time, against 8.4 s the first (E-555). `Base.SessionStore.info()` lists the store, `Base.SessionStore.clear()` empties it, `JULIA_SESSION_STORE=0` turns it off. The lists are in the depot (`compiled/v1.13-facts/sessionstore`) and hold the types your code ran at, column names among them.
 
 The current numbers for the setting are in [the evidence](writeup/design/evidence.md); what it guarantees and what it does not: [the facts mode, §13.2 and §14](writeup/reference/facts.md#132-the-setting-all).
 

@@ -1,6 +1,6 @@
 # The store across sessions: a plan
 
-**Status:** adopted, revision 2 (2026-12-05, the main session), after [the review](../reviews/2026-12-05-session-store.md) by a Fable agent; built by the main session alone (W-178). Not normative. Revision 1 is in git (015d4d4); §8 maps each finding of the review to its change.
+**Status:** done (2026-12-05): built in julia `next` 3eb54c7e98 and e5cc147d17, measured in E-555. Revision 2, after [the review](../reviews/2026-12-05-session-store.md) by a Fable agent; built by the main session alone (W-178). Not normative. Revision 1 is in git (015d4d4); §8 maps each finding of the review to its change.
 
 The user (2026-12-05): "Build it. Make a detailed plan and have a Fable agent review the plan. Then implement it yourself without further agents." "It" is the cache across sessions ([facts §12](../reference/facts.md#12-package-images), "A store across sessions"; [compiler §9](../reference/compiler.md#9-images-and-the-machine-code-cache)), after E-554: of the 6.6 s that the forks' REPL session compiles under `--compile-by-facts=all` with upstream CSV and DataFrames as they are, 5.8 s is deep-G2 code compiled per type at the session's data types, compiled again in every session.
 

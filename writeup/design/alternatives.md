@@ -688,7 +688,20 @@ Decided on 2026-10-27 for the facts-keyed cache (W-66; [decisions](../record/dec
 ### Further options not taken
 
 - **A store of optimized IR** for the cache keyed on facts ([the store's note](../../attic/writeup/plans/2026-10-28-facts-cache-store.md)). Paused: code generation is twice inference on the session measured (E-205), so a store's vehicle would be machine code.
-- **A cache across sessions, in any form: not built** (the user, 2026-11-14: "We don't build the cross session cache now. The measurement campaign should contain workloads that would exercise it and break down times in such a way that we can make a clear judgment."). On the table and ODE sessions no library code was left for it to hold: the images held it (E-372, [the proposal](../../attic/writeup/plans/2026-11-14-cache-across-sessions.md)). What a cache would serve is measured in E-375.
+- **A cache across sessions, not built for a time** (the user, 2026-11-14: "We don't build the cross session cache now. The measurement campaign should contain workloads that would exercise it and break down times in such a way that we can make a clear judgment."). On the table and ODE sessions no library code was left for it to hold: the images held it (E-372, [the proposal](../../attic/writeup/plans/2026-11-14-cache-across-sessions.md)). Replaced on 2026-12-05 (the user: "Build it."), after E-554: under `all` 5.8 of the 6.6 s a REPL session over upstream packages compiles is deep-G2 code compiled again in every session.
+
+### The store as built, against W-62 (2026-12-05)
+
+- **The vehicle is W-62's:** generated packages of the session's code, split by dependency set, validated by Julia at load ([the plan](../../attic/writeup/plans/2026-12-05-session-store.md); [its review](../../attic/writeup/reviews/2026-12-05-session-store.md), finding 10). W-62 was retired for four reasons; the store answers them:
+  - *the environment key emptied the cache at any manifest change:* the key is the packages the code names, and a list has no build id; only an image is per set of builds, and a later session compiles it again from the list;
+  - *the store per environment and unbounded:* lists are shared across environments; a budget of statements and a size cap;
+  - *the parts cost about 8 ms each at load:* an image loads in about 1 ms (the review's probe A2); the key drops packages another key package requires;
+  - *nothing in it rests on the facts rule:* the key's argument does (compiler §9): the stakeholders of a deep-G2 root's facts are in its packages' closure, so a writer that loads them compiles what any session would.
+- **Not taken now:**
+  - *A content key and a loader of the store's own* (facts §12's intended design): machine code independent of the builds it calls into needs its own relocation; F-27, C-52.
+  - *Every root, the G2 bit aside:* the frontier keeps the stored class the deep class; recording roots outside it is measured in E-555.
+  - *Loading an entry at the first compile miss of its key,* not at a package's load: a session would pay only for what it uses; a proposal.
+  - *On by default in the product setting:* its plain code is mostly outside the deep class, and its trait packages' images hold their code.
 
 ## 8. Compiling ahead
 

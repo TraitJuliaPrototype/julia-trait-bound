@@ -440,7 +440,7 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 
 **Images and the setting.** A CodeInstance records its policy, so an image built under one setting is correct under the other; the other finds no code of its own policy for a neutral method, and compiles it.
 
-**Status:** Implemented; a store across sessions: Optional.
+**Status:** Implemented; a store across sessions: Implemented, but for F-27.
 
 ---
 
@@ -462,6 +462,7 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 - **Its package images** are written under the setting, and kept apart from the product setting's: each setting finds only its own. Packages precompile again the first time they are loaded under `all`, the standard libraries outside the system image too.
 - G1 and G2 hold under `all` for all code. Strict mode protects all code but the compiler's.
 - **What it costs:** code that is not fully typed loses Julia's heuristics at its run-time sites (§14). Tests that check what inference knows (`@inferred`) see `Any` there.
+- **The store across sessions** (§12) is on by default under the setting: what a session compiles at run time is compiled ahead of the next session ([compiler §9](compiler.md#9-images-and-the-machine-code-cache)). `JULIA_SESSION_STORE=0` turns it off.
 
 **Status:** Implemented.
 
@@ -503,7 +504,7 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 | a membership invalidates as a method does | Implemented, but for compiler C-77, C-79, C-88 | §10 |
 | pirates followed; strict mode and its errors at their sources | Implemented, but for traits T-96, T-112; the same walk for a member's check: Planned, with traits T-129 | §11 |
 | package images, memberships activated before validation | Implemented | §12 |
-| the store across sessions | Optional | §12 |
+| the store across sessions | Implemented, but for F-27 | §12 |
 | product setting, the setting `all`, `--trim` | Implemented, but for compiler C-103 (`--trim`) | §13 |
 | what is final; a call settled; fully typed in a setting (a session, a closed build); a trimmed build as the facts rule with everything final | Implemented, but for compiler C-103 and traits T-122 | §1, §3, §13.3 |
 | standard libraries as owners | Open ([open issue 19](../open-issues.md#2-design)) | §1 |
@@ -517,5 +518,7 @@ The rows below are where the implementation falls short of this page; the heads 
 | ID | Section | The reference says | The implementation does | Where |
 |---|---|---|---|---|
 | F-24 | [§7.2](#72-reflection) | `infer_return_type` and the definition-time check see the code of the method's policy. | `code_typed` and `Base.infer_return_type` infer with the default interpreter (`_default_interp`, plain): a facts method's top frame is inferred plainly, its callees under their own policy. TraitWorld's membership check reads it, so a member is checked by a mix of the two ([open issue 157](../open-issues.md#2-design)). Inferring it under the method's policy makes TraitMakie's `MappedColors` fail its check at `rgba`, a function barrier whose result facts types `Any` (157's case). The plain frame is not kept as the method's code (`typeinf_type` infers it uncached; gate `n15_image_policy`). | `Compiler/src/reflection_interface.jl` (`_default_interp`), `base/reflection.jl`; TraitWorld `src/check.jl` |
+
+| F-27 | [§12](#12-package-images) | A store entry is keyed by content: the lowered code of the methods it rests on, the layouts it reads, the values it embeds; it serves across sessions and environments, for code compiled by facts. | The store keeps a *list* of the roots a session compiled, keyed by the packages their code names (no build id), and compiles it into an image per set of builds in a detached writer: an image lives as long as the builds of every package image in its packages' closure, and environments share it only where they resolve the same builds. It stores the deep class only: a root outside it is replaced by its frontier. It compiles the list again rather than keeping the session's machine code. Not recorded: `cfunction` targets, roots with a constant result, code naming `Main`, an instance an image holds without machine code (PE-32), a session killed before its exit. The rest of the record a content key needs is compiler C-52. | `base/sessionstore.jl`, `src/gf.c` (`record_session_root`); gates `n61_store_roundtrip` to `n64_store_off` |
 
 **Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): F-1 to F-23, F-25, F-26.

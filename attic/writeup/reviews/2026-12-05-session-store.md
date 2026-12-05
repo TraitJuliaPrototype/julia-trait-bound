@@ -330,3 +330,27 @@ end
 | 34 more | 109 | 1,573 |
 
 23 of the 40 keys hold one or two roots; 18 hold under 25 ms.
+
+## Addendum (2026-12-05, the main session): what was done with each finding
+
+Built in julia `next` 3eb54c7e98 and e5cc147d17 from [the plan's revision 2](../plans/2026-12-05-session-store.md), whose §8 maps each finding to its change; measured in E-555.
+
+| Finding | Where it went |
+|---|---|
+| 1 entries load where an image is written | `after_load` returns under `generating_output()`; the store's own loader (restore, `insert_backedges_typeinf`, no `register_restored_modules`); gate `n63_store_no_leak` |
+| 2 the writer's step | `write_list` follows `compilecache`'s sequence (`mktemp`, link, both checksums), `--compiled-modules=strict`; `load_list` checks both checksums and the clone targets |
+| 3 the event | behind is a state (no image for the builds, a changed list, a failed load), written again at exit; the sidecar `.built` |
+| 4 the G2 filter | the frontier (`collect!`); what the filter leaves is measured in E-555: 0.63 s of the session outside the class |
+| 5 nothing kept without a sign | the round trip through `jl_get_compile_hint_specialization`; an image's instances not recorded (0.23 s in E-555, PE-32); the writer counts compiled, refused and failed |
+| 6 the measure of done | E-555's row before its run: baselines plain Julia and pandas, the threshold (not reached: 2.89–3.07 s), the arms; `SessionStore.wait()` |
+| 7 the store reaches the build and gates | off in `generate_precompile.jl`, `sysimage.mk`, `env.sh`; the harness's switch `W169_STORE` |
+| 8 crash safety | `mktemp` names; `FileWatching.Pidfile` locks, one writer per depot; sessions only append; the roots unset before they are read; the image taken under the lock before its restore; every exception caught |
+| 9 the key | read from the record at any depth (`record_modules`); the CPU target and the system image in the image's name; the reduction (`image_requires`); `in_sysimage` |
+| 10 the claim | facts §12 status "Implemented, but for F-27"; the alternatives' entry against W-62; the list is the store, the image its cache |
+| 11 the wording | the plan's §6; compiler §9 |
+| 12 recording's gaps | named in F-27 (`cfunction` targets, constant results, killed sessions, `Main`) |
+| 13 the writer's environment | the session's load path; modules in an image (`in_image`); a binding for every root module the statements name; off with no images, `--compile=min`, coverage, allocation tracking |
+| 14 bounds | the budget of 5,000 statements by cost, the size cap, files of mode 0600; TRY.md says the lists hold names of the user's data |
+| 15 gates and rows | gates `n61`–`n64`; E-555; F-27; the decision rows (§15, §18) |
+
+Two faults found while building, not in the review: the store's state, decided while Julia's own image was written (where the store is off), was kept in the image (reset in `init`); `Main` counts as a system-image module, so a prompt's closure passed the test for the session's own code (e5cc147d17; `n61` checks it).
