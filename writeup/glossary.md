@@ -69,7 +69,7 @@ The precedents come from the research in [`record/other-languages-research-2026-
 [Run-time site](#run-time-site) ·
 [`Self`](#self) ·
 [Set](#trait) ·
-[Setting: product, test bed `all`](#setting) ·
+[Setting: product, `all`](#setting) ·
 [Split](#split) ·
 [Stakeholder](#stakeholder) ·
 [Strict mode](#strict-mode) ·
@@ -388,10 +388,10 @@ The precedents come from the research in [`record/other-languages-research-2026-
 
 - **Here:** which policy the neutral methods (Base, packages, code at the prompt) have.
   - The **product setting:** neutral methods are compiled plainly; trait modules by facts.
-  - The **test bed `all`:** every method is compiled by facts, to test the rules on all of Julia.
+  - The **setting `all`** (`--compile-by-facts=all`): every method but the compiler's is compiled by facts, with a system image of its own: code as it is written, protected from unrelated loads.
   - `--trim` compiles a closed program plainly.
 - **Origin:** the project's.
-- **Defined in:** [facts §13](reference/facts.md#13-the-settings); [compiler §2.5](reference/compiler.md#25-the-test-bed).
+- **Defined in:** [facts §13](reference/facts.md#13-the-settings); [compiler §2.5](reference/compiler.md#25-the-setting-all).
 
 ### Fully typed and fully typed mode
 

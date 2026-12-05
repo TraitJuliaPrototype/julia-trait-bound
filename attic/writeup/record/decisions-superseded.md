@@ -403,3 +403,12 @@ In the log's old order. Rows of the old section "Superseded, withdrawn and retir
 **Merged rows** (recorded in s29): the two AD-tag rows (s23, s27); the two override rows (keys, s27 decision 4); the two non-public-facts rows (s26, s27); the two trait-name sugar rows (fields, containers); the three strict-mode rows (s25 option, s25 intended design, s29 framing).
 
 **The user's answer to the decisions review** (`reviews/2026-10-18-decisions-revisited.md`): "Witness table: Yes. On 2. We need compiled call to have an ODE RHS that has the right type signature. Julia's type system can't express that otherwise. Everything else looks good."
+
+## Rows that left the log later
+
+Each row unchanged, with why it left. Links are those of `writeup/record/decisions.md`.
+
+| Why | Decision | Status and origin | Where | Built |
+|---|---|---|---|---|
+| replaced (2026-12-05, the user: "On Q-3 I agree with option (a). Implement it, merge e547, and make all available to the user."): the setting `all` is a user setting, decisions §14 | **`--compile-by-facts=all` is a test bed,** not a user setting (plan P-c): in the Compiler copy it changed values (`map(f, Real[])` was `Vector{Any}`), and it gives plain code the protection the thesis attributed to traits. Today it is `JULIA_COMPILE_BY_FACTS=1`; a command-line flag `--compile-by-facts=no\|all\|traits` is the target spelling, not built. | adopted (s29, the user) | `implementation.md` §6; plan §8 P-c; `reviews/2026-10-18-design-and-fixes.md` finding 1 | the environment variable |
+| replaced (2026-12-05, mine, following the user's "merge e547"): the memo is in `next`, off by default, decisions §10 | **The call site's memo (PE-34) is not taken into `next`:** a per-site memo of the arguments' dispatch keys and the entry found, checked against the entry's worlds, is correct (every hit verified in three image builds) but gains 3 % of the compiler-by-facts' own time and nothing in the forks' session in the product setting (E-549); dispatch there costs by the number of calls, which closing internals reduces. | adopted, mine (2026-12-05, W-174) | [the performance explorations](performance-explorations.md) PE-34 | julia `e547` b5af4340ea, not merged |

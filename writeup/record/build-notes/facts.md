@@ -29,6 +29,7 @@ The reference is the source of truth for the rule; this page is its build log, b
 - **The status line as it stood:** Implemented on `unified` 28fe27b2f7 (W-100; [compiler §1.2](../../reference/compiler.md#12-fact-signatures)). With keys, an optional extension, two more forms: [extensions §1.3](../../reference/extensions.md#13-calls-from-code-compiled-per-key). Owner-only functions: `next-s3` e483299622 with TraitWorld `s3` 4210852, 4f34916 (the plan's D-9, 2026-11-15; E-458), but for a later `public` or `export`, which ends nothing ([compiler C-130](../../reference/compiler.md#deviations)). The default for trait modules, not for every module that declares `facts`: mine (2026-11-15; E-431, GT-23 (c)). Their declaration's form, and the reading of a later `public` as the owner's change: mine (2026-11-15). What is final as the one input from which a session's and a closed build's rules follow, and fully typed with the setting as its parameter: mine (2026-11-15; the plan's D-10).
 - **Taken from the section's text:** (E-431)
 - **Constructors** (W-175): `Compiler.is_owner_only(Type{T})` reads `T`'s binding flag, then its module's option `owner_only` and whether `T` is public (`is_owner_only_type`, `Compiler/src/facts.jl`); the compiler declares Core's sixteen IR and lattice types (`Compiler/src/Compiler.jl`): julia `next` 0561dbcddb. The library's owner and messages read `T`'s module and name (`_owner_only_binding`), `@owner_only` takes a type: TraitWorld `unified` cc205e3, tests `owner_only.jl` ("owner-only constructors"). Measured first on julia `e547` behind a switch (E-547, E-548). Decided: [the decision log](../decisions.md) §10, mine.
+- **Base's internals** (Q-3 (a), the user, 2026-12-05): julia `next` a268ec0f54. `base/Base_compiler.jl` sets the option `owner_only` on Base at its start, so every submodule created after inherits it (`jl_new_module_` copies the parent's `trait_options`, `src/module.c`); the census's 118 names of Base (`experiments/implementation/w175/internal-names.txt`) are declared `public` in `base/public.jl` and in the eight submodules' files. The compiler's internals owner-only with its interface `public`: E-547's 974eab6be7, merged.
 
 ### §4.3 Edges and invalidation
 
@@ -96,9 +97,14 @@ The reference is the source of truth for the rule; this page is its build log, b
 
 - **The status line as it stood:** Implemented on `unified` (W-100).
 
-### §13.2 The test bed `all`
+### §13.2 The setting `all`
 
-- **The status line as it stood:** Implemented on `unified` 4ba5b7025f, c44a447f2c (W-100; [compiler §2.5](../../reference/compiler.md#25-the-test-bed)): a session's start-up compiles Base's start-up code by facts, 24–25 s ([PE-23](../performance-explorations.md)).
+- **The status line as it stood:** Implemented on `unified` 4ba5b7025f, c44a447f2c (W-100; [compiler §2.5](../../reference/compiler.md#25-the-setting-all)): a session's start-up compiles Base's start-up code by facts, 24–25 s ([PE-23](../performance-explorations.md)).
+- **A user setting** (2026-12-05, the user: "On Q-3 I agree with option (a). Implement it, merge e547, and make all available to the user."): julia `next` 902ce667a6, on the merge of `e547` (321f1c5d39).
+  - The flag: `src/jloptions.c` (`opt_compile_by_facts`, `jl_options.compile_by_facts`; the environment variable read where the flag is not given); `src/module.c` `facts_all()` reads the option, also while an image is written.
+  - The system image: `sysimage.mk` `facts_sysimg_builder` (target `sysfacts-release`, part of `sysimg-release`); `Makefile` installs it. A session takes it in `src/jlapi.c` `facts_sysimg()`. Its writer reaches its list by facts, and compiles an instance plainly too where plain code reached it in the writing process (`compile!` and `holds_plain_code`, `Compiler/src/typeinfer.jl`); its traced sessions run under the setting (`generate_precompile.jl`, `facts_flag`).
+  - The caches: `base/loading.jl` `cache_file_entry` (`compiled/v1.13-facts`); `base/util.jl` `julia_cmd` passes the flag on.
+  - Checked by E-553 (`experiments/implementation/e553/`).
 
 ### §13.3 Trimmed binaries
 

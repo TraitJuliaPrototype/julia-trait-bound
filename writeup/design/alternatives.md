@@ -480,6 +480,17 @@ Earlier causes of the same kind, found in s26: the policy's compiler code failin
 - **The option:** key images by the setting, as Julia keys them by its code-generation flags (W-69, adopted by the clean-up of 2026-10-27).
 - **Why not:** with the mode the owner (W-22), a CodeInstance of owner `nothing` is plain and one of owner `:facts` is compiled by facts, in either setting. An image built under one setting is correct under the other, which compiles the code of its own default owner that it misses ([facts §11](../../attic/writeup/reference/facts.md#package-images)). The test bed keeps a depot of its own for speed.
 - **Before W-22,** under `all` code compiled by facts shared the default owner with plain code, so an image's code under `nothing` meant different things in the two settings.
+- **What stands (2026-12-05):** the key is still not needed for correctness. For speed, each setting keeps its package images in a directory of its own (`compiled/v1.13-facts` under `all`), the depot of its own that the test bed kept by hand ([compiler §2.5](../reference/compiler.md#25-the-setting-all)).
+
+### The setting `all` as a test bed only, replaced (2026-12-05)
+
+- **What it was:** `all` was a test bed, not a user setting (s29, the user; plan P-c): in the Compiler copy it changed values (`map(f, Real[])` gave `Vector{Any}`), and it gave plain code the protection the thesis attributed to traits. A session under it compiled Base's start by facts every time: 24–26 s (E-275, E-547).
+- **Why replaced** (the user, 2026-12-05: "On Q-3 I agree with option (a). Implement it, merge e547, and make all available to the user."): people should be able to try the design on their own packages, as they are. The values it changed are plain inference's again (`return_type`, [facts §7](../reference/facts.md#7-return_type-and-reflection)); a system image written under the setting starts a session in 0.23 s (E-547, E-548).
+- **What replaced it:** the setting `all`, `julia --compile-by-facts=all`, with its system image `sysfacts` and package images kept apart ([facts §13.2](../reference/facts.md#132-the-setting-all)).
+- **Not taken:**
+  - *The spelling `--compile-by-facts=no|all|traits`:* `traits` is the product setting; the flag names what differs from it.
+  - *Base by facts in the product setting:* plain code keeps all of Julia's behaviour there (facts §13.1); the setting is the user's choice.
+  - *A key in the image's flags:* the cache header's flag byte is full; a directory keeps the settings apart with no change to the header.
 
 ### `return_type` at run time by facts inference in the product setting, replaced
 
@@ -601,6 +612,16 @@ The plan's D-5, D-6 and D-7 ([the plan](../plans/2026-11-15-next-iteration.md) �
 - **Not taken either:**
   - *(a) No default; the declaration only:* the facts at a package's own helpers (E-396's run-time sites) would wait for each package to declare them.
   - *(b) The default with a list of exceptions by package:* a list of packages in the compiler's rule.
+
+### Base's internals open to every package, replaced (2026-12-05)
+
+- **What it was:** Base's functions and types that it neither exports nor declares `public` took methods from anyone, so a call of one at an argument typed `Any` or at a kind was a run-time site in code compiled by facts. In the compiler compiled by facts such calls were a fifth of a workload's dynamic calls (E-549).
+- **Why replaced** (Q-3, the user, 2026-12-05: "On Q-3 I agree with option (a)."): the census shows what packages extend: 120 internal names, 557 methods, against 11,536 methods of public names, over CSV with DataFrames and NetworkDynamics with CairoMakie (412 modules). Declared `public`, the rest closes as Julia's `public` keyword intends (E-549: 20 % fewer dynamic calls in the compiler by facts).
+- **What replaced it:** Base and its submodules carry the option `owner_only`, with the census's names `public` ([facts §3](../reference/facts.md#3-fact-signatures)).
+- **Not taken:**
+  - *(b) Only Julia's internal modules that packages do not extend:* the census shows most extend nothing; the gain is in Base's own functions.
+  - *(c) Leave Base open.*
+  - *The standard libraries closed too:* whether they are owners of their own is open issue 19, and no census of them is made.
 
 ### Further options not taken
 

@@ -1,11 +1,12 @@
 # Try it
 
-One script builds Julia with the design's changes and runs the same interactive data session three ways, each in fresh processes:
+One script builds Julia with the design's changes and runs the same interactive data session four ways, each in fresh processes:
 
 | Setting | What runs |
 |---|---|
 | `py` | Python with pandas |
 | `up-stock` | plain Julia 1.13.2 with upstream CSV.jl and DataFrames.jl |
+| `up-all` | Julia with the design's changes, with the same upstream packages as they are, under `--compile-by-facts=all` |
 | `fk-patched` | Julia with the design's changes, with the trait forks of CSV.jl, DataFrames.jl and Tables.jl |
 
 The forks keep the packages' API, so the session is the same file in both Julia settings. It is typed into a REPL one input at a time, as a person would type it ([`forks/scripts/session.jl`](https://github.com/TraitJuliaPrototype/forks/blob/unified/scripts/session.jl)):
@@ -55,7 +56,28 @@ One run on a shared machine, as a sample:
 | trait forks | 3.11 s | 0.75 s |
 | plain Julia | 13.9 s | 12.4 s |
 
-The build was `next` 7fdfa7e0f8 (2026-12-05). The current numbers, with the runs and the machine's load, are in [the evidence](writeup/design/evidence.md).
+The build was `next` 7fdfa7e0f8 (2026-12-05). The setting `up-all`, the same upstream packages under `--compile-by-facts=all`, took 8.2–8.3 s and 6.6 s on `next` 6555e72160, against plain Julia's 13.8 s and 12.2 s, in another run (E-553). The current numbers, with the runs and the machine's load, are in [the evidence](writeup/design/evidence.md).
+
+## Try it on your own packages
+
+The setting `all` compiles everything but the compiler by facts: Base, the standard libraries, your packages and the code you type, as they are. Start the Julia the script built with it:
+
+```sh
+~/trait-julia/julia/julia --compile-by-facts=all --project=path/to/your/env
+```
+
+(`JULIA_COMPILE_BY_FACTS=1` does the same.) What happens:
+- **The session loads the system image `sysfacts`,** written by the build under the setting, in place of `sys`.
+- **The first `using` precompiles each package again,** the standard libraries outside the system image too. These caches are kept apart from the plain setting's: a depot's `compiled/v1.13-facts`, beside `compiled/v1.13`. Both settings can share one depot.
+- **Nothing in your code changes.** Results are plain Julia's (the facts mode's guarantee G1, with one stated exception: values that inference decides, such as the element type of an empty `map`).
+
+What to look for, against plain Julia 1.13.2 on the same code:
+- **Faster:** the first calls into package code, and above all the work after loading other packages: code compiled by facts is not invalidated by a load that does not touch what it relies on.
+- **Slower:** code that is not fully typed. Where a call's argument types are abstract (`Vector{Any}`, `Dict{Any,…}`, a field of an abstract type), the call is dispatched when it runs and its result is `Any`, without plain Julia's guesses over the methods that exist today.
+- **Different:** tests that check what inference knows (`@inferred`, JET) see `Any` at such calls.
+- **To find where:** `JULIA_DISPATCH_PROFILE=1` prints, when Julia exits, the dynamic calls by count and by call site.
+
+The current numbers for the setting are in [the evidence](writeup/design/evidence.md); what it guarantees and what it does not: [the facts mode, §13.2 and §14](writeup/reference/facts.md#132-the-setting-all).
 
 ## Further
 

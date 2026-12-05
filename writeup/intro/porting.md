@@ -89,6 +89,7 @@ Write to TraitWorld's language, never to its internals: names that start with `_
 - **The facts mode** ([facts §3](../reference/facts.md#3-fact-signatures), [§5](../reference/facts.md#5-run-time-sites)): a call is inferred only at a *fact signature*, where its argument types are known. Every other call is a *run-time site*: dispatched when it runs, its result typed `Any`.
 - **What it buys** ([facts §2](../reference/facts.md#2-the-guarantees)): plain Julia's results or an error (G1); compiled code that no unrelated package's load discards (G2).
 - **What it costs:** nothing for fully typed code. At a run-time site plain Julia infers from the methods that match today; the facts mode does not. After one run-time site, a call on its `Any` result is one too. Code over `Vector{Any}` gets slower ([evidence, G-4](../design/evidence.md)).
+- **Try it first with no change:** `julia --compile-by-facts=all` compiles everything but the compiler by facts, Base and every package included, with a system image of its own ([facts §13.2](../reference/facts.md#132-the-setting-all)). It shows what the facts mode gives a package and where its code is not fully typed before a line of it changes.
 - **How:** `@trait_module bounded = false no_pirates = false` in the package's module, before its first method. Its code is compiled by facts; nothing else changes.
   - DataFrames' fork does this for its whole module (`forks/DataFrames/src/DataFrames.jl:139`), CSV's for its own (`forks/CSV/src/CSV.jl:21`).
   - What it buys: the path's step 2 above (E-511).

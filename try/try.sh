@@ -1,9 +1,11 @@
 #!/bin/bash
-# Try trait-bound Julia: one interactive data session, three ways, each in fresh processes.
-#   py       Python with pandas
-#   plain    plain Julia 1.13.2 with upstream CSV.jl and DataFrames.jl
-#   traits   Julia with the design's changes, with the trait forks of CSV.jl, DataFrames.jl and Tables.jl:
-#            the same packages and the same API, ported to traits
+# Try trait-bound Julia: one interactive data session, four ways, each in fresh processes.
+#   py          Python with pandas
+#   up-stock    plain Julia 1.13.2 with upstream CSV.jl and DataFrames.jl
+#   up-all      Julia with the design's changes, with the same upstream packages as they are, under
+#               --compile-by-facts=all: everything but the compiler compiled by facts
+#   fk-patched  Julia with the design's changes, with the trait forks of CSV.jl, DataFrames.jl and Tables.jl:
+#               the same packages and the same API, ported to traits
 # The session (forks/scripts/session.jl) is typed into a REPL one input at a time: read CSV files, show,
 # describe, filter, sort, group and combine, a user function, a join, add a column, write; then a second file.
 #
@@ -55,13 +57,14 @@ if [ -z "${PYENV:-}" ] && command -v uv >/dev/null; then
     [ -x pyenv/bin/python ] || { uv venv -q pyenv && VIRTUAL_ENV=$DIR/pyenv uv pip install -q pandas matplotlib; }
     PYENV=$DIR/pyenv
 fi
-CONFIGS="up-stock fk-patched"
+CONFIGS="up-stock up-all fk-patched"
 if [ -n "${PYENV:-}" ]; then CONFIGS="py $CONFIGS"; "$PYENV/bin/python" --version; else echo "no Python: install uv, or set PYENV"; fi
 
 step "5. the environments, precompiled by the Julia that runs each, and the data"
 cd forks
 "$PATCHED" --startup-file=no --project=env_forks -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
 "$PLAIN" --startup-file=no --project=env_upstream -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
+"$PATCHED" --startup-file=no --compile-by-facts=all --project=env_upstream -e 'using Pkg; Pkg.precompile()'
 [ -f data/people.csv ] || "$PLAIN" --startup-file=no scripts/gendata.jl
 
 step "6. the session: one warm-up run per setting (not counted: it fills the file cache), then $RUNS fresh runs"
@@ -73,5 +76,6 @@ JULIA_LOCK=$DIR/.locks/run.lock JULIA_GATE=$DIR/.locks/gate.lock STOCK=$PLAIN PA
 
 step "7. the result: seconds per step, minimum and median ($DIR/session-times.txt)"
 echo "settings: py = pandas; up-stock = plain Julia 1.13.2 with upstream CSV and DataFrames;"
+echo "          up-all = the same packages as they are, on Julia with the design's changes, --compile-by-facts=all;"
 echo "          fk-patched = Julia with the design's changes and the trait forks (the same session)"
 MAXLOAD=${MAXLOAD:-1000} python3 scripts/summarize.py < "$DIR/session-times.txt"

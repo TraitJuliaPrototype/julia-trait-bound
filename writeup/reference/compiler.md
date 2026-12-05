@@ -55,7 +55,7 @@ Compiler.MAX_FACT_SPLITS = 4
 ```
 
 `is_fact_sig(T)` is true when `T` is one of:
-- any signature of a call of an **owner-only function** ([facts §1](facts.md#term-owner-only), [§3](facts.md#3-fact-signatures)): the function's type is `T`'s first parameter (in a keyword call, `Core.kwcall`'s, the parameter after the `NamedTuple`);
+- any signature of a call of an **owner-only function** whose owner's code code compiled by facts reaches by facts ([facts §1](facts.md#term-owner-only), [§3](facts.md#3-fact-signatures)): the function's type is `T`'s first parameter (in a keyword call, `Core.kwcall`'s, the parameter after the `NamedTuple`); the owner's module (a constructor's: its type's) declares `facts`, or is neutral under the setting `all` (`Compiler.reached_by_facts`);
 - a dispatch tuple: concrete types that are not kinds, and `Type{T}` with `T` known;
 - a tuple without a `Vararg` tail whose elements are concrete, or tuple types of concrete elements or unions of concrete elements, split by Julia's union-splitting cost at the interpreter's `max_union_splitting`;
 - concrete members followed by a `Vararg{E}` tail of a concrete member `E`;
@@ -75,6 +75,7 @@ jl_set_open_operation(m, name)          # a trait's operation: open to its membe
 - For a constructor, `F` is `Type{T}`: `is_owner_only(F)` is true where `T`'s binding carries the owner-only flag, or where `T`'s module has the scope option `owner_only` and `T` is neither exported nor `public` there ([facts §3](facts.md#3-fact-signatures)).
 - `is_owner_only(F)` is true where the function's binding (`F`'s module and the name of its instance) carries the owner-only flag (`BINDING_FLAG_OWNER_ONLY`), which the declaration sets beside the binding's `public` flag, or where `F`'s module has the scope option `owner_only` (§2.1; a submodule inherits it) and `F`'s name is neither exported nor `public` there, but for a function whose binding carries the open-operation flag (`BINDING_FLAG_OPEN_OPERATION`), which the library sets where a trait declares the operation ([traits §12.2](traits.md#122-pirates)); the owner-only flag wins over it. A closure's type is its module's.
 - The answer is read where the call is inferred. The code relies on it through its binding edge to the function: a later `public` or `export` of the function ends that code, as a redefinition of the binding does.
+- **Base and its submodules carry the option `owner_only`** (set at Base's start, so each submodule inherits it), with the internals packages extend declared `public` (`base/public.jl` and the submodules); the compiler declares `public` the interface other interpreters and lattices extend ([facts §3](facts.md#3-fact-signatures)).
 - Every reader of fact signatures reads the same test: inference (`facts_find_method_matches`) and the G2 predicate's test of a dispatch edge (§3.2).
 
 **Not gated:** `invoke` and `hasmethod` at a declared signature resolve it as Julia does, with an invoke edge at the declared signature ([facts §3](facts.md#3-fact-signatures)).
@@ -167,11 +168,11 @@ Expr(:meta, :facts_always)     # always compiled by facts
   | in a module of flag 2 (the compiler), whatever its own flag ([facts §6.4](facts.md#64-the-compilers-own-code)) | plain |
   | always facts, or in a module of flag 1 | facts |
   | a boundary | the policy of the code that reaches it |
-  | any other (a *neutral* method) | plain in the product setting; under the test bed, the policy of the code that reaches it (§2.5) |
+  | any other (a *neutral* method) | plain in the product setting; under the setting `all`, the policy of the code that reaches it (§2.5) |
 
 - **What reaches code:**
   - compiled code and the interpreter reach with the policy of the code they run;
-  - the runtime's own entries reach with the setting's default: plain in the product setting, facts under the test bed. They are the C API (`jl_call`, `jl_apply` from C), task entry, finalizers, `@cfunction` pointers, a module's `__init__`, staging a generated function, and a compile request (`precompile`, the compile queues).
+  - the runtime's own entries reach with the setting's default: plain in the product setting, facts under `all`. They are the C API (`jl_call`, `jl_apply` from C), task entry, finalizers, `@cfunction` pointers, a module's `__init__`, staging a generated function, and a compile request (`precompile`, the compile queues).
   - A top-level thunk's policy is its module's: facts for flag 1, plain for flag 2, the setting's default otherwise.
 - **A CodeInstance records its policy** in its flags. A lookup asks for the policy the code is wanted in; a CodeInstance of the other policy never stands in.
 - **Code inferred anew by a queue that compiles** (the JIT's, an image's native compile) is inferred under its own policy: a MethodInstance under its method's, as the queue reaches it; a CodeInstance whose source is gone or that has been invalidated, under the policy it records. Never under the policy of the interpreter that runs the queue.
@@ -196,13 +197,19 @@ Expr(:meta, :facts_always)     # always compiled by facts
 
 **Status:** Implemented, but for C-45 and C-50 (gate `f6_reach_policy`).
 
-### 2.5 The test bed
+### 2.5 The setting `all`
 
-- With `JULIA_COMPILE_BY_FACTS=1` (Planned spelling: `--compile-by-facts=all`), every neutral method takes the policy of the code that reaches it, and the runtime's own entries reach with facts: *the test bed* `all`.
+```
+julia --compile-by-facts={no*|all}      # or JULIA_COMPILE_BY_FACTS=1 where the flag is not given
+jl_options.compile_by_facts             # 1 under all; Base.JLOptions().compile_by_facts
+```
+
+- Under `all` every neutral method takes the policy of the code that reaches it, and the runtime's own entries reach with facts ([facts §13.2](facts.md#132-the-setting-all)).
 - So every method that user code reaches is compiled by facts. The compiler stays plain, and so do the neutral methods it reaches; their plain code in the system image serves it.
-- An image records the policy of each CodeInstance, so it is correct under either setting. The other setting finds no code of its policy and compiles it. The test bed keeps a depot of its own, for speed.
+- **The system image.** The build writes `sysfacts` beside `sys`: the last image stage again, from the same base image, under `--compile-by-facts=all` (`make sysfacts-release`). Its writer compiles its list as the runtime reaches it, by facts, and an instance plainly too where plain code (the compiler) reached it while the image was written: an image keeps machine code for each policy of code it holds. A session under `all` whose image is the default one loads `sysfacts`, where it exists; otherwise it says so and keeps `sys`.
+- **Images are written under the setting:** a package image written under `all` holds code compiled by facts. An image records the policy of each CodeInstance, so it is correct under either setting, but the other setting finds no code of its policy in it. So each setting keeps its own caches: under `all` a depot's package images are in `compiled/v1.13-facts`, beside `compiled/v1.13`. `Base.julia_cmd()` passes the flag on, so a package precompiles under its session's setting.
 
-**Status:** Implemented; the spelling `--compile-by-facts=all`: Planned (gate `f6_reach_policy`).
+**Status:** Implemented (gate `f6_reach_policy`).
 
 ### 2.6 `--trim`
 
@@ -966,7 +973,7 @@ Each applies to all code.
 | Interface | Status | Section |
 |---|---|---|
 | the facts inference, fact signatures, run-time sites, `return_type`, effects | Implemented, but for C-47 and C-130; revalidating `return_type`'s cached answers: Optional | §1 |
-| the policy per method; one CodeInstance per MethodInstance and policy; calls between policies; the test bed; `--trim` | Implemented, but for C-45, C-49 and C-50; the test bed's spelling `--compile-by-facts=all`: Planned | §2 |
+| the policy per method; one CodeInstance per MethodInstance and policy; calls between policies; the setting `all`; `--trim` | Implemented, but for C-45, C-49 and C-50 | §2 |
 | fully typed mode | Implemented, but for [traits T-100 and T-109](traits.md#19-deviations); the session's calls listed apart: Planned, with [traits T-122](traits.md#19-deviations) | §2.7 |
 | the dependency record; G2 as a predicate, the deep class | Implemented, but for C-51 and C-52 | §3.1, §3.2 |
 | one compiled code per result | Implemented | §3.3 |

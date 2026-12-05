@@ -27,6 +27,7 @@ What the work taught, stated as it holds now. Each lesson is one sentence in bol
 - **Running library code inside inference to fix a fact is a deep hole** (locks, worlds, edge records, load order). Make the fact a relation the type system knows. (L73)
 - **A closed build compiles plainly.** What traits add to compiling ahead is a list of what an erased value can be (GT-15). (L107)
 - **Associated types in first-order form only.** Symbolic reasoning about them is where other languages paid ([other languages](other-languages.md)). (L108)
+- **Ownership makes a call stable only where the callee's code is compiled by facts.** Closing Base's internals in the product setting gave the library's code edges into Base's plain code at abstract signatures, and took 42 of its 350 instances out of the deep class (gate `n36_library_deep`, E-553); so an owner-only callee compiled plainly makes no call a fact ([facts §3](../reference/facts.md#3-fact-signatures)).
 
 ## 2. Simplifying a design
 

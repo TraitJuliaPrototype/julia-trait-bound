@@ -20,7 +20,7 @@ This page defines the facts mode: the contract between compiled code and the met
   - Methods of modules that declare `facts` (trait modules among them) are compiled by facts, whoever calls them.
   - The compiler is compiled plainly, whoever calls it.
 - **Strict mode** makes "a winning pirate" an error at the pirate's definition. Then code compiled by facts is invalidated only by stakeholders' changes.
-- **Two settings, and `--trim`:** the product setting compiles the methods whose policy is facts; the test bed `all` compiles everything but the compiler by facts; a trimmed build compiles everything plainly.
+- **Two settings, and `--trim`:** the product setting compiles the methods whose policy is facts; the setting `all` (`--compile-by-facts=all`) compiles everything but the compiler by facts; a trimmed build compiles everything plainly.
 - The facts mode needs no traits: it protects any code it compiles. Traits make it cheap.
 - It promises nothing about the speed of code that is not fully typed.
 
@@ -57,7 +57,8 @@ This page defines the facts mode: the contract between compiled code and the met
   - By default: a function of a trait module (a module whose `owner_only` option is on, which `@trait_module` turns on; its submodules included) that the module neither exports nor declares `public`. A closure of such a module is one.
   - A type's constructor is owner-only where the type is: a type of such a module that the module neither exports nor declares `public`, or a type its owner declares so (§3).
   - By declaration: a function its owner declares so in its module, exported or not ([traits §12.2](traits.md#122-pirates)).
-  - Not by default: the internal functions of Base and the standard libraries, and the functions of a module that declares only `facts` (a package compiled by facts with one line, the porting path's first step). Packages extend such internals as a matter of course.
+  - Base's: a function or type of Base or of a submodule of Base that the module neither exports nor declares `public`. The internals that packages extend as interfaces (`Broadcast.broadcasted`, `literal_pow`, `dataids`, the `FastMath` operators, and the like) are declared `public`. Julia's own code is one owner, so a standard library extends them as Base does.
+  - Not by default: the internal functions of the standard libraries, and the functions of a module that declares only `facts` (a package compiled by facts with one line, the porting path's first step). Packages extend such internals as a matter of course.
 - <a id="term-stakeholder"></a>**Stakeholders of a method:** the owner of its function, and the owners of the types in its own signature, judged at every signature it applies to. Of a method of an owner-only function: the function's owner alone. A `Union`'s members count one by one. A `Vararg{T}` tail contributes `T` only where it has at least one element.
 - **Stakeholders of a concrete signature `s`:** the owner of its function, and the owners of every type in `s` at any depth (each argument type, its parameters, a `Type{T}`'s `T`, a value parameter's type) and of their supertypes. **A type's supertypes include the traits it is a member of,** in the world in question. Of any signature of an owner-only function, concrete or not: the function's owner.
 - <a id="term-pirate"></a>**Pirate:** a method defined by none of its stakeholders. Julia's type piracy, strict for unions; and a method of an owner-only function by anyone but its owner, whatever types it names.
@@ -172,7 +173,7 @@ G1 depends on no declaration. A wrong performance setting can make code slow, ne
 | **Its union splits,** where Julia's union splitting splits | `g(::Union{Int, Nothing})` | Each split is a dispatch tuple, with an edge per split. |
 | **Unions of concrete elements in tuple arguments,** split by the same cost | `h(::Tuple{Union{Int, Missing}, Float64})` | A tuple of concrete or union elements holds exactly the values of its splits. |
 | **A closure's call at kinds** | `map(T -> sizeof(T), types)` with `types::Vector{DataType}` | Only the closure's own module adds methods to a closure's type: an assumption, not Lemma O. Julia invalidates the edge, so G1 holds; G2 rests on the assumption. A closure of a module that declares `facts` is an owner-only function: the next row covers it, by Lemma O. |
-| **A call of an owner-only function, at any signature** (§1) | `helper(x)` with `x::Any`; `limits(p.pos)` with `p.pos::Positions` and `limits` the package's own internal function | Lemma O with the wider reading of a pirate (§1): a method of it by anyone but its owner is a pirate's, whatever types it names. So the methods dispatch can select there are its owner's, or a pirate's. |
+| **A call of an owner-only function, at any signature** (§1), where code compiled by facts reaches the owner's code by facts | `helper(x)` with `x::Any`; `limits(p.pos)` with `p.pos::Positions` and `limits` the package's own internal function | Lemma O with the wider reading of a pirate (§1): a method of it by anyone but its owner is a pirate's, whatever types it names. So the methods dispatch can select there are its owner's, or a pirate's. |
 | **A concrete `Vararg` tail** | `vcat(::Vararg{Int})` | Every value's type is a dispatch tuple with the same owners: one edge for the family. |
 | **`invoke` at a declared signature,** and `hasmethod` at one | `invoke(f, Tuple{AbstractArray}, x)` | A definition changes the resolution only if its own signature contains the declared one: its definer is a stakeholder of it, or a pirate. |
 
@@ -190,7 +191,9 @@ G1 depends on no declaration. A wrong performance setting can make code slow, ne
   - But for its traits' operations, which members extend ([traits §12.2](traits.md#122-pirates)): a call of an operation at a value known by the trait is typed by the contract, and at a concrete type it is a fact as any call is. `@owner_only` closes one.
 - **By declaration** a function's owner makes any function of its module owner-only, an exported one included ([traits §12.2](traits.md#122-pirates)).
 - **Constructors.** A call of a type, the type's constructor, is a call of an owner-only function where the type is owner-only: by default a type of a module whose `owner_only` option is on that the module neither exports nor declares `public`; by declaration any type of the owner's module (`@owner_only T`). A method of such a constructor by anyone else is a pirate's. Julia's IR and lattice types (`Const`, `SSAValue`, `GotoIfNot`, `ReturnNode` and the rest), which live in Core for the compiler's bootstrap and which only the compiler's interface `Core.IR` exports, are the compiler's: their constructors are declared owner-only.
-- **Not by default:** Base's and the standard libraries' internal functions, which packages extend, and every function of a module that declares only `facts`, as an existing package does on the porting path's first step: its internal functions are the interface other packages extend. The default does not depend on how the caller is compiled: the callee's module decides.
+- **Base's internals:** Base and its submodules carry the option `owner_only`. A function or type they neither export nor declare `public` is owner-only, Julia's own code its one owner. What packages extend is declared `public` ([compiler §1.2](compiler.md#12-fact-signatures)); the compiler, a submodule of Base, declares `public` the interface other interpreters and lattices extend.
+- **Not by default:** the standard libraries' internal functions, which packages extend, and every function of a module that declares only `facts`, as an existing package does on the porting path's first step: its internal functions are the interface other packages extend. The default does not depend on how the caller is compiled: the callee's module decides.
+- **Only where the owner's code is compiled by facts for the caller:** a trait module's, a module's that declares `facts`, and under the setting `all` a neutral module's (Base's). An owner-only function compiled plainly (Base's internals and the compiler's in the product setting) makes no call a fact by its ownership. Its plain code at a signature that is no other fact signature commits across calls at abstract types and is outside the deep class (§2.2), so an edge to it would take its caller out of the class: the call stays a run-time site. Its ownership still decides who is a pirate.
 - **The call is inferred as plain inference infers it** at its signature, the callee under its own policy, with Julia's ordinary dispatch edge. Where Julia's method matching gives up (more matches than `max_methods`), the call is a run-time site, as at any fact ([compiler §1.3](compiler.md#13-run-time-sites)).
 - **A pirate of it is followed** by default, and its edge invalidates the code: G1 holds ([§2.1](#21-g1-identical-or-error)). It is refused in strict mode where it wins at a fact (§11.2), and in a scope that declares `no_pirates` ([traits §12.2](traits.md#122-pirates)).
 - **Whether a function is owner-only is read where a call of it is inferred.** Its owner may lift it later, by `public` or `export`. That is the owner's change: it ends the code that relied on it, as the redefinition of a binding the code reads ends that code.
@@ -257,9 +260,9 @@ The kind follows from the method and its module alone.
 | facts method | facts |
 | plain method | plain |
 | boundary method | the policy of the code that reaches it |
-| neutral method | plain in the product setting; under the test bed `all`, the policy of the code that reaches it |
+| neutral method | plain in the product setting; under the setting `all`, the policy of the code that reaches it |
 
-- **The code that reaches a method** is the code that calls it, of its own policy. Where the runtime itself calls (task entry, finalizers, `__init__`, a C caller), the setting's default reaches: plain in the product setting, facts under the test bed ([compiler §2.3](compiler.md#23-one-codeinstance-per-methodinstance-and-policy)). So under the test bed everything user code reaches is compiled by facts, and the compiler's own calls stay plain.
+- **The code that reaches a method** is the code that calls it, of its own policy. Where the runtime itself calls (task entry, finalizers, `__init__`, a C caller), the setting's default reaches: plain in the product setting, facts under the setting `all` ([compiler §2.3](compiler.md#23-one-codeinstance-per-methodinstance-and-policy)). So under `all` everything user code reaches is compiled by facts, and the compiler's own calls stay plain.
 - **One CodeInstance per MethodInstance and policy.** A CodeInstance records its policy; a lookup never takes code of another policy. A neutral method in the product setting has only plain code, whoever calls it.
 - **Under `--trim`** every method is plain (§13.3).
 
@@ -451,14 +454,16 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 
 **Status:** Implemented.
 
-### 13.2 The test bed `all`
+### 13.2 The setting `all`
 
-- Everything is compiled by facts, except the compiler's own code.
-- **Purpose:** to test the facts rule on code as it is written. It is not a user setting.
-- `JULIA_COMPILE_BY_FACTS=1`, read once per process; planned spelling `--compile-by-facts=all`. A depot of its own, for speed.
+- Everything is compiled by facts, except the compiler's own code: Base, the standard libraries, every package and the code at the prompt.
+- **Purpose:** compiling by facts for code as it is written, with no change to it. A user chooses it for a session: `julia --compile-by-facts=all`, or `JULIA_COMPILE_BY_FACTS=1`, read once per process.
+- **Its system image.** Julia's build writes a second system image, `sysfacts`, beside `sys`, under the setting. A session under `all` with the default image loads it. Without it, every session compiles Base's start by facts.
+- **Its package images** are written under the setting, and kept apart from the product setting's: each setting finds only its own. Packages precompile again the first time they are loaded under `all`, the standard libraries outside the system image too.
 - G1 and G2 hold under `all` for all code. Strict mode protects all code but the compiler's.
+- **What it costs:** code that is not fully typed loses Julia's heuristics at its run-time sites (§14). Tests that check what inference knows (`@inferred`) see `Any` there.
 
-**Status:** Implemented; the flag `--compile-by-facts=all`: Planned.
+**Status:** Implemented.
 
 ### 13.3 Trimmed binaries
 
@@ -499,7 +504,7 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 | pirates followed; strict mode and its errors at their sources | Implemented, but for traits T-96, T-112; the same walk for a member's check: Planned, with traits T-129 | §11 |
 | package images, memberships activated before validation | Implemented | §12 |
 | the store across sessions | Optional | §12 |
-| product setting, test bed, `--trim` | Implemented, but for compiler C-103 (`--trim`); the flag `--compile-by-facts=all`: Planned | §13 |
+| product setting, the setting `all`, `--trim` | Implemented, but for compiler C-103 (`--trim`) | §13 |
 | what is final; a call settled; fully typed in a setting (a session, a closed build); a trimmed build as the facts rule with everything final | Implemented, but for compiler C-103 and traits T-122 | §1, §3, §13.3 |
 | standard libraries as owners | Open ([open issue 19](../open-issues.md#2-design)) | §1 |
 

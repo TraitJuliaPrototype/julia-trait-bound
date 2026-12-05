@@ -11,18 +11,17 @@ What is built, on which heads, which suites pass, and what is next. For core dev
 
 | Tree | Repository, branch | Head | What it is |
 |---|---|---|---|
-| `julia-next` | julia, `next` | 0561dbcddb | Julia v1.13.2 with the design's changes: the tree the work is done in ([the inventory](design/julia-changes.md)) |
+| `julia-next` | julia, `next` | 6555e72160 | Julia v1.13.2 with the design's changes: the tree the work is done in ([the inventory](design/julia-changes.md)); the branch `e547` merged into it |
 | `TraitWorld` | TraitWorld, `unified` | cc205e3 | the library: `@trait`, `@implement`, the checks, BaseTraits |
 | `TraitDifferentialEquations` | `unified` | 21a5aa5 | the ODE library |
 | `TraitMakie` | `unified` | 1888698 | the plotting library |
 | `TraitTables`, `TraitCSV`, `TraitReport` | `unified` | e1ec1f4, 094dcb2, ec34d12 | the table library, the CSV reader, the report against pandas |
-| `forks` | forks, `unified` | a3a37d6 | Tables, DataFrames and CSV ported, with upstream's suites |
+| `forks` | forks, `unified` | bbd4f3f | Tables, DataFrames and CSV ported, with upstream's suites |
 | `ndport` | `main` | e8e1e00 | NetworkDynamics (its branch `unified` 4992049), Graphs and GraphMakie ported, with the workload |
 | `wt/w19-julia` | julia, `w19-traits-v4-head` | ad99d1d2ae | the changes to Julia as patches for upstream: 68 commits on v1.13.2 ([the inventory §5](design/julia-changes.md#patches)) |
-| `wt/w171-julia` | julia, `e547` | b5af4340ea | experiments on `next`, not merged: Base, the standard libraries and the compiler compiled by facts in a system image (E-547, E-548), the call site's memo (E-549), the images' machine code (E-551); each behind a switch |
 | `julia-vanilla` | julia, v1.13.2 | 45b6d15e34 | plain Julia: the baseline |
 
-The suites below ran on these heads, but for the library: the round's rows (E-519 to E-523) and NetworkDynamics' subset ran at the freeze `round-2026-11-c`, whose library is TraitWorld 42d60e1. The gates, the library's suite, the examples and the suites of the ODE port, TraitTables and TraitMakie ran on 57879c3 too. The gates (75 and 9), the library's suite (120 testsets), the examples (33, 129, 10), the ODE port's suite, NetworkDynamics' subset and the four trimmed programs (0 errors, each output equal to a session's) ran on `next` 7fdfa7e0f8 with TraitWorld 0f54043 (the gates now 97 and 9), TraitDifferentialEquations 21a5aa5 and NetworkDynamics 4992049. On the heads (`next` 0561dbcddb, TraitWorld cc205e3: owner-only constructors) the gates (97 and 9), the library's suite (121 testsets), the ODE port's suite and the forks' session check (digests equal at 26 steps, 20 of 20 marks) ran again and pass (`experiments/implementation/w175/`); the other suites wait for the next round.
+The suites below ran on these heads, but for the library: the round's rows (E-519 to E-523) and NetworkDynamics' subset ran at the freeze `round-2026-11-c`, whose library is TraitWorld 42d60e1. The gates, the library's suite, the examples and the suites of the ODE port, TraitTables and TraitMakie ran on 57879c3 too. The gates (75 and 9), the library's suite (120 testsets), the examples (33, 129, 10), the ODE port's suite, NetworkDynamics' subset and the four trimmed programs (0 errors, each output equal to a session's) ran on `next` 7fdfa7e0f8 with TraitWorld 0f54043 (the gates now 97 and 9), TraitDifferentialEquations 21a5aa5 and NetworkDynamics 4992049. On the heads (`next` 0561dbcddb, TraitWorld cc205e3: owner-only constructors) the gates (97 and 9), the library's suite (121 testsets), the ODE port's suite and the forks' session check (digests equal at 26 steps, 20 of 20 marks) ran again and pass (`experiments/implementation/w175/`); the other suites wait for the next round. On `next` 6555e72160 (the merge of `e547`, the setting `all`, Base's internals closed) the gates (97 and 9) and the library's suite (121 testsets) pass, and upstream's session gives the product setting's digests under `all` (E-553, `experiments/implementation/e553/`).
 
 **The regression control** is the tag `prototype-2026-11` in every repository: `julia-unified` (7b374f39ce) and `TraitWorld-base` (e11c7cc) are its trees. A change is measured against plain Julia and Python; the tag says whether the implementation got worse.
 
@@ -33,7 +32,8 @@ The suites below ran on these heads, but for the library: the round's rows (E-51
 - the facts policy per method, the record of what compiled code depends on, the deep class as a bit on each CodeInstance, images that keep code reached only dynamically;
 - the split at a value known by its trait or by a closed abstract type with a contract; `Callable` as a contract at the box;
 - one way to erase: a method at a trait that erases by default is made at the kept forms where it is defined; a positive membership decided with an edge;
-- owner-only functions; a membership taken back; strict mode's hooks; fully typed mode as a closed build's own check; compiling ahead from a session.
+- owner-only functions, Base's internals among them; a membership taken back; strict mode's hooks; fully typed mode as a closed build's own check; compiling ahead from a session;
+- the setting `all` for users (`julia --compile-by-facts=all`): everything but the compiler compiled by facts, with the system image `sysfacts` that the build writes, and package images kept apart ([facts §13.2](reference/facts.md#132-the-setting-all)). The experiments' switches of E-547 to E-551 are kept, off.
 
 **The library** provides `@trait` (operations as contract entries, defaults, fields, inputs, supertraits), `@implement` (the forms, families, forwarding), the checks at a declaration and at a member's first use, bounded methods, `@trait_module`, the box `Dynamic{X}` and the wrapper `compiled_for(x)`, `Callable`, ownership and strict mode, fully typed mode with `fully_typed`, `make_executable` and `make_library`, hints, and BaseTraits ([traits §10](reference/traits.md#10-collections)).
 
@@ -61,7 +61,7 @@ Base's own test files against the vanilla control, and the acceptance cases of t
 
 ## 4. What is next
 
-The work is speed led by profiles and the evidence for going public ([the decision log](record/decisions.md) §18): [the work queue](record/todo.md) holds W-176 (the evidence on the head, and where the trait forks' session spends its time) and W-177 (the page and the script to try it). The experiments on Base, the standard libraries and the compiler compiled by facts, and on the images' machine code, run on the branch `e547` (E-547 to E-551), which is not merged.
+The work is speed led by profiles and the evidence for going public ([the decision log](record/decisions.md) §18): [the work queue](record/todo.md) holds W-176 (the evidence on the head, and where the trait forks' session spends its time) and W-177 (the page and the script to try it). The branch `e547` (E-547 to E-551) is merged into `next`; the setting `all` is a user setting, checked by E-553.
 
 The round at the freeze `round-2026-11-c` and the work after it are in [the evidence](design/evidence.md) and [the synthesis](plans/2026-11-14-synthesis.md) §8.
 
