@@ -44,6 +44,8 @@ Moved here by the documentation clean-up of 2026-11-18 (W-162). Every row is unc
 
 | T-96 | [§12.3](../../../writeup/reference/traits.md#123-strict-mode) | *Retired* (2026-12-05, W-180): the reference applies its own rule, a method belongs to the module it is evaluated in, to a binding's definition: `Core.eval(M, …)` from elsewhere is `M`'s change, followed, as a method evaluated there is. No hook is needed, and the runtime could not have told the evaluating module (the code runs as `M`'s). An assignment to a global that is not constant changes no code compiled by facts. | — | — |
 
+| T-164 | [§5.11](../../../writeup/reference/traits.md#511-overrides-and-redeclaration) | *Retired* (2026-12-05): the wrapper's forwarding methods at a member are fixed calls of its membership (`_kept_form_sigs`), so a later method at `Compiled{S}` that would take one is refused with `ImplementError`, naming the fix (define it at `S`). TraitWorld 0cedac1; `test/bytype.jl`; `test/trusted.jl` and gate `n35_trusted_result` define their method at the wrapper before the membership | — | — |
+
 ## The facts mode (F-)
 
 | ID | Section | The reference says | The implementation does | Where |
