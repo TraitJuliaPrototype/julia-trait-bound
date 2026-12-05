@@ -50,7 +50,7 @@ With the switch on, fully typed code has the guarantee the design is built on:
 "Code it depends on" is precise: the stakeholders of its facts. "Never" has exceptions, named with the guarantee wherever it is claimed ([facts §2.2](reference/facts.md#22-g2-stable-caches)):
 - **A stakeholder's change:** edits, Revise, upgrades, a stakeholder's package extension, a redeclared membership. A standard library's method on Base's types counts as one, since Julia is one owner.
 - **A stakeholder's extension activated by an unrelated package,** whose method applies at a fact without naming its triggers' types: followed as the stakeholder's own change, never refused; in strict mode a warning names the method and the code it affects.
-- **A binding redefined from another module** (`Core.eval(Other, …)`): strict mode refuses it at its source ([facts §11.3](reference/facts.md#113-strict-modes-errors-at-their-sources)).
+- **A binding redefined by code evaluated in its module** (`Core.eval(Other, …)`): that module's change, as a method evaluated there is ([facts §2.2](reference/facts.md#22-g2-stable-caches)).
 - **A method on a closure's type from outside its module:** the closure form of fact signature assumes there is none.
 
 The refusal is narrow, so extending and hooking into existing code keep working:
@@ -200,7 +200,7 @@ What is built, and what is not yet: [the state](state.md). What the measurements
 ## 4. What is not claimed
 
 - No change to results beyond values that Julia decides by inference, such as the element type of an empty `map` ([facts §2.1](reference/facts.md#21-g1-identical-or-error)).
-- "Never invalidated" is strict mode's tier, for code compiled by facts; strict mode is built, with the deviation T-96 ([facts §2.3](reference/facts.md#23-two-tiers), [traits §12.3](reference/traits.md#123-strict-mode)).
+- "Never invalidated" is strict mode's tier, for code compiled by facts; strict mode is built ([facts §2.3](reference/facts.md#23-two-tiers), [traits §12.3](reference/traits.md#123-strict-mode)).
 - No "compiled once for any type": code compiled once at a trait (`Dynamic`) still calls each member's own methods, each compiled for its type, once, in its own image.
 - No claim of better steady-state speed. The claim is no regression against plain Julia where types are known, and code per type where a caller opts in with `compiled_for(x)` ([the goals](goals.md), G-2).
 - No claim that code that uses no trait pays nothing: memberships are consulted in subtyping and method matching ([the evidence](design/evidence.md#what-each-tension-costs); [the open issues §2](open-issues.md#2-tensions-between-the-goals), GT-9).

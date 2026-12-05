@@ -1179,7 +1179,7 @@ TraitWorld.strict!(true)        # or start Julia with JULIA_TW_STRICT=1
 - **It applies to code compiled by facts.** The property it secures: such code is invalidated only by a change of code it depends on, a stakeholder's ([facts §11](facts.md#11-pirates-and-strict-mode)).
 - It refuses a pirate when it would win at a call that code compiled by facts makes, with `PirateError`, naming the method and the code. The method then does not exist, for any code.
 - A pirate that wins nowhere in code compiled by facts is accepted. A stakeholder's definition is followed.
-- A method belongs to the module it is evaluated in.
+- A method belongs to the module it is evaluated in, and so does a binding's definition: `Core.eval(M, …)` from elsewhere is `M`'s change.
 - A pirate loaded before the code it changes is reported when that code's image loads.
 - A package extension's method that wins at a fact without naming its triggers' types is followed, as its parent's change, with a warning.
 - **A pirate's membership (§12.2) is refused where it would change code compiled by facts,** with `PirateError`, naming the membership and the code. That is where such code folded that the type is no member, or calls a function at the type where a method at the trait would be selected. The membership then does not exist.
@@ -1188,7 +1188,7 @@ TraitWorld.strict!(true)        # or start Julia with JULIA_TW_STRICT=1
 - An ambiguity at a membership (§6.3) is an error: the membership raises `ImplementError` and does not exist. An image's membership activated at load that meets an ambiguity with code loaded earlier is reported, as a pirate loaded earlier is.
 - A method loaded before an image that breaks the check of one of the image's memberships (§5.10) is reported when the image loads, as a pirate loaded earlier is: the check instance it ends fails validation and is inferred again. Only such instances are inferred.
 
-**Status:** Implemented, but for T-96 and T-112; only the check instances that fail validation inferred again at a load: Planned, with T-129.
+**Status:** Implemented, but for T-112; only the check instances that fail validation inferred again at a load: Planned, with T-129.
 
 ---
 
@@ -1382,7 +1382,7 @@ A second way for a type to join a trait, used only where a caller names it, is a
 | A closed abstract type with a contract; `IO`'s contract; the eraser `IOContext{IO}` | Implemented | §3.4, §9b |
 | BaseTraits; element types by variance; `retain!` | Implemented | §10 |
 | checks, errors, hints | Implemented, but for compiler C-115 | §11 |
-| ownership, joint owners, pirates, strict mode | Implemented, but for T-96 and T-112; the check instances that fail validation inferred again at a load: Planned, with T-129 | §12 |
+| ownership, joint owners, pirates, strict mode | Implemented, but for T-112; the check instances that fail validation inferred again at a load: Planned, with T-129 | §12 |
 | owner-only functions, `@owner_only` | Implemented | §6.8, §12.2 |
 | a pirate reported where it ends deep-G2 code; `report_pirates!` | Implemented | §12.2 |
 | the standard libraries as owners | Open ([open issue 19](../open-issues.md)) | §12.1 |
@@ -1400,7 +1400,6 @@ The rows below are where the implementation falls short of this page; the heads 
 
 | ID | Section | The reference says | The implementation does | Where |
 |---|---|---|---|---|
-| T-96 | [§12.3](#123-strict-mode) | Strict mode refuses a binding redefined from another module, through its hook ([compiler §10.2](compiler.md#102-hooks-for-strict-mode)). | No such hook exists: a binding redefined from another module is followed. | Julia (no hook); TraitWorld `src/strict.jl` |
 | T-100 | [§14](#14-concreteness-and-fully-typed-mode) | `@enforce_fully_typed` raises for every call that a build from the signature refuses, in the code or in anything it calls. | The compiled code asks the check where the session's inference found a run-time site in the code or in a callee compiled by facts, or a call left to dispatch in a callee of either policy ([compiler §2.7](compiler.md#27-fully-typed-mode)). A call that plain inference resolves and the build refuses (a value typed `Any` passed to plain code's one method, a run-time site only under facts), inside plain code the method calls (Base's, in the product setting), is reported by `fully_typed` and not raised. | Julia's `Compiler/src/facts.jl` (`fully_typed_fault`); TraitWorld `src/fullytyped.jl` (`_fully_typed_hook`) |
 | T-101 | [§14](#14-concreteness-and-fully-typed-mode) | Concreteness, like fully typed mode, can be declared for a module before `@trait_module`. | Concreteness is declared per trait and per method only. | TraitWorld `src/fullytyped.jl` |
 | T-105 | [§3.2](#32-parameters) | An input is never left open where an operation's result needs it: a method whose `where` variable or stated value does not fix it is refused at its definition. | Not checked: such a trait's method is accepted, and the call's result names the open input. | TraitWorld `src/trait.jl` (`_trait_method`) |
@@ -1413,4 +1412,4 @@ The rows below are where the implementation falls short of this page; the heads 
 | T-156 | [§9](#9-functions-callable) | A function with no method at `A`, given where it is boxed, raises the `MethodError` a call at `A` would, with the hint naming the declaration. | At a forwarder the refusal is the `MethodError` of the method's own call (`colmap(::typeof(uppercase), ::Float64)`), with the hint naming the declaration and the function's methods; Julia's message adds its line "This error has been manually thrown, explicitly, so the method may exist but be intentionally marked as unimplemented", since a method matches the call's types. The box written out (`Dynamic{Callable{A, S}}(f)`) raises the call's own. | TraitWorld `src/callable.jl` (`_callable_box_check`) |
 | T-164 | [§5.11](#511-overrides-and-redeclaration) | A later method at a member's kept form (`op(::Compiled{S})`) that takes a call the kept forms' forwarding methods serve is refused. | It is accepted; its result is checked where it is passed on ([compiler §7.4](compiler.md#74-callables-call)). | TraitWorld `src/implement.jl` (`_FIXED_CALLS` holds no record for a kept form) |
 
-**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-1 to T-95, T-97 to T-99, T-102 to T-104, T-106, T-107, T-110, T-111, T-113, T-114, T-120, T-121, T-123, T-124, T-126 to T-128, T-130, T-157 to T-163.
+**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-1 to T-99, T-102 to T-104, T-106, T-107, T-110, T-111, T-113, T-114, T-120, T-121, T-123, T-124, T-126 to T-128, T-130, T-157 to T-163.

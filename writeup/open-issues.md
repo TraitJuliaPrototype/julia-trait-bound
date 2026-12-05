@@ -248,6 +248,7 @@ Choices made while building. Each stands as recorded, in its reference and in [t
 - A trait package's front end belongs to a trait module. [the porting guide](intro/porting.md); [decisions §8](record/decisions.md).
 - A constructor is owner-only where its type is: a type an owner-only module neither exports nor declares `public`, or one its owner declares; Julia's IR and lattice types in Core are declared the compiler's. [facts §1, §3](reference/facts.md#1-terms); [decisions §10](record/decisions.md).
 - A later `public` or `export` of an owner-only function ends every method that names the binding, not only the code that relied on the status. [compiler §1.2](reference/compiler.md#12-fact-signatures)
+- A binding's definition belongs to the module it is evaluated in, as a method does: strict mode does not refuse `Core.eval(M, …)` from elsewhere (it narrows strict mode's table). [traits §12.3](reference/traits.md#123-strict-mode)
 
 **Memberships, worlds and dispatch**
 - A call records no cell; a membership replays the trait's methods at its member and invalidates the callers whose selection changes. [compiler §5.5](reference/compiler.md#55-a-membership-invalidates-as-a-method-does); [decisions §4](record/decisions.md).

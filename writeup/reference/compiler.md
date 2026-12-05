@@ -919,13 +919,12 @@ void jl_set_method_expansion_hook(jl_value_t *hook);    // hook(argdata, code, m
 ### 10.2 Hooks for strict mode
 
 - **A deletion hook,** called at method deletion; it may refuse.
-- **A hook for a binding redefined from another module,** at its source.
 - **A report per image:** the edges that failed validation, with the winning method.
 - **What a membership would replay,** read before a pirate's membership is declared: `jl_membership_replay_sigs(member, set)` lists each method at the set, or at a set it joins, with its signature at the member in the set's place (§5.5); `jl_membership_method_sig(member, set)` is the signature of the membership's method (§5.6). Both change nothing.
 - **Strict mode's check at a membership** (§4.3): `jl_set_strict_memberships(on)`, set by the library's strict mode. With it on, the ambiguities at an image's activated memberships are taken with `jl_take_activation_ambiguities` (§9).
 - **What a definition ended, by class:** for each method definition, deletion, membership, and image whose activation or validation ends code compiled by facts in the deep class (§3.2), the runtime keeps the cause with the instances it ended, in a list the library takes after the definition or the load (`jl_take_deep_endings()`, `[kind, cause, code, …]`): the kind `:definition`, `:deletion`, `:membership` (the cause the membership's method, §5.6) or `:validation` (the cause the edge that failed at the load, which validation notes with `jl_note_deep_ending(edge, code)`). The list is filled only where such code ends, from the invalidation and validation that end it, so a definition that ends none costs nothing; it is kept only while the library asks for it (`jl_set_deep_endings(on)`). The library judges ownership and reports a pirate ([traits §12.2](traits.md#122-pirates)).
 
-**Status:** Implemented; the hook for a binding redefined from another module: Planned, with [traits T-96](traits.md#19-deviations).
+**Status:** Implemented.
 
 ### 10.3 Field-offset intrinsics
 
@@ -1007,7 +1006,7 @@ Each applies to all code.
 | world-checked caches: `:caller_world`, the per-call-site cache | Implemented; exact-type entries: Optional | §8.1, §8.2 |
 | further caches at dynamic boundaries | Optional | §8.3 |
 | memberships in images; the record toward a machine-code cache; the store across sessions | Implemented, but for C-52 and facts F-27; compiling ahead: Planned | §9 |
-| hooks, the module-end hook included; the member hook | Implemented, but for C-31; the hook for a binding redefined from another module: Planned, with [traits T-96](traits.md#19-deviations) | §10 |
+| hooks, the module-end hook included; the member hook | Implemented, but for C-31 | §10 |
 | changes useful without traits | Implemented | §11 |
 
 ---

@@ -133,7 +133,7 @@ G1 depends on no declaration. A wrong performance setting can make code slow, ne
 **Exceptions**, named wherever G2 is claimed:
 - **A stakeholder's change:** an edit, Revise, an upgrade, a stakeholder's package extension, a redeclared membership, a membership of a type and a trait that compiled code asked about (§10).
 - **A stakeholder's extension activated by an unrelated package,** whose method applies at a fact without naming its triggers' types: followed, as the stakeholder's change; in strict mode with a warning.
-- **A binding redefined from another module** (`Core.eval(Other, …)`): refused at its source in strict mode (§11.3).
+- **A binding redefined by code evaluated in its module** (`Core.eval(Other, …)` from elsewhere): that module's change, as a method evaluated there is its method ([traits §12.3](traits.md#123-strict-mode)). An assignment to another module's global that is not constant changes no code compiled by facts: such code reads a global's declared type, not its value.
 - **The standard libraries count as Julia's own code.** A standard library's method that wins at a fact is a stakeholder's change.
 - **A method on a closure's type defined outside the closure's module.** The fact form "a closure's call at kinds" (§3) rests on the assumption that no other module does this.
 
@@ -153,7 +153,7 @@ G1 depends on no declaration. A wrong performance setting can make code slow, ne
 - The compiled code is the same in both tiers. Strict mode acts only when a method is defined or an image's methods are activated.
 - By default a winning pirate is followed, as plain Julia follows it: the code with the broken fact is compiled again, once.
 
-**Status:** Implemented, but for [traits T-96](traits.md#19-deviations).
+**Status:** Implemented.
 
 ---
 
@@ -409,14 +409,13 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 | a pirate loaded before a package image whose facts it breaks | reported at the image's load, naming the pirate, the code and the fact; the code is compiled again with the pirate |
 | a pirate that wins inside plain code in the deep class that code compiled by facts rests on | refused at the definition |
 | a package extension's winning method at a fact whose signature names none of its triggers' types | followed, as its parent's change, with a warning naming the method and the code it affects |
-| a binding redefined from another module that code compiled by facts reads | refused at the redefinition |
 | a deletion of a method that code compiled by facts depends on | refused at the deletion |
 | a membership that makes methods at two traits ambiguous for a type | refused at the membership |
 | a pirate's membership that would change code compiled by facts | refused at the declaration; in a package image, at the load |
 
 **The symmetric check** is a lint: `verify_main` reports a fact of code compiled by facts that selects a pirate defined before the code was compiled.
 
-**Status:** Implemented, but for [traits T-96](traits.md#19-deviations).
+**Status:** Implemented.
 
 ---
 
@@ -502,7 +501,7 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 | no asserted effect over a run-time site | Implemented | §8 |
 | operations on a value typed by its trait: the split | Implemented, but for compiler C-38 | §9 |
 | a membership invalidates as a method does | Implemented, but for compiler C-77, C-79, C-88 | §10 |
-| pirates followed; strict mode and its errors at their sources | Implemented, but for traits T-96, T-112; the same walk for a member's check: Planned, with traits T-129 | §11 |
+| pirates followed; strict mode and its errors at their sources | Implemented, but for traits T-112; the same walk for a member's check: Planned, with traits T-129 | §11 |
 | package images, memberships activated before validation | Implemented | §12 |
 | the store across sessions | Implemented, but for F-27 | §12 |
 | product setting, the setting `all`, `--trim` | Implemented, but for compiler C-103 (`--trim`) | §13 |

@@ -42,6 +42,8 @@ Moved here by the documentation clean-up of 2026-11-18 (W-162). Every row is unc
 
 | T-104 | [§14](../../../writeup/reference/traits.md#14-concreteness-and-fully-typed-mode) | *Retired* (2026-12-05, W-182): a plain caller that inlines a method in fully typed mode inlines its check, and one that propagates constants into it infers it under facts (compiler C-45 retired); under warn the sites that warned are the session's, not the code's literal. julia `next` b2fd1e3988; gate `n9_fully_typed` | — | — |
 
+| T-96 | [§12.3](../../../writeup/reference/traits.md#123-strict-mode) | *Retired* (2026-12-05, W-180): the reference applies its own rule, a method belongs to the module it is evaluated in, to a binding's definition: `Core.eval(M, …)` from elsewhere is `M`'s change, followed, as a method evaluated there is. No hook is needed, and the runtime could not have told the evaluating module (the code runs as `M`'s). An assignment to a global that is not constant changes no code compiled by facts. | — | — |
+
 ## The facts mode (F-)
 
 | ID | Section | The reference says | The implementation does | Where |

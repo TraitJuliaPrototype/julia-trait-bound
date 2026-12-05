@@ -287,7 +287,7 @@ While a package that declares `@implement X S` is precompiled:
 - **After an image's load,** the report of edges that failed validation names a pirate loaded earlier.
 - **Deletions and bindings redefined from other modules** are refused through their hooks ([compiler §10.2](compiler.md#102-hooks-for-strict-mode)).
 
-**Status:** Implemented, but for [traits T-96, T-112](traits.md#19-deviations).
+**Status:** Implemented, but for [traits T-112](traits.md#19-deviations).
 
 ---
 
