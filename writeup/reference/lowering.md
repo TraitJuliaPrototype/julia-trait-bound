@@ -207,7 +207,7 @@ compiled_for(x) = Compiled(x)           # the library's
 - **`Dynamic{Callable{A, S}}`'s constructor** tests `hasmethod(f, A)` and raises the `MethodError` a call at `A` would; its call method asserts the arguments to `A` and the result to `S`. A wrapper's call method forwards any arguments to its object (§7).
 - It adds the error hints of [traits §9](traits.md#9-functions-callable): where a function has no method at `A`, the hint names the declaration and the function's methods near `A`; where a result fails its check, the hint names `S`.
 
-**Status:** Implemented, but for L-58 and [compiler C-146](compiler.md#deviations).
+**Status:** Implemented, but for [compiler C-146](compiler.md#deviations).
 
 ---
 
@@ -318,7 +318,6 @@ The rows below are where the implementation falls short of this page; the heads 
 
 | ID | Section | The reference says | The implementation does | Where |
 |---|---|---|---|---|
-| L-58 | [§9](#9-callable) | Where a `Callable`'s result fails its check, a hint names `S`. | Julia's `TypeError` names the expected type, without the hint. | TraitWorld `src/callable.jl` |
 | L-66 | [§12](#12-compiling-ahead), [§10](#10-basetraits) | Compiling ahead asks Julia's `precompile` of the signature at `S`'s type, and nothing per member for a method that erases; `asvector` stores its argument. | `ahead.jl` asks the attribute's instance (`jl_attribute_dynamic_bits`, `jl_attributed_mi`), the set's instance where the method's attribute is `Dynamic`. BaseTraits' `asvector` stores `keep(x)`, which is `x` there. | TraitWorld `src/ahead.jl` (`ahead_requests`, the request loop), `src/BaseTraits.jl` (`asvector`) |
 
-**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): L-1 to L-57, L-59, L-63, L-64, L-65, L-68, L-67.
+**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): L-1 to L-59, L-63, L-64, L-65, L-68, L-67.

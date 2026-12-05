@@ -970,7 +970,7 @@ colmap(uppercase, m, 1)                   # MethodError where the function is bo
 - A closure with a trait argument, `(u::ColTable) -> …`, is a method at the trait.
 - **Passing `f` on to a higher-order function,** `map(f, xs)`, passes the box: a call at a concrete signature, whose code is compiled once for the box. `colmap` above is bounded (§7.3).
 
-**Status:** Implemented, but for T-156, [compiler C-146](compiler.md#deviations) and [lowering L-58](lowering.md#15-deviations); keywords (`Callable{A, S, K}`): Planned.
+**Status:** Implemented, but for T-156 and [compiler C-146](compiler.md#deviations); keywords (`Callable{A, S, K}`): Planned.
 
 ---
 
@@ -1378,7 +1378,7 @@ A second way for a type to join a trait, used only where a caller names it, is a
 | erasing by default: the forwarder made where a method is defined | Implemented, but for T-125 and compiler C-111 | §4.6, §7.8 |
 | operations on a value known only by its trait | Implemented | §7.9 |
 | storage typed by a trait; struct parameters; storage keeps the form given | Implemented | §8 |
-| `Callable`: every function a member; the signature checked at the box and at a wrapper's entry, the result on return | Implemented, but for T-156, compiler C-146 and lowering L-58 | §9 |
+| `Callable`: every function a member; the signature checked at the box and at a wrapper's entry, the result on return | Implemented, but for T-156 and compiler C-146 | §9 |
 | A closed abstract type with a contract; `IO`'s contract; the eraser `IOContext{IO}` | Implemented | §3.4, §9b |
 | BaseTraits; element types by variance; `retain!` | Implemented | §10 |
 | checks, errors, hints | Implemented, but for compiler C-115 | §11 |
