@@ -59,7 +59,8 @@ The plans that are running or awaited:
 The rules are in [`CLAUDE.md`](../../CLAUDE.md), "Working on this machine", with the user's words. Their detail:
 
 - **`source env.sh` first** on a shared host. It loads the compiler, keeps the Julia depot inside the workspace and limits Julia and `experiments/tools/jl` to 4 cores ([setup](../setup.md)).
-- **Cores by load.** Check `/proc/loadavg` before each compile and before starting jobs side by side.
+- **Compute on the compute nodes.** Builds, gates, suites and measurements run on a node of the `priority` partition through `tools-local/onnode.sh -c <cores> -t <time> -- <command>` (QoS `priority`: not preempted, at most 64 cores, 10 jobs and 1 day per user; `QOS=standby`: preemptable, requeued, up to 7 days). A job's cores are its own: `build.sh` inside a job takes make -j<cores>. Nodes and the login node are both Zen 4, so `-C native` images serve both. Measurements on a node name it, as they name the load.
+- **Cores by load** (what still runs on the login node). Check `/proc/loadavg` before each compile and before starting jobs side by side.
   - While the others' load is below half the cores, a build may spike to half the cores for its parallel compile phase. `tools-local/build.sh <tree>` chooses and enforces this.
   - Sustained use stays at 4 cores per job and at most 16 in all. Builds one after another run with `WIDE=0`.
   - At or above half load: 4 cores, one job at a time, full builds alone.

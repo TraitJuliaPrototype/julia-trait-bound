@@ -96,6 +96,12 @@ Everything worth remembering is kept in the project's notes and guidance: this f
 
 **On a shared host, `source env.sh` first.** It loads the compiler from modules, keeps the Julia depot inside the workspace and limits Julia and `experiments/tools/jl` to 4 cores. See [`writeup/setup.md`](writeup/setup.md).
 
+**Compute-intensive work runs on the compute nodes** (2026-12-05, the user: "Can you move compute intensive stuff to the compute nodes and off the login node that you work on right now please? This could include compiles."). The session itself works on a login node of PIK's Slurm cluster.
+- Builds, gates, suites, experiments and measurements run through `tools-local/onnode.sh` (partition `priority`, QoS `priority`: not preempted, at most 64 cores, 10 jobs and 1 day per user; `QOS=standby` for long work that may be preempted and requeued). Inside a job, `tools-local/build.sh` takes make -j<the job's cores>.
+- The login node keeps editing, git, reading logs and commands of seconds.
+- The compute nodes and the login node are both Zen 4: images built with `-C native` on either run on both.
+- The rules for cores by load below apply to what still runs on the login node.
+
 **Cores by load on the shared host** (2026-11-06, the user: "As long as load is this low, its fine to use more of the machine: You can use half the machine for compiles while it is mostly empty. Once it fills up to at least half load you restrict to four cores and sequential work."):
 - Check the load (`/proc/loadavg`) before each compile and before starting jobs side by side.
 - While the others' load is below half the cores, compiles may spike up to half the cores (the user, the same day: "It is okay to spike up to half machine use. Sustained use should be considerably lower."). A spike is a build's parallel compile phase, minutes long. Build Julia with `tools-local/build.sh <tree>`, which chooses and enforces this.

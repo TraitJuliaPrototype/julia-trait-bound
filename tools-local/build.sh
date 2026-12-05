@@ -16,6 +16,7 @@
 # source (src/) is newer than the first stage, Compiler/src/Compiler.jl is touched, so every stage is
 # rebuilt (KEEP_IMAGE=1 keeps them).
 # Usage: tools-local/build.sh <julia tree> [make target]     (WIDE=0 forces -j4)
+# Inside a Slurm job (tools-local/onnode.sh) it takes make -j<the job's cores> and no load rule.
 # Run from a private copy: bash reads a script as it runs, so an edit to this file would corrupt a running build.
 if [ -z "${BUILD_SH_COPY:-}" ]; then t=$(mktemp); cp "$0" "$t"; BUILD_SH_COPY=$t exec bash "$t" "$@"; fi
 trap 'rm -f "$BUILD_SH_COPY"' EXIT
@@ -43,7 +44,9 @@ if [ "${KEEP_IMAGE:-0}" != 1 ] && [ -f "$IMG" ] && [ -f "$FIRST" ]; then
   [ -n "$newer" ] && touch "$FIRST" && note "runtime source newer than the first image stage ($(basename "$newer")): every image stage is rebuilt"
 fi
 l=$(load1)
-if [ "${WIDE:-1}" = 1 ] && awk -v l="$l" -v h="$HALF" 'BEGIN{exit !(l < h)}'; then jobs=$HALF; else jobs=$NARROW; fi
+INJOB=${SLURM_CPUS_PER_TASK:-}   # inside a Slurm job on a compute node: its cores are its own, no load rule
+if [ -n "$INJOB" ]; then jobs=$INJOB; NARROW=$INJOB
+elif [ "${WIDE:-1}" = 1 ] && awk -v l="$l" -v h="$HALF" 'BEGIN{exit !(l < h)}'; then jobs=$HALF; else jobs=$NARROW; fi
 note "start: load $l, $NCPU cores, make -j$jobs ${TARGET:-(default target)}, git $(git -C "$TREE" rev-parse --short=10 HEAD)"
 t0=$(date +%s)
 start $jobs
@@ -62,12 +65,12 @@ while kill -0 $pid 2>/dev/null; do
   own=$(awk -v o="$own" -v n="$n" -v e="$E" 'BEGIN{print o*e + n*(1-e)}')
   l=$(load1)
   others=$(awk -v l="$l" -v o="$own" 'BEGIN{x=l-o; print (x<0?0:x)}')
-  if [ $jobs -gt $NARROW ] && awk -v x="$others" -v h="$HALF" 'BEGIN{exit !(x >= h)}'; then
+  if [ -z "$INJOB" ] && [ $jobs -gt $NARROW ] && awk -v x="$others" -v h="$HALF" 'BEGIN{exit !(x >= h)}'; then
     note "others' load $others reached half the cores: stopping -j$jobs, continuing at -j$NARROW"
     kill -TERM -$pid; sleep 5; kill -KILL -$pid 2>/dev/null; wait $pid 2>/dev/null
     jobs=$NARROW; narrowed=1; start $jobs; own=0; continue
   fi
-  if [ $jobs = $NARROW ]; then
+  if [ -z "$INJOB" ] && [ $jobs = $NARROW ]; then
     li=${l%.*}
     if [ $paused = 0 ] && [ "$li" -ge "$HI" ]; then kill -STOP -$pid; paused=1; note "load $l: paused"
     elif [ $paused = 1 ] && [ "$li" -le "$LO" ]; then kill -CONT -$pid; paused=0; note "load $l: resumed"; fi
