@@ -13,34 +13,53 @@
 #
 # Settings (environment variables):
 #   RUNS     fresh sessions per setting (3)
-#   JOBS     parallel jobs for building Julia (half the cores)
-#   PATCHED  an already built Julia with the design's changes: skips cloning and building it
+#   PATCHED  a Julia with the design's changes already at hand: no download, no build
+#   BUILD=1  build Julia with the design's changes from source (branch `next`) in place of the download
+#   JOBS     parallel jobs for that build (half the cores)
 #   PLAIN    a Julia 1.13.2 binary: else juliaup's 1.13.2 (installed with `juliaup add 1.13.2`)
 #   PYENV    a Python virtual environment with pandas and matplotlib: else one is made with uv, if uv exists
 #   GH       where the repositories are (https://github.com/TraitJuliaPrototype)
-# Needs: Linux on x86-64, git, make and Julia's build tools (see writeup/setup.md), `script` and `flock`
-# (util-linux).
+# Needs: Linux on x86-64, git, curl, tar, sha256sum, `script` and `flock` (util-linux). Only BUILD=1 needs make and
+# Julia's build tools (see writeup/setup.md).
 set -euo pipefail
 DIR=${1:-$PWD/trait-julia}
 RUNS=${RUNS:-3}
 JOBS=${JOBS:-$(( $(getconf _NPROCESSORS_ONLN) / 2 ))}
 GH=${GH:-https://github.com/TraitJuliaPrototype}
-for t in git make script flock; do command -v $t >/dev/null || { echo "try.sh needs $t"; exit 1; }; done
+# the binary of Julia with the design's changes: a release of the julia repository (julia `next` at TAG)
+TAG=${TAG:-trait-julia-2026-12-06}
+BINARY=${BINARY:-julia-trait-bound-cb2b43514a-linux-x86_64.tar.gz}
+SHA256=${SHA256:-040ad92f1e4fad40a2674eb7151e514b1db2364560d090c43f4e0aa0deffced6}
+BUILD=${BUILD:-0}
+need="git script flock"; [ "$BUILD" = 1 ] && need="$need make" || need="$need curl tar sha256sum"
+for t in $need; do command -v $t >/dev/null || { echo "try.sh needs $t"; exit 1; }; done
 mkdir -p "$DIR"; cd "$DIR"; DIR=$PWD
 step() { echo; echo "== $*"; }
 
 step "1. the sources, side by side in $DIR (the packages find each other by relative path)"
-[ -n "${PATCHED:-}" ] || [ -d julia ] || git clone --filter=blob:none -b next "$GH/julia" julia
+[ -n "${PATCHED:-}" ] || [ "$BUILD" != 1 ] || [ -d julia ] || git clone --filter=blob:none -b next "$GH/julia" julia
 [ -d TraitWorld ] || git clone -b unified "$GH/TraitWorld"
 [ -d forks ] || git clone -b unified "$GH/forks"
 
 step "2. Julia with the design's changes"
-if [ -z "${PATCHED:-}" ]; then
+if [ -z "${PATCHED:-}" ] && [ "$BUILD" = 1 ]; then
     if [ ! -x julia/julia ]; then
         echo "building with $JOBS jobs: about half an hour to an hour the first time; the log is $DIR/julia-build.log"
         make -C julia -j"$JOBS" > julia-build.log 2>&1 || { tail -30 julia-build.log; exit 1; }
     fi
     PATCHED=$DIR/julia/julia
+elif [ -z "${PATCHED:-}" ]; then
+    # the release's binary: downloaded once, checked against its SHA-256, unpacked into julia-bin
+    if [ ! -x julia-bin/bin/julia ]; then
+        if [ ! -f "$BINARY" ]; then
+            echo "downloading $BINARY (release $TAG)"
+            curl -fL --retry 3 -o "$BINARY.part" "$GH/julia/releases/download/$TAG/$BINARY"
+            mv "$BINARY.part" "$BINARY"
+        fi
+        echo "$SHA256  $BINARY" | sha256sum -c - || { echo "the download does not match its checksum"; rm -f "$BINARY"; exit 1; }
+        mkdir -p julia-bin && tar -xzf "$BINARY" -C julia-bin --strip-components=1
+    fi
+    PATCHED=$DIR/julia-bin/bin/julia
 fi
 "$PATCHED" --version
 

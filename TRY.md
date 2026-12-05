@@ -1,6 +1,6 @@
 # Try it
 
-One script builds Julia with the design's changes and runs the same interactive data session four ways, each in fresh processes:
+One script downloads Julia with the design's changes and runs the same interactive data session four ways, each in fresh processes:
 
 | Setting | What runs |
 |---|---|
@@ -19,7 +19,7 @@ Python runs the same steps ([`forks/scripts/session.py`](https://github.com/Trai
 
 ## Run it
 
-You need Linux on x86-64 with Julia's build tools (on Ubuntu: `sudo apt install build-essential gfortran python3 perl curl m4 gawk patch cmake pkg-config`), plus [juliaup](https://julialang.org/install/) for plain Julia 1.13.2. [uv](https://github.com/astral-sh/uv) is optional, for the Python baseline.
+You need Linux on x86-64 with git, curl and `script` (util-linux), plus [juliaup](https://julialang.org/install/) for plain Julia 1.13.2. [uv](https://github.com/astral-sh/uv) is optional, for the Python baseline. Nothing is compiled from source.
 
 ```sh
 git clone https://github.com/TraitJuliaPrototype/julia-trait-bound
@@ -27,8 +27,8 @@ julia-trait-bound/try/try.sh ~/trait-julia
 ```
 
 The script:
-1. clones Julia (branch `next`), the library TraitWorld and the forks side by side;
-2. builds Julia: about half an hour to an hour the first time;
+1. clones the library TraitWorld and the forks side by side;
+2. downloads Julia with the design's changes, a binary of the julia repository's release `trait-julia-2026-12-06` (413 MB), checks it against its SHA-256 and unpacks it into `julia-bin`;
 3. installs plain Julia 1.13.2 with juliaup, and pandas with uv;
 4. precompiles each environment with the Julia that runs it;
 5. runs the session once per setting to warm the file cache, then three times per setting, and prints the minimum and median seconds of each step.
@@ -38,8 +38,9 @@ These environment variables adjust it:
 | Variable | Effect |
 |---|---|
 | `RUNS` | runs per setting |
-| `JOBS` | parallel jobs for the build |
-| `PATCHED` | an already built Julia with the changes: no clone, no build |
+| `PATCHED` | a Julia with the changes already at hand: no download |
+| `BUILD=1` | build Julia with the changes from source (branch `next`) in place of the download: Julia's build tools, about half an hour to an hour |
+| `JOBS` | parallel jobs for that build |
 | `PLAIN` | a Julia 1.13.2 binary |
 | `PYENV` | a Python environment with pandas and matplotlib |
 
@@ -60,14 +61,14 @@ The build was `next` 7fdfa7e0f8 (2026-12-05). The setting `up-all`, the same ups
 
 ## Try it on your own packages
 
-The setting `all` compiles everything but the compiler by facts: Base, the standard libraries, your packages and the code you type, as they are. Start the Julia the script built with it:
+The setting `all` compiles everything but the compiler by facts: Base, the standard libraries, your packages and the code you type, as they are. Start the Julia the script downloaded with it:
 
 ```sh
-~/trait-julia/julia/julia --compile-by-facts=all --project=path/to/your/env
+~/trait-julia/julia-bin/bin/julia --compile-by-facts=all --project=path/to/your/env
 ```
 
 (`JULIA_COMPILE_BY_FACTS=1` does the same.) What happens:
-- **The session loads the system image `sysfacts`,** written by the build under the setting, in place of `sys`.
+- **The session loads the system image `sysfacts`,** written under the setting and shipped beside `sys`, in its place.
 - **The first `using` precompiles each package again,** the standard libraries outside the system image too. These caches are kept apart from the plain setting's: a depot's `compiled/v1.13-facts`, beside `compiled/v1.13`. Both settings can share one depot.
 - **Nothing in your code changes.** Results are plain Julia's (the facts mode's guarantee G1, with one stated exception: values that inference decides, such as the element type of an empty `map`).
 
