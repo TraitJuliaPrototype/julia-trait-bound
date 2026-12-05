@@ -393,6 +393,7 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
   - Only late-loaded libraries win (SparseArrays' `vcat`): each library its own owner.
   - A library in the system image wins (LinearAlgebra's methods of Base's functions): Julia stays one owner.
 - Outside strict mode the choice changes nothing, since a winning pirate is followed by default.
+- *Measured* (W-176, `next` 7fdfa7e0f8; `experiments/implementation/w176/whoends.jl`, `vcat_cause.jl`): the first prediction holds. Of the nine unrelated loads after the forks' work, StatsBase's ends 122 of CSV's compiled instances through one method, SparseArrays' `vcat(X1::Union{Number, AbstractVecOrMat{<:Number}}, X...)`, which StatsBase loads and which wins at `vcat(::Int64, ::Vector{Int64})`, a fact of `CSV._parse` on dense types. The forks' work after the loads takes 2.38 s against 0.15 s before; upstream compiled by facts, whose code does not make that call, 1.41 s against 1.78 s.
 
 **65. Who owns a method defined by `@eval Owner …`.**
 - *The case:* ownership is the module a method is evaluated in. A package that evaluates a method into Base defines it as Julia's own, and strict mode does not see it as a pirate.
@@ -507,6 +508,7 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
   - (f) A keyword body made by lowering is owner-only by its making: no other module defines its methods ([facts §3](reference/facts.md#3-fact-signatures)).
   - (g) A call of `UnionAll(::TypeVar, ::Type{X})` where `X` has a free variable: its own signature is no dispatch tuple, so no fact. A rule for a type with a free variable in a call's signature.
   - Not a lever: the boundary flag ([compiler §2.2](reference/compiler.md#22-the-method-flag)) on a culprit's caller gives a facts copy of that method only; the culprit below still keeps it out.
+- *What the nine loads end, by cause* (W-176, `next` 7fdfa7e0f8, `experiments/implementation/w176/whoends-forks.log`): StatsBase 122 of CSV's instances through SparseArrays' `vcat` (open issue 19); Distributions 90 of Statistics' and 12 of DataFrames' through `Base.reduce_first(+, ::Any)` in plain code; Unitful 5 of PrettyTables' through its `Colon` method; CairoMakie 15 of CSV's and 12 of PrettyTables' through `open`'s keyword call, `showable` and Makie's `show`.
   - The proposal: (c) looked at again for upstream compiled by facts (item 179); (a), (b), (f) and (g) for the synthesis; (d) only where a culprit carries a share alone; what is left of it: `parentmodule(::DataType)`, `unionlen`, `_uniontypes`, `typejoin`'s store and `sync_end`'s push.
 - *The tool:* `experiments/implementation/w143c/census.jl`, `run.sh`, `diag/culprit.jl`.
 
