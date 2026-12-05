@@ -20,6 +20,8 @@ The reference is the source of truth for the rule; this page is its build log, b
 
 - **The status line as it stood:** Implemented on `unified` 28fe27b2f7 (W-100), from `trait-world-1.13`'s `facts.jl`. Owner-only functions: `next-s3` e483299622 (D-9, 2026-11-15; E-458), but for a later `public` or `export`, which ends nothing (C-130); `is_owner_only`, the flag on the binding, the scope option and the binding edge for a later `public` are mine (2026-11-15).
 
+- **A later `public` or `export` ends the code** (W-179, 2026-12-05; C-130 retired): julia `next` c6b6bf33e3. `jl_module_public_` (src/module.c) asks `Compiler.invalidate_code_for_owner_only!` where the declaration ends the status: no `public` before, the module's option `owner_only`, no owner-only or open-operation flag, and the binding has edges. The pass is `invalidate_code_for_globalref!` with `force`: what inference reads of the partition is the same, so its comparison would skip the code. It ends every method that names the binding, not only code compiled by facts at an abstract signature: wider than the rule needs, and a later `public` is rare (a package's stands at its top). Gate `n65_owner_only_public`.
+
 ### §1.3 Run-time sites
 
 - **The status line as it stood:** Implemented on `unified` 28fe27b2f7 (W-100); the split's fallback (§7.2) marks one under the facts mode with W-100's policy.

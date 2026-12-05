@@ -113,7 +113,7 @@ The kept forms are values, made by ordinary calls: `Dynamic{X}(x)` and `compiled
 - **A type value** is a member only by its own membership: `@implement CellParser Type{Int64}` makes `Int64 isa CellParser` true. `S <: X` and `S isa X` are different questions, as in Julia.
 - **Never members:** Core's kinds (`DataType`, `UnionAll`, `Union`, `TypeVar`, `Module`), the builtins' types, opaque closures, the memory types.
 
-**Status:** Implemented ([compiler §4](compiler.md#4-sets-and-memberships), with its deviations); a membership taken back: Implemented, but for [lowering L-64](lowering.md#15-deviations) (§5.13).
+**Status:** Implemented ([compiler §4](compiler.md#4-sets-and-memberships), with its deviations); a membership taken back: Implemented (§5.13).
 
 ### 3.2 Parameters
 
@@ -553,7 +553,7 @@ delete_membership(Shape, Circle)       # Circle is no Shape from the next world 
 - **Revise:** an `@implement` line deleted from a file takes its membership back, as a deleted method definition deletes its method ([lowering §3](lowering.md#3-implement)).
 - **Package images:** an image holds the memberships in force when it is written. Taking one back in a session changes no image. An image loaded afterwards whose code relied on it has that code compiled again: its edge to the membership fails validation.
 
-**Status:** Implemented, but for [lowering L-64](lowering.md#15-deviations) (Revise).
+**Status:** Implemented.
 
 ---
 
@@ -1133,7 +1133,7 @@ The library adds hints to Julia's `MethodError` where a trait is involved:
 
 **No hint at an operation that is another owner's function.** `Indexable` declares Base's `getindex` as its operation. A failed call of `getindex` says nothing of `Indexable`: the hint is given at an operation whose function the trait's owner owns.
 
-**Status:** Implemented, but for T-99.
+**Status:** Implemented.
 
 ---
 
@@ -1256,7 +1256,7 @@ Two guarantees, asked for separately.
 
 **They differ.** Concrete parts do not make code fully typed (a `Vector{Any}` argument, an abstract declared result can each leave a call unresolved). Fully typed code is checked at the signatures it ran at; concrete parts are promised for every member.
 
-**Status:** Implemented, but for T-100, T-101, T-104, T-109 and T-122 (gate `n9_fully_typed`).
+**Status:** Implemented, but for T-100, T-101, T-109 and T-122 (gate `n9_fully_typed`).
 
 ---
 
@@ -1367,7 +1367,7 @@ A second way for a type to join a trait, used only where a caller names it, is a
 | families; abstract types and traits as members | Implemented, but for compiler C-31 | §5.8, §5.9 |
 | checks at the declaration and at first use | Implemented, but for compiler C-31; the check as kept instances with edges: Planned, with T-129 | §5.10 |
 | overrides fixed; redeclaration | Implemented | §5.11 |
-| a membership taken back, `delete_membership`; Revise on memberships | Implemented, but for lowering L-64 (Revise) | §5.13 |
+| a membership taken back, `delete_membership`; Revise on memberships | Implemented | §5.13 |
 | dispatch: specificity, ambiguity reported at a membership, fallback | Implemented | §6.2–§6.4 |
 | `like`, `withfields`: the library's conveniences | Implemented | §6.5 |
 | keywords, defaults, varargs at traits | Implemented | §6.6 |
@@ -1381,9 +1381,9 @@ A second way for a type to join a trait, used only where a caller names it, is a
 | `Callable`: every function a member; the signature checked at the box and at a wrapper's entry, the result on return | Implemented, but for T-156, compiler C-146 and lowering L-58 | §9 |
 | A closed abstract type with a contract; `IO`'s contract; the eraser `IOContext{IO}` | Implemented | §3.4, §9b |
 | BaseTraits; element types by variance; `retain!` | Implemented | §10 |
-| checks, errors, hints | Implemented, but for T-99 and compiler C-115 | §11 |
+| checks, errors, hints | Implemented, but for compiler C-115 | §11 |
 | ownership, joint owners, pirates, strict mode | Implemented, but for T-96 and T-112; the check instances that fail validation inferred again at a load: Planned, with T-129 | §12 |
-| owner-only functions, `@owner_only` | Implemented, but for compiler C-130 | §6.8, §12.2 |
+| owner-only functions, `@owner_only` | Implemented | §6.8, §12.2 |
 | a pirate reported where it ends deep-G2 code; `report_pirates!` | Implemented | §12.2 |
 | the standard libraries as owners | Open ([open issue 19](../open-issues.md)) | §12.1 |
 | scopes: `@trait_module` and its options `facts`, `bounded`, `no_pirates`, `owner_only` | Implemented | §13 |
@@ -1401,18 +1401,16 @@ The rows below are where the implementation falls short of this page; the heads 
 | ID | Section | The reference says | The implementation does | Where |
 |---|---|---|---|---|
 | T-96 | [§12.3](#123-strict-mode) | Strict mode refuses a binding redefined from another module, through its hook ([compiler §10.2](compiler.md#102-hooks-for-strict-mode)). | No such hook exists: a binding redefined from another module is followed. | Julia (no hook); TraitWorld `src/strict.jl` |
-| T-99 | [§11.4](#114-hints) | The hints are gated on the SciML error cases. | The hints are tested on the library's own cases (`test/hints.jl`, `test/messages.jl`). The SciML cases run on the port and reach no hint: each is a run-time failure in the user's function, not a call of a method at a trait. They are a measurement, not a gate. | TraitWorld `test/hints.jl` |
-| T-100 | [§14](#14-concreteness-and-fully-typed-mode) | `@enforce_fully_typed` raises for every call that a build from the signature refuses, in the code or in anything it calls. | The compiled code asks the check only where the session's inference found a run-time site in the code or in a callee compiled by facts. A call that only the build refuses, inside plain code the method calls (Base's, in the product setting), is reported by `fully_typed` and not raised. | Julia's `Compiler/src/facts.jl` (`fully_typed_fault`); TraitWorld `src/fullytyped.jl` (`_fully_typed_hook`) |
+| T-100 | [§14](#14-concreteness-and-fully-typed-mode) | `@enforce_fully_typed` raises for every call that a build from the signature refuses, in the code or in anything it calls. | The compiled code asks the check where the session's inference found a run-time site in the code or in a callee compiled by facts, or a call left to dispatch in a callee of either policy ([compiler §2.7](compiler.md#27-fully-typed-mode)). A call that plain inference resolves and the build refuses (a value typed `Any` passed to plain code's one method, a run-time site only under facts), inside plain code the method calls (Base's, in the product setting), is reported by `fully_typed` and not raised. | Julia's `Compiler/src/facts.jl` (`fully_typed_fault`); TraitWorld `src/fullytyped.jl` (`_fully_typed_hook`) |
 | T-101 | [§14](#14-concreteness-and-fully-typed-mode) | Concreteness, like fully typed mode, can be declared for a module before `@trait_module`. | Concreteness is declared per trait and per method only. | TraitWorld `src/fullytyped.jl` |
-| T-104 | [§14](#14-concreteness-and-fully-typed-mode) | `@enforce_fully_typed` raises at every run of a fault. | The check is in the method's code compiled by facts. A plain caller that inlines the method, or propagates constants into it (compiler C-45), runs it without the check. The warning's once-only flag is written into the code's literal. | Julia's `Compiler/src/optimize.jl`, `base/experimental.jl` |
 | T-105 | [§3.2](#32-parameters) | An input is never left open where an operation's result needs it: a method whose `where` variable or stated value does not fix it is refused at its definition. | Not checked: such a trait's method is accepted, and the call's result names the open input. | TraitWorld `src/trait.jl` (`_trait_method`) |
 | T-108 | [§16](#16-compiling-ahead-closed-programs) | `add_entrypoints(report)` gives an instance at a member to the build through Julia's interface for entry points. | Julia's `Base.Experimental.entrypoint` takes a signature, which names the instance compiled once. The instance at a member is pushed into the compiler's internal list `Base.Compiler._entrypoint_mis`. | TraitWorld `src/fullytyped.jl` (`add_entrypoints`) |
 | T-109 | [§14](#14-concreteness-and-fully-typed-mode), [§16](#16-compiling-ahead-closed-programs) | Fully typed code is exactly the code a closed build compiles, and the report's calls are the build's. | The check and the build can give different verdicts. What differs: (1) what the build script changes in Base that is no method is not read by the check: the binding `Base.invokelatest`, which the build makes a direct call (the check reports the call, the build builds; the closed rule that removes it is compiler C-103), and eleven functions' `max_args`. (2) Three functions the build script adds are defined in the session's Base as written (`show_typeish`, `invokelatest_trimmed`, `unwrap_val`). (3) The lists of calls are not compared one by one: the report names the call in the user's code above a refused call, the build the call it stopped at. (4) A build's process that loads a package from source, not from its image, runs the package's own workload under the closed rules, and can fail there. (5) At a member of a family that no image has checked, the check in a session leaves calls at the trait unresolved that the build's process resolves, since its queue runs the member's check ([open issue 184](../open-issues.md#4-design) (b)). | TraitWorld `src/fullytyped.jl`, `src/buildbase.jl`; [open issue 181](../open-issues.md#4-design) |
-| T-112 | [§12.3](#123-strict-mode) | Strict mode refuses a pirate's membership that would change code compiled by facts, before it exists. | The check before the declaration walks the edges a method's check walks. The declaration's invalidation log is read after it, as a method's is; code compiled by facts that the walk missed is undone as a method's is: the membership is taken back (§5.13) and refused. At an image's load, a family's or an abstract member's membership is checked for the folded answers only, not for the calls. | TraitWorld `src/strict.jl` (`_declare_pirate!`, `_membership_violation`, `_image_membership`) |
+| T-112 | [§12.3](#123-strict-mode) | Strict mode refuses a pirate's membership that would change code compiled by facts, before it exists. | The check before the declaration walks the edges a method's check walks. The declaration's invalidation log is read after it, as a method's is; code compiled by facts that the walk missed is undone as a method's is: the membership is taken back (§5.13) and refused. At an image's load, a family's or an abstract member's membership is read from its method's signature and checked as a declaration's (gate `n67_strict_image_family`). | TraitWorld `src/strict.jl` (`_declare_pirate!`, `_membership_violation`, `_image_membership`) |
 | T-122 | [§14](#14-concreteness-and-fully-typed-mode) | `fully_typed`'s report lists apart the calls a build resolves and a session leaves to run time; `isfullytyped(report; session = true)` answers for a session. | The report lists the calls the build's check refuses (`Compiler.closed_check`) and the walk's root causes; a call a build resolves and a session dispatches is in neither list, and nothing answers whether code is fully typed in a session. | TraitWorld `src/fullytyped.jl` (`fully_typed`, `isfullytyped`, the report's type) |
-| T-125 | [§7.8](#78-erasing-by-default-the-forwarder) | The forwarders belong to the method: reflection shows the method as written, and redefining or deleting the method takes its forwarders with it. | `methods(f)` lists the method at the kept forms and its forwarder as two methods, both at the definition's line; a forwarder is found by a mark in its code (`TraitWorld._is_forwarder`). Deleting the method at the kept forms leaves its forwarder (Revise). `@erasing` is kept as the definition itself. | TraitWorld `src/erasing.jl` (`_expand_definition`, `_is_forwarder`, `@erasing`); compiler C-111 |
+| T-125 | [§7.8](#78-erasing-by-default-the-forwarder) | The forwarders belong to the method: reflection shows the method as written, and redefining or deleting the method takes its forwarders with it. | `methods(f)` lists the method at the kept forms and its forwarder as two methods, both at the definition's line; a forwarder is found by a mark in its code (`TraitWorld._is_forwarder`); deleting the method at the kept forms takes its forwarders, found by the mark, the definition's line and arity (the library's deletion hook). `@erasing` is kept as the definition itself. | TraitWorld `src/erasing.jl` (`_expand_definition`, `_is_forwarder`, `@erasing`); compiler C-111 |
 | T-129 | [§5.10](#510-checks), [§5.11](#511-overrides-and-redeclaration), [§12.3](#123-strict-mode) | A member's check is its serving instances, kept with their edges and validated with an image; a definition that would end one, an operation's own method or one below its body, is judged by inferring that call again with it, found by the walk strict mode runs; at a load only the instances that fail validation are inferred again. | The library infers each serving method's result apart (`check_member`, `_check_contract!`: `Base.infer_return_type`) and keeps the answers as its own records (`_CHECKED`, `_FIXED_CALLS`, `_CHECKED_RESULTS`), made again at a load by a walk without inference (`_sync_image_records!`, `_records_from_entry!`). A definition is judged against the records by one intersection per kept call (`_definition_checks`, `_check_membership_calls`), so a method below an operation's body is not seen. Under strict mode every checked call of an image's membership is inferred again at its load (`_LOAD_MEMBERSHIPS`; [GT-2](../goals.md#3-tensions-between-the-goals)). | TraitWorld `src/check.jl`, `src/implement.jl` (the records, `_definition_checks`, `_infer_new_method`), `src/strict.jl` (the load's inference) |
 | T-156 | [§9](#9-functions-callable) | A function with no method at `A`, given where it is boxed, raises the `MethodError` a call at `A` would, with the hint naming the declaration. | At a forwarder the refusal is the `MethodError` of the method's own call (`colmap(::typeof(uppercase), ::Float64)`), with the hint naming the declaration and the function's methods; Julia's message adds its line "This error has been manually thrown, explicitly, so the method may exist but be intentionally marked as unimplemented", since a method matches the call's types. The box written out (`Dynamic{Callable{A, S}}(f)`) raises the call's own. | TraitWorld `src/callable.jl` (`_callable_box_check`) |
 | T-164 | [§5.11](#511-overrides-and-redeclaration) | A later method at a member's kept form (`op(::Compiled{S})`) that takes a call the kept forms' forwarding methods serve is refused. | It is accepted; its result is checked where it is passed on ([compiler §7.4](compiler.md#74-callables-call)). | TraitWorld `src/implement.jl` (`_FIXED_CALLS` holds no record for a kept form) |
 
-**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-1 to T-95, T-97, T-98, T-102, T-103, T-106, T-107, T-110, T-111, T-113, T-114, T-120, T-121, T-123, T-124, T-126 to T-128, T-130, T-157 to T-163.
+**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-1 to T-95, T-97 to T-99, T-102 to T-104, T-106, T-107, T-110, T-111, T-113, T-114, T-120, T-121, T-123, T-124, T-126 to T-128, T-130, T-157 to T-163.

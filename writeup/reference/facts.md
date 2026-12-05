@@ -113,7 +113,7 @@ G1 depends on no declaration. A wrong performance setting can make code slow, ne
 
 **Conditions.** Code that branches on what inference knows computes the same result on both branches. Threads are untested.
 
-**Status:** Implemented, but for [compiler C-45, C-47, C-51](compiler.md#deviations) (the acceptance suite, `experiments/implementation/test/acceptance/`).
+**Status:** Implemented, but for [compiler C-47, C-51](compiler.md#deviations) (the acceptance suite, `experiments/implementation/test/acceptance/`).
 
 ### 2.2 G2: stable caches
 
@@ -198,7 +198,7 @@ G1 depends on no declaration. A wrong performance setting can make code slow, ne
 - **A pirate of it is followed** by default, and its edge invalidates the code: G1 holds ([§2.1](#21-g1-identical-or-error)). It is refused in strict mode where it wins at a fact (§11.2), and in a scope that declares `no_pirates` ([traits §12.2](traits.md#122-pirates)).
 - **Whether a function is owner-only is read where a call of it is inferred.** Its owner may lift it later, by `public` or `export`. That is the owner's change: it ends the code that relied on it, as the redefinition of a binding the code reads ends that code.
 
-**Status:** Implemented, but for [compiler C-130](compiler.md#deviations) (a later `public` or `export` ends nothing); fully typed in a closed build: Implemented, but for [compiler C-103](compiler.md#deviations) and [traits T-122](traits.md#19-deviations); with keys, two more forms: Optional ([extensions §1.3](extensions.md#13-calls-from-code-compiled-per-key)).
+**Status:** Implemented; fully typed in a closed build: Implemented, but for [compiler C-103](compiler.md#deviations) and [traits T-122](traits.md#19-deviations); with keys, two more forms: Optional ([extensions §1.3](extensions.md#13-calls-from-code-compiled-per-key)).
 
 ---
 
@@ -278,7 +278,7 @@ The kind follows from the method and its module alone.
 - **Code compiled by facts calling the compiler's own plain code** propagates no constants into it.
 - **At run time** each callee runs its own policy's code (§5). A callee that takes the policy of the code reaching it runs the code of the caller's policy, through every way of calling: a generic call, `invoke`, a splat, `invokelatest`.
 
-**Status:** Implemented, but for [compiler C-45, C-50](compiler.md#deviations).
+**Status:** Implemented, but for [compiler C-50](compiler.md#deviations).
 
 ### 6.4 The compiler's own code
 
@@ -344,7 +344,7 @@ An operation called on a value the code knows only by its trait ([traits §7.9](
 
 So the split takes the place of the speculation the facts mode removes (§4.2), from a declaration rather than from the methods that exist today.
 
-**Status:** Implemented, but for [compiler C-38, C-39](compiler.md#deviations).
+**Status:** Implemented, but for [compiler C-38](compiler.md#deviations).
 
 ---
 
@@ -493,14 +493,14 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 
 | Item | Status | Where |
 |---|---|---|
-| G1, identical or error | Implemented, but for compiler C-45, C-47, C-51 | §2.1 |
+| G1, identical or error | Implemented, but for compiler C-47, C-51 | §2.1 |
 | G2, stable caches, for the deep class; exceptions named | Implemented | §2.2 |
-| fact signatures | Implemented, but for compiler C-130; with keys, two more forms: Optional ([extensions §1.3](extensions.md#13-calls-from-code-compiled-per-key)) | §1, §3 |
+| fact signatures | Implemented; with keys, two more forms: Optional ([extensions §1.3](extensions.md#13-calls-from-code-compiled-per-key)) | §1, §3 |
 | run-time sites; each callee runs its own policy's code | Implemented | §4.2, §5 |
-| kinds of methods; the policy rule; one CodeInstance per MethodInstance and policy | Implemented, but for compiler C-45, C-49, C-50 | §6 |
+| kinds of methods; the policy rule; one CodeInstance per MethodInstance and policy | Implemented, but for compiler C-49, C-50 | §6 |
 | `return_type`; reflection | Implemented, but for F-24 and compiler C-47, C-115 | §7 |
 | no asserted effect over a run-time site | Implemented | §8 |
-| operations on a value typed by its trait: the split | Implemented, but for compiler C-38, C-39 | §9 |
+| operations on a value typed by its trait: the split | Implemented, but for compiler C-38 | §9 |
 | a membership invalidates as a method does | Implemented, but for compiler C-77, C-79, C-88 | §10 |
 | pirates followed; strict mode and its errors at their sources | Implemented, but for traits T-96, T-112; the same walk for a member's check: Planned, with traits T-129 | §11 |
 | package images, memberships activated before validation | Implemented | §12 |

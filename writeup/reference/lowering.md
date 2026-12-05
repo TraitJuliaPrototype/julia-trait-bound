@@ -104,6 +104,8 @@ A trait's declaration changes no compiled code: its methods are at a set with no
 
 `@implement (X, Y) S …` repeats steps 3 to 8 per trait, with step 2 once.
 
+**The declaration's mark.** After step 8, the expansion defines one method per trait of the declarer's function `#implement#`, at `(::Type{X}, ::Type{S})` as written, with the declaration's `where` variables: a method like any, which a tool that reads a module's definitions sees. Deleting it takes the membership back (below), one membership per type of a `Union`-bounded variable. While an image is built, a redeclaration keeps the mark it has: the build refuses a method overwritten.
+
 **`struct S <: X`** is Julia's struct definition; `X` is its supertype. The library requires `@implement X S` in the same module, after `S`'s methods. That declaration runs steps 1 to 8: its entry (step 6) records the receiver. The parameters come from the declared supertype; a stated value or a field's type that differs is refused at step 3. A module that ends with a `struct S <: X` and no `@implement X S` is refused at its end ([compiler §10.1](compiler.md#101-definition-and-image-hooks)'s module-end hook). A use of `S` through `X` before the declaration raises `ImplementError` naming it (§4); the declaration replaces that kept failure.
 
 **A family variable bounded by a `Union`** (`@implement BoundedText I where {I <: Base.BitInteger}`) declares one membership per type of the union.
@@ -114,9 +116,9 @@ A trait's declaration changes no compiled code: its methods are at a set with no
 3. `jl_delete_membership(S, X{p…}, mod)` ([compiler §4.3](compiler.md#43-worlds)), then `Expr(:latestworld)`;
 4. the member's records of step 7 and its kept check are forgotten, for each member a pattern made.
 
-**Revise.** The library's extension for Revise tells Revise which memberships an expression declared, as Revise knows which methods it defined. An `@implement` that a revised file no longer has is taken back with `delete_membership`, as a method no longer defined is deleted; one that changed is declared again (a redeclaration, [traits §5.11](traits.md#511-overrides-and-redeclaration)).
+**Revise, and any tool that deletes methods.** The library's deletion hook ([compiler §10.2](compiler.md#102-hooks-for-strict-mode)) takes a mark's membership back with `delete_membership` when the mark is deleted. Revise deletes the methods of a definition its file no longer has, so an `@implement` removed from a revised file is taken back, as a method no longer defined is deleted; one that changed is declared again where Revise evaluates the file (a package's, or a file in Revise's mode `:eval`). No extension for Revise is needed.
 
-**Status:** Implemented, but for L-64 (Revise); the check's instances as the records (steps 3, 7): Planned, with [traits T-129](traits.md#19-deviations).
+**Status:** Implemented (Revise: `experiments/implementation/w187/session.jl`; the mark: TraitWorld `test/delete.jl`); the check's instances as the records (steps 3, 7): Planned, with [traits T-129](traits.md#19-deviations).
 
 ---
 
@@ -256,7 +258,7 @@ compiled_for(x) = Compiled(x)           # the library's
 While a package that declares `@implement X S` is precompiled:
 - for each method at `X` or a supertrait in the set-to-methods index ([compiler §5.1](compiler.md#51-the-method-table)), with one trait argument, bounded there, and concrete other arguments, a compile request at `S`'s type;
 - for a method at a trait that erases by default, nothing: its instance at the box is compiled where the method is defined, by its definition-time check, in the method's own package (§11);
-- the targets of the table of a call's targets for `S` ([compiler §7.3](compiler.md#73-the-table-of-a-calls-targets)).
+- the targets of the table of a call's targets for `S` ([compiler §7.3](compiler.md#73-the-table-of-a-calls-targets)): for each operation whose receiver is the call's first argument and whose other arguments are concrete, the operation's method at `S` and the pointer the table makes for `S` (`Base._split_pointer` at the table's signature: the function's type, `S`, the declared result where concrete, else `Any`, the other arguments). A session's first call through the table then compiles nothing (E-557).
 
 `JULIA_TW_AHEAD=0` turns it off. A workload is PrecompileTools' `@compile_workload`.
 
@@ -317,7 +319,6 @@ The rows below are where the implementation falls short of this page; the heads 
 | ID | Section | The reference says | The implementation does | Where |
 |---|---|---|---|---|
 | L-58 | [§9](#9-callable) | Where a `Callable`'s result fails its check, a hint names `S`. | Julia's `TypeError` names the expected type, without the hint. | TraitWorld `src/callable.jl` |
-| L-64 | [§3](#3-implement) | The library's extension for Revise lists the memberships an expression declared and takes back, with `delete_membership`, those a revised file no longer has. | No extension for Revise: Revise re-evaluates a changed `@implement` (a redeclaration) and leaves a deleted one in force. `delete_membership` itself is built ([traits §5.13](traits.md#513-taking-a-membership-back)). Revise is not in the workspace's depot, so the extension is neither built nor tested. | TraitWorld `src/delete.jl`; `Project.toml` (no `[weakdeps]` entry for Revise) |
 | L-66 | [§12](#12-compiling-ahead), [§10](#10-basetraits) | Compiling ahead asks Julia's `precompile` of the signature at `S`'s type, and nothing per member for a method that erases; `asvector` stores its argument. | `ahead.jl` asks the attribute's instance (`jl_attribute_dynamic_bits`, `jl_attributed_mi`), the set's instance where the method's attribute is `Dynamic`. BaseTraits' `asvector` stores `keep(x)`, which is `x` there. | TraitWorld `src/ahead.jl` (`ahead_requests`, the request loop), `src/BaseTraits.jl` (`asvector`) |
 
-**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): L-1 to L-57, L-59, L-63, L-65, L-68, L-67.
+**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): L-1 to L-57, L-59, L-63, L-64, L-65, L-68, L-67.
