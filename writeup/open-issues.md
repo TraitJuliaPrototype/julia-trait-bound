@@ -17,6 +17,18 @@ What is open in the design, the implementation, the measurements and the documen
 - *The recommendation:* (b). Each is the head commit of its branch, and no one else uses the remotes.
 - *More of the same kind* (the main session of W-19's last part): julia `next` 7fdfa7e0f8 (now `next`'s head); the design repository's ee1d086 and 1b1d916; experiments 863e4e0 and 4833181. Each is under later commits, so (b) means rewriting history on a shared branch: the recommendation for these is (a).
 
+**Q-3. Should Base close its internals?**
+- *The case:* Base's functions and types that it neither exports nor declares `public` take methods from anyone, so a call of one at an argument typed `Any` or at a kind is a run-time site in code compiled by facts ([facts §3](reference/facts.md#3-fact-signatures), "Not by default"). In the compiler compiled by facts such calls are a fifth of the dynamic calls of a workload of new code (E-549).
+- *The census* (`experiments/implementation/w175/`): packages extend 120 of Base's internal names, with 557 methods against 11,536 on its public names, over CSV and DataFrames and over NetworkDynamics with CairoMakie (412 modules). They are interfaces in practice (`Broadcast.broadcasted`, `Enums.namemap`, `literal_pow`, the `FastMath` operators, `emptymutable`, `dataids`, …).
+- *Measured on a branch* (E-549): Base and its 62 submodules with the option `owner_only`, after the 120 names are declared `public`: the compiler by facts makes 20 % fewer dynamic calls, and its own time falls 10 % (2.97× → 2.68× the plain compiler with the memo; 3.06× → 2.74× without).
+- *What it touches for plain code* (a change to Base, flagged): a method of an internal Base function by a package becomes a pirate's by the letter. By default a pirate is followed, so plain code computes and dispatches as before; strict mode refuses one where it wins at a fact.
+- *The options:*
+  - (a) Base takes the option, with the census's names declared `public`, as Julia's own direction since the `public` keyword;
+  - (b) only Julia's internal modules that packages do not extend (the census shows none for most: `Base.Compiler` takes it already);
+  - (c) leave Base open.
+- *The recommendation:* (a), proposed upstream with the census: the public list is useful without traits.
+- *Where the answer lands:* [facts §3](reference/facts.md#3-fact-signatures), "Not by default".
+
 **Q-2. The next iteration is done: what is the order of work now?**
 - *The case:* the work queue is empty. The last stage of [the next iteration](plans/2026-11-15-next-iteration.md), the patches for upstream (W-19), is made: every part built alone and checked, the head equal to `next` but for comments, tests and what nothing reads. `CLAUDE.md` names the next iteration's stages as the order of work.
 - *The options:* (a) propose the series upstream (it needs a person: the open issues of [the plan's §5](../attic/writeup/plans/2026-11-22-upstream-series.md), names and hooks, are a core developer's questions); (b) a synthesis of the tensions and the agent's choices (§2, §3; [the goals §4](goals.md#4-the-synthesis)); (c) the cross-session cache (G-3), which is not built now by the user's word ([the decision log](record/decisions.md)).
@@ -402,11 +414,6 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
   - (a) A run-time site in facts code types its result as the declared result `RT` of every method it could select now, asserted at the call, as an operation's is ([traits §7.9](reference/traits.md#79-operations-on-a-value-the-code-knows-only-by-its-trait)). A later method returning something else raises `TypeError` there.
   - (b) An idiom, no rule: a kernel whose result callers rely on becomes an operation of the trait, with a default.
   - (c) The check infers under the serving method's own policy. It needs (a) or (b) first: with (c) alone TraitMakie fails to load (E-311).
-
-**265. A constructor is never owner-only.**
-- *The case:* the compiler compiled by facts calls its own types' constructors with arguments typed `Any` (`RTEffects`, `UseRefIterator`): 2 M dynamic calls each in a workload of 129 M (E-547). Owner-only covers functions only: `is_owner_only(F)` asks `F <: Function`, and a constructor's callee is `Type{T}`.
-- *The rule that blocks it:* [facts §1](reference/facts.md#term-owner-only), [compiler §1.2](reference/compiler.md): an owner-only function is a function's binding. So any owner of a type may add a method to `RTEffects`, and the call is a run-time site.
-- *The proposal:* the constructor of a type that an owner-only module neither exports nor declares `public` is owner-only (a method of it by another module is a pirate); and a type's owner may declare its constructor owner-only (`jl_set_owner_only` on the type's binding). Measured on a branch: the first, the compiler by facts from 2.35× to 1.55–1.69× the plain compiler's time on a workload of new code (E-547); the second, for the compiler's IR and lattice types that live in Core (`Const`, `SSAValue`, `GotoIfNot`, `ReturnNode` and the rest), the lookups' cycles −19 % (E-548). `Pair` and `Int32` are public types that others extend, and stay open.
 
 **266. A call of an open function at an argument typed `Any` is a run-time site, though no method dispatches on that argument.**
 - *The case:* `setindex!(::Vector{Any}, ::Any, ::Int)`, `isexpr(::Any, ::Symbol)`, `unwrap_unionall(::Any)`, `!`, `==`: in the compiler compiled by facts with owner-only functions and constructors, these are most of the 52 M dynamic calls that remain (`setindex!` on `Vector{Any}` alone 10 M; E-547). Plain Julia calls the one method that matches.

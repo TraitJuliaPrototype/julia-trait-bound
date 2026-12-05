@@ -72,6 +72,7 @@ jl_set_open_operation(m, name)          # a trait's operation: open to its membe
 @compiler_options owner_only = true     # the default, a module's scope option (bit 64): @trait_module's
 ```
 
+- For a constructor, `F` is `Type{T}`: `is_owner_only(F)` is true where `T`'s binding carries the owner-only flag, or where `T`'s module has the scope option `owner_only` and `T` is neither exported nor `public` there ([facts §3](facts.md#3-fact-signatures)).
 - `is_owner_only(F)` is true where the function's binding (`F`'s module and the name of its instance) carries the owner-only flag (`BINDING_FLAG_OWNER_ONLY`), which the declaration sets beside the binding's `public` flag, or where `F`'s module has the scope option `owner_only` (§2.1; a submodule inherits it) and `F`'s name is neither exported nor `public` there, but for a function whose binding carries the open-operation flag (`BINDING_FLAG_OPEN_OPERATION`), which the library sets where a trait declares the operation ([traits §12.2](traits.md#122-pirates)); the owner-only flag wins over it. A closure's type is its module's.
 - The answer is read where the call is inferred. The code relies on it through its binding edge to the function: a later `public` or `export` of the function ends that code, as a redefinition of the binding does.
 - Every reader of fact signatures reads the same test: inference (`facts_find_method_matches`) and the G2 predicate's test of a dispatch edge (§3.2).
@@ -80,7 +81,7 @@ jl_set_open_operation(m, name)          # a trait's operation: open to its membe
 
 An operation on a value typed by its trait: §7. With keys, an optional extension, two more forms: [extensions §1.3](extensions.md#13-calls-from-code-compiled-per-key).
 
-**Status:** Implemented, but for C-130.
+**Status:** Implemented, but for C-130; constructors: Planned ([facts F-26](facts.md#16-deviations)).
 
 ### 1.3 Run-time sites
 
