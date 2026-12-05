@@ -1,108 +1,116 @@
 # The store across sessions: a plan
 
-**Status:** proposal (2026-12-05, the main session), for review by a Fable agent before it is built. Not normative.
+**Status:** adopted, revision 2 (2026-12-05, the main session), after [the review](../reviews/2026-12-05-session-store.md) by a Fable agent; built by the main session alone (W-178). Not normative. Revision 1 is in git (015d4d4); §8 maps each finding of the review to its change.
 
-The user (2026-12-05): "Build it. Make a detailed plan and have a Fable agent review the plan. Then implement it yourself without further agents." "It" is the cache across sessions ([facts §12](../reference/facts.md#12-package-images), "A store across sessions", Optional; [compiler §9](../reference/compiler.md#9-images-and-the-machine-code-cache)), after E-554 showed what it would serve: of the 6.6 s that the forks' REPL session compiles under `--compile-by-facts=all` with upstream CSV and DataFrames as they are, 5.8 s is deep-G2 code compiled per type at the session's data types, compiled again in every session.
+The user (2026-12-05): "Build it. Make a detailed plan and have a Fable agent review the plan. Then implement it yourself without further agents." "It" is the cache across sessions ([facts §12](../reference/facts.md#12-package-images), "A store across sessions"; [compiler §9](../reference/compiler.md#9-images-and-the-machine-code-cache)), after E-554: of the 6.6 s that the forks' REPL session compiles under `--compile-by-facts=all` with upstream CSV and DataFrames as they are, 5.8 s is deep-G2 code compiled per type at the session's data types, compiled again in every session.
 
 ## 1. What it must do, and the measure of done
 
-- **The goal (G-3):** what a session compiles, and no image holds, is kept for the next session, where it is used if and only if it is still right. Right means facts §12's rule: its edges verify in the new session by Julia's own validation of loaded code, and its content is the content it was compiled from.
-- **Done when:**
-  - the REPL session of E-553 under `all` (upstream CSV and DataFrames as they are) runs a second time, after the store has been written, in markedly less than its first run's 8.2 s: the bound is about 2.5 s (start, imports, 0.8 s of code outside the deep class, the work);
-  - its digests equal the product setting's (the check of E-553 (3));
-  - an unrelated change to the environment (a package added that the stored code does not name) leaves the store in use;
-  - a change that matters (a stakeholder's new method at a stored fact; a dependency rebuilt) makes the affected code compile again and never run stale: the validation refuses it, and a gate shows it;
-  - the gates (97 and 9), the library's suite, and the product setting with the store off are unchanged.
+- **The goal (G-3):** what a session compiles at run time, and no image holds, is learned, and compiled for later sessions ahead of them; a later session uses it if and only if Julia's validation of loaded code accepts it.
+- **What it keeps, honestly:** not the session's machine code (the JIT's, with embedded pointers) but a *list* of the roots it compiled, from which a writer compiles an image ahead of the next session. An image lives as long as the builds of every package image in its packages' closure; the list outlives them, and a later session that finds a list without an image for its builds has the writer compile one.
+- **Done** is measured by E-555 (registered before its run, [the registry](../record/experiments.md)), against plain Julia (vanilla v1.13.2) and pandas, with the first run under `all` as a control:
+  - the REPL session of E-553 under `all`, run again after the store holds it; **a second run above 4 s, or an empty session's start more than 50 ms above its 0.22–0.23 s, changes the design** (the store does not pay, or costs every session);
+  - a different session after it (E-554's frames work after the REPL session) and an empty session with the store filled;
+  - per arm: the entries loaded, their load and validation time, the instances refused, what is still compiled by class; the writer's time, the time of exit;
+  - the digests equal the product setting's.
+- **Correctness:** gates (§4): an entry refused where a winning method, a membership, a deleted method or a redefined binding changes a fact it rests on; a package's image written in a process with the store on names no store module.
 
-## 2. The vehicle: images the session writes, keyed by the images they depend on
+## 2. The vehicle
 
-**Why images.** Julia loads machine code only from images. An image refers to the code and types of the images it depends on by those images' identity (a build id each) and offsets into them, and its loader validates every external CodeInstance's edges against the session's method table (`verify_method_graph`, compiler §9). A store built on Julia's image writer and loader inherits the relocation of machine code, the insertion with backedges, the world ranges from validation, and the refusal of anything stale, with no new mechanism for any of them. A store of machine code independent of the images it calls into would need a new linker (embedded pointers, the GOT slots of imaging mode, relocation by stable name): a project of its own, not a step.
+**Images,** because Julia loads machine code only from images, and its loader validates every external CodeInstance of an image against the session's method table before it is inserted (`verify_method`, `insert_backedges`): absence edges, positive memberships (an `invoke` edge at the membership's method), bindings and the policy bit included (the review, section 2). A store independent of the images it calls into needs a linker of its own: not this plan.
 
-**The key.** A store entry is an image of one synthetic module whose only content is a workload of `precompile` calls. Its key is the set of package images its code names, each by its `PkgId` and build id, plus the Julia build (the system image's checksum) and the cache flags. So:
-- it is not keyed by the environment or the load order: two sessions whose environments differ in packages the entry does not name share it (the environment-keyed cache W-62 was retired for this, alternatives §7);
-- it is keyed by the images, which change when a package is precompiled again, even with the same source. Surviving a rebuild needs the content digests of compiler C-52 and a loader not tied to build ids; that stays the reference's refinement, recorded as a deviation (§5);
-- whether its code is still right in a session is decided by the validation at load, as for any image's external code (facts §12): a new method that wins at a fact the code rests on, a pirate, a membership, or a method deleted ends the affected CodeInstances at load, and the session compiles them again.
+**The list is the store; the image is its cache** (the review's finding 10):
+- **A list** holds `precompile` statements, one per recorded root, each with the root's compile time. It is named by its *key*: the sorted `PkgId`s of the packages its code names, no build id; plus the setting (the directory), the cache flags and the CPU target.
+- **An image** of a list is named by the list's key and the *builds*: the build id of every package of the key and of the system image. Its sidecar records the list's digest it was compiled from and the modules its header requires, with their build ids.
+- **An entry is behind** where its list has no image for the session's builds, or the image's digest is not the list's, or its sidecar's requirements are not met by the session. A behind list is written again at exit.
 
-**What is stored.** A *root* is a CodeInstance the session compiled at run time (a dispatch found no machine code; `jl_compile_method_internal` compiled it). The store records roots, not every callee: replaying a root's `precompile` in the writer infers and compiles everything below it, as the session did. A root is recorded when, at the session's exit:
-- it is still valid (`max_world` is the latest), of Julia's own owner (`owner === nothing`), and has machine code;
-- it carries the G2 bit (deep G2, compiler §3.2): only code no unrelated load can end is worth keeping across sessions (facts §2.2); code outside the class would be refused at the next load as often as not;
-- its signature names no type or function of `Main` or of an anonymous module, has no free type variables, and is no opaque closure's: such code cannot be named in another process;
-- its policy is the one `precompile` gives it in the writer (§3.3): under `all` code compiled by facts; in the product setting a facts method's facts code or a neutral method's plain code. A root of a method that takes its caller's policy, compiled by facts in the product setting, is not recorded (counted);
-- its signature prints and parses back (`sprint(show, sig)` with `:module => Core`), and every module it names is a package's (an extension counts as its parent with its triggers, §3.2).
+**Why the key's packages suffice** (the review, section 2 and finding 9): the stakeholders of every fact below a deep-G2 root are in the dependency closure of the packages its signature and its method name; only they, and pirates, can change it (facts §2.2). So a writer that loads the key's packages alone compiles what any session would. A pirate or a stakeholder's extension that the root's code selected is a module of a method among its edges: the key is read from the root's record at any depth, so such modules are in it. A key package that another key package requires is dropped: its build is fixed by the other's image.
 
-**When it is used.** After a package load, every entry whose key's images are all loaded, with the build ids the key names, is loaded. Loading it inserts its external CodeInstances after validation, as any image's; the next dispatch finds machine code.
+**What is recorded:** the roots, CodeInstances compiled at run time by `jl_compile_method_internal`. A root is recorded where all of these hold, else its *frontier* is recorded: walking its edges, the first callees below it for which they hold (the review's finding 4):
+- of Julia's own owner, valid in the latest world, with machine code, and **in no image** (an instance an image holds with inferred code only is PE-32's class: the writer would mark it and keep nothing; counted);
+- **deep G2** (compiler §3.2);
+- its policy is the one `precompile` gives it in the writer: under `all` code compiled by facts; a facts method's facts code; a neutral method's plain code in the product setting;
+- **`precompile` names it back:** the lookup `precompile` uses (`jl_get_compile_hint_specialization`) returns this instance for its signature; an `invoke`d instance or another method's is not recorded;
+- its signature has no free type variable, is no opaque closure's, names no `Main` or anonymous module and no value parameter with identity, and every module it names is a package's in an image or Julia's own.
+- Not covered: `cfunction` targets, roots with a constant result, sessions killed before exit.
+
+**When it is used:** after each package load, and never while an image is written: every list whose key's packages are all loaded, whose image for the session's builds exists and whose sidecar's requirements are all loaded at their build ids, is loaded once.
 
 ## 3. The parts
 
-### 3.1 Recording the roots (runtime, `src/gf.c`)
+### 3.1 Recording (runtime, `src/gf.c`)
+- An array owned by Base (`Base.SessionStore.ROOTS`), set by `jl_set_session_roots` while the store records; appended under a lock where `record_precompile_statement` is called; not while an image is written.
+- At exit the array is unset first, then read.
 
-- A list `jl_session_roots` (a `jl_array_t` of CodeInstances, rooted for the GC beside `jl_newly_inferred`), on when the store is on (§3.6), off otherwise: no cost in a session without the store but one branch.
-- Appended in `jl_compile_method_internal`, where `record_precompile_statement` is called after a compile (`did_compile && codeinst->owner == jl_nothing`), under its lock. Not while an image is written (`jl_generating_output()`).
-- `jl_session_roots_get()` returns the list to Julia; it is read at exit.
+### 3.2 Keys and statements (Base, `base/sessionstore.jl`)
+- The modules of a root: its method's, those its signature names at any depth, and those of the methods among its edges, recursively through its callees' CodeInstances (memoized). Each reduced to its root module; an extension counts as its parent with its triggers.
+- The key: the packages left after dropping Julia's own (`in_sysimage`) and those another key package requires (its image's header names it).
+- The statement: `precompile(<signature>)`, printed with `:module => Core`, with the root's own inference and code-generation time for the writer's budget.
 
-### 3.2 The key of a root (Base, `base/sessionstore.jl`, a new file)
+### 3.3 At exit
+- The session appends its new statements for each key to a file of its own (`<key>.new.<pid>-<random>`, mode 0600) and the key's packages (`<key>.keys`). It merges nothing and waits for nothing.
+- If any list it touched or found behind exists, it starts one detached writer (stdin, stdout and stderr to the writer's log), unless a writer of this depot runs (a depot-wide pidfile; the next exit retries, since behind is a state).
 
-- The modules a root names: the module of its method, and of every type and function in its signature at any depth (parameters, `Type{T}`'s `T`, a value parameter's type), each reduced to its root module (`moduleroot`).
-- Julia's own modules (Core, Base, and the standard libraries in the system image) are the system image; a standard library loaded from a package image is a package.
-- An extension module counts as its parent with its triggers (`EXT_PRIMED`), so that loading them brings it.
-- The key: the sorted set of `PkgId => build id` of the packages, the system image's checksum, the cache flags and the setting. Its name: a hash of it. A root whose modules include `Main`, an anonymous module, or a module that is no package is not recorded.
-- The roots are grouped by key: one entry per key.
+### 3.4 The writer
+- Under the depot-wide pidfile, then per key a pidfile (`FileWatching.Pidfile`), it folds the append files into `<key>.sigs` (unique; the most costly statements under a budget of 5,000; a statement that brought nothing in two builds is dropped), then for the builds it resolves:
+  - writes the entry's source: a `const` binding for every root module the statements name (packages by `Base.require(PkgId)`, extensions by `get_extension`, Julia's standard libraries by `PkgId`), then each statement in a `try` with `precompile`'s result counted;
+  - `compilecache`'s sequence: `mktemp` names in the store's directory, `create_expr_cache` with the key's packages as `concrete_deps` and `--compiled-modules=strict`, `Linking.link_image`, the `.so`'s checksum and the file's own appended, the `.so` renamed before the `.ji`;
+  - the sidecar: the list's digest and the header's required modules;
+  - a report per statement: compiled, `false`, failed; the count in the log.
+- The store's size capped (512 MB); the least recently loaded images go first.
 
-### 3.3 Writing an entry (Base, at exit, in a detached process)
-
-- **At exit** (`atexit`), if roots were recorded: the session groups them, merges each group's statements with the entry's existing list (`<key>.sigs`, one `precompile` statement a line), and, where the list grew, writes it and starts one detached writer process (niced, its own log) for the keys that grew. The session's exit waits for nothing but writing the lists.
-- **The writer** (`julia --startup-file=no -e 'Base.SessionStore.write_entries(...)'`, with the session's setting, depot path and load path) runs, per key, under a lock file (`O_EXCL`, removed at the end; a stale lock older than an hour is broken):
-  - it writes the entry's source, `<key>.jl`: `module __SessionStore_<key>`, a `const` binding per package of the key (`Base.require(PkgId(...))`), then each statement in a `try`, so that a statement that no longer parses or resolves is skipped;
-  - it calls `Base.create_expr_cache` with the key's packages as `concrete_deps` (their exact builds), to `<key>.ji.tmp` and `<key>.so.tmp`, and renames both into place. The child runs the module under the session's setting (`julia_cmd` passes `--compile-by-facts`), so `precompile` compiles each root in the policy the session compiled it in (§2), and the image keeps every external CodeInstance a `precompile` call marked (`JL_MI_FLAGS_MASK_PRECOMPILED`, `queue_external_cis`).
-- **Where:** `DEPOT_PATH[1]/compiled/v1.13[-facts]/sessionstore/`: the setting's own directory, as its package images (compiler §2.5). Per key: `<key>.sigs`, `<key>.jl`, `<key>.deps` (the key in text, to decide loading without opening the image), `<key>.ji`, `<key>.so`.
-- **Bounded:** at most 10,000 statements a key (the oldest dropped), and the store's size capped (512 MB by default); the least recently loaded entries go first.
-
-### 3.4 Loading an entry (Base, `run_package_callbacks`)
-
-- After each package load, and once at the first package load for the key of the system image alone: every entry whose `<key>.deps` names only loaded packages with matching build ids, and that was not loaded yet, is loaded.
-- Loading checks the header's required modules against the loaded ones (a check that loads nothing: an entry whose requirement is not loaded with its build id is skipped, never the cause of a load) and calls `_include_from_serialized(pkg, path, ocachepath, depmods; register = false)`: the store's module is no package, triggers no callback and no extension.
-- A failure to load an entry is a debug message, never an error: the session compiles as without the store.
-
-### 3.5 What changes for code that does not use the store
-
-- With the store off: one branch at each run-time compile; nothing at load or exit.
-- With it on: the roots' list, the check after each load (a directory read once per session, then a lookup per load), the entries' loads, the lists written at exit, a detached writer.
+### 3.5 Loading
+- `run_package_callbacks` calls the store's hook, which does nothing where `generating_output()` holds or the store is off.
+- The hook marks an image taken under `require_lock` before it loads it, checks the header's validity, both checksums and the clone targets (`check_clone_targets`), takes its required modules from the loaded ones only (`maybe_loaded_precompile`: a requirement not loaded skips the image), restores it (`jl_restore_package_image_from_file`) and hands its CodeInstances to `insert_backedges_typeinf`. It calls nothing of `register_restored_modules`: the store's module is in no list. Every exception is caught: a failure is a debug message, and the entry is marked behind.
 
 ### 3.6 Switches
+- `JULIA_SESSION_STORE=1` on, `0` off. Default (mine, in the decision log): on under `all`, off in the product setting. Off with `--pkgimages=no`, `--compile=min`, code coverage and allocation tracking.
+- Off in Julia's build (`generate_precompile.jl`'s sessions, `sysimage.mk`), in `env.sh` and the experiments' harnesses; E-555 and the store's gates turn it on with a depot of their own. A number says whether the store was on and what it held (the documents' rule 5).
+- `Base.SessionStore.info()`, `clear()`, `wait()` (for a running writer).
 
-- `JULIA_SESSION_STORE=1` on, `0` off; the default: on under the setting `all`, off in the product setting, whose package images hold the facts code of trait packages and whose plain code is mostly outside the deep class. A command-line spelling is not added now.
-- `Base.SessionStore.clear()` removes the store of the current setting; `Base.SessionStore.info()` lists its entries.
-
-## 4. Checks
-
-- **Gates** (`experiments/implementation/gates/`), each one process:
-  - `n61_store_roundtrip`: a package with a parametric function, a session under `all` calling it at a type of a second package; after the writer, a second session loads the entry and compiles none of those roots (the trace is empty for them).
-  - `n62_store_refuses_stale`: as above, then a third package that adds a winning method at a stored fact; the session loads the entry, the validation ends the affected CodeInstance, the call computes the new method's result.
-  - `n63_store_unrelated`: an environment with one more package the entry does not name still loads it.
-  - `n64_store_off`: with `JULIA_SESSION_STORE=0` nothing is recorded or written.
-- **E-555** (registered before the run): the REPL session of E-553 under `all`, first and second run with the store, and with it off; its digests against the product setting's; what the second run still compiles, by class (the census of E-554); the store's size and the writer's time.
-- The gates and the library's suite on the head; the product setting with the store off within its spread on the forks' session.
+## 4. Gates
+- `n61_store_roundtrip`: a session under `all` calls a package's parametric function at another package's type; after `wait()`, a second session loads the entry and compiles none of those roots.
+- `n62_store_refuses`: the entry of `n61`, then a session with a third package whose method wins at a stored fact: the affected instance is refused and the new method's result computed; the same with a membership, a deleted method, a redefined binding.
+- `n63_store_no_leak`: with an entry on disk for a package, a package that depends on it precompiles under `all`; its header names no `__SessionStore_` module.
+- `n64_store_off`: with `JULIA_SESSION_STORE=0` nothing is recorded or written.
+- The gates in force and the library's suite run with the store off (`env.sh`).
 
 ## 5. The references
+- Facts §12 and compiler §9 keep the intended design (content keys, across environments). Status: "Implemented, but for F-n / C-n": the store is keyed by the builds of every image in its packages' closure; it stores the deep class; it compiles a learned list again rather than keeping the session's code; it does not record `cfunction` targets or killed sessions.
+- Compiler §2.5 (the store's directory per setting), §9 (the parts, the key's argument).
+- The decision log (§15: the vehicle, the key, the filter and the default, mine; §18: the user's decision), open issues §3, the alternatives (W-62's vehicle with the key narrowed to the closure and the list kept: what answers its four reasons), goals G-3, TRY.md (what a second session gives; that the lists hold names of the user's data), the build notes, the state.
 
-- [facts §12](../reference/facts.md#12-package-images), "A store across sessions": Implemented, but for a deviation: an entry is keyed by the images it names (a dependency's rebuild empties it) where the reference keys it by content.
-- [compiler §9](../reference/compiler.md#9-images-and-the-machine-code-cache): the store as images of the session's roots, its key, recording, writing, loading; the record's stable identities (C-52) stay the refinement.
-- [the goals](../goals.md), G-3; [the state](../state.md); the decision log (§15 or §18); the alternatives (the content-keyed loader not built now, with the reason); the build notes; TRY.md (what a second session gives).
-
-## 6. Risks and how each is met
-
+## 6. Risks
 | Risk | Met by |
 |---|---|
-| A statement prints in a form that does not parse or resolve in the writer (generated names, types of a module the key misses) | each statement in a `try`; the count of skipped statements in the writer's log; a root naming a module outside the key is not recorded |
-| The writer's replay compiles a different instance than the session did (another policy, inference at another world, a pirate loaded only in the session) | the policy is checked when recorded (§2); the validation at load refuses an instance whose edges do not hold; a statement whose root is not kept is a miss, not a fault |
-| Two sessions write the same key at once | the lock; the atomic rename of the image pair; the list merged under the lock |
-| A loaded entry makes the session slower (validation cost, many small entries) | one entry per key; the load's time measured in E-555; entries loaded only when every package of the key is loaded |
-| The store grows without bound | the caps of §3.3 |
-| A stale entry runs | impossible by construction: the build ids in the key, and the validation of every external CodeInstance at load; gate `n62` |
-| Code outside the deep class is stored and ended at the next load | not recorded (the G2 bit) |
+| A stale entry runs | Julia's validation of every CodeInstance at load, with an image's known gaps: compiler C-51, and state the writer's process holds (one thread, an image being written) that a generated function or a wrong `:foldable` reads; member checks an image carries are validated with it (traits §5.10) |
+| An image keeps nothing without a sign | the round trip at recording; images' instances not recorded; the writer's report per statement |
+| A writer killed or failed | behind is a state, written again at the next exit |
+| Sessions exit together | appends only; one writer per depot; pidfiles; `mktemp` names |
+| The store reaches builds, gates, experiments | off there by its switch (§3.6) |
+| The store grows | the statement budget and the size cap |
 
 ## 7. Not in this plan
+- Content keys that survive a rebuild, and images shared across environments with different builds (compiler C-52, a loader of its own).
+- Loading an entry at the first compile miss that names its key, instead of at a package's load (a proposal for the open issues).
+- Writing a store image's code for an instance an image holds without machine code (PE-32).
 
-- Content keys that survive a dependency's rebuild, and reuse across environments whose package images differ (compiler C-52 and a loader of its own).
-- The session's own code (`Main`): it has no stable name across sessions.
-- Recording in the product setting by default.
+## 8. The review's findings and where each went
+
+| Finding | Change |
+|---|---|
+| 1 entries load where an image is written | §2, §3.5: no load under `generating_output()`; a loader of the store's own; gate `n63` |
+| 2 the writer yields no loadable entry | §3.4: `compilecache`'s sequence, `--compiled-modules=strict`; §3.5 checks both checksums |
+| 3 the writer runs on an event | §2: behind as a state; the sidecar; §3.3 |
+| 4 the G2 bit of the root | §2: the frontier; E-555 measures what is still compiled by class |
+| 5 nothing kept without a sign | §2: the round trip, images' instances not recorded; §3.4 the report |
+| 6 the measure of done | §1: E-555 with baselines, the numbers that change the design, the arms; `wait()` |
+| 7 on by default reaches the build and gates | §3.6 |
+| 8 crash safety, concurrency | §3.1, §3.3, §3.4, §3.5 |
+| 9 the key | §2: the key's argument, read from the record, the CPU target, the reduction |
+| 10 overclaim; a more principled step | §1, §2: the list is the store; §5: the status's deviations |
+| 11 "impossible by construction" | §6's wording |
+| 12 recording's gaps | §2 "not covered"; §5 |
+| 13 the writer's environment | §3.3 the load path; §2 modules in an image; §3.4 bindings for every root module; §3.6 off with no images |
+| 14 bounds | §3.4 the budget; §3.3 file modes; TRY.md |
+| 15 gates and rows | §4, §5 |
