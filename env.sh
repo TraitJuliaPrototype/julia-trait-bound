@@ -14,6 +14,9 @@ export JULIA_DEPOT_PATH=$TW_ROOT/.julia-depot
 # Pkg's automatic clean-up stays off: it keeps only the packages of the manifests Pkg itself has operated on in
 # this depot, and most environments here are only loaded, so it removes what they need (2026-11-18).
 export JULIA_PKG_GC_AUTO=false
+# the store across sessions (W-178) is off for the workspace's gates and experiments: their numbers depend on no
+# depot's history; E-555 and the store's gates turn it on with a depot of their own
+export JULIA_SESSION_STORE=0
 
 # At most 4 cores
 export JULIA_NUM_THREADS=4
