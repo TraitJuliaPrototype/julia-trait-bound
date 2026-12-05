@@ -11,8 +11,8 @@ What is built, on which heads, which suites pass, and what is next. For core dev
 
 | Tree | Repository, branch | Head | What it is |
 |---|---|---|---|
-| `julia-next` | julia, `next` | 7fdfa7e0f8 | Julia v1.13.2 with the design's changes: the tree the work is done in ([the inventory](design/julia-changes.md)) |
-| `TraitWorld` | TraitWorld, `unified` | 0f54043 | the library: `@trait`, `@implement`, the checks, BaseTraits |
+| `julia-next` | julia, `next` | 0561dbcddb | Julia v1.13.2 with the design's changes: the tree the work is done in ([the inventory](design/julia-changes.md)) |
+| `TraitWorld` | TraitWorld, `unified` | cc205e3 | the library: `@trait`, `@implement`, the checks, BaseTraits |
 | `TraitDifferentialEquations` | `unified` | 21a5aa5 | the ODE library |
 | `TraitMakie` | `unified` | 1888698 | the plotting library |
 | `TraitTables`, `TraitCSV`, `TraitReport` | `unified` | e1ec1f4, 094dcb2, ec34d12 | the table library, the CSV reader, the report against pandas |
@@ -22,7 +22,7 @@ What is built, on which heads, which suites pass, and what is next. For core dev
 | `wt/w171-julia` | julia, `e547` | b5af4340ea | experiments on `next`, not merged: Base, the standard libraries and the compiler compiled by facts in a system image (E-547, E-548), the call site's memo (E-549), the images' machine code (E-551); each behind a switch |
 | `julia-vanilla` | julia, v1.13.2 | 45b6d15e34 | plain Julia: the baseline |
 
-The suites below ran on these heads, but for the library: the round's rows (E-519 to E-523) and NetworkDynamics' subset ran at the freeze `round-2026-11-c`, whose library is TraitWorld 42d60e1. The gates, the library's suite, the examples and the suites of the ODE port, TraitTables and TraitMakie ran on 57879c3 too. The gates (75 and 9), the library's suite (120 testsets), the examples (33, 129, 10), the ODE port's suite, NetworkDynamics' subset and the four trimmed programs (0 errors, each output equal to a session's) ran on `next` 7fdfa7e0f8 with TraitWorld 0f54043 (the gates now 97 and 9), TraitDifferentialEquations 21a5aa5 and NetworkDynamics 4992049.
+The suites below ran on these heads, but for the library: the round's rows (E-519 to E-523) and NetworkDynamics' subset ran at the freeze `round-2026-11-c`, whose library is TraitWorld 42d60e1. The gates, the library's suite, the examples and the suites of the ODE port, TraitTables and TraitMakie ran on 57879c3 too. The gates (75 and 9), the library's suite (120 testsets), the examples (33, 129, 10), the ODE port's suite, NetworkDynamics' subset and the four trimmed programs (0 errors, each output equal to a session's) ran on `next` 7fdfa7e0f8 with TraitWorld 0f54043 (the gates now 97 and 9), TraitDifferentialEquations 21a5aa5 and NetworkDynamics 4992049. On the heads (`next` 0561dbcddb, TraitWorld cc205e3: owner-only constructors) the gates (97 and 9), the library's suite (121 testsets) and the forks' session check (digests equal at 26 steps, 20 of 20 marks) ran again and pass (`experiments/implementation/w175/`); the other suites wait for the next round.
 
 **The regression control** is the tag `prototype-2026-11` in every repository: `julia-unified` (7b374f39ce) and `TraitWorld-base` (e11c7cc) are its trees. A change is measured against plain Julia and Python; the tag says whether the implementation got worse.
 
@@ -46,7 +46,7 @@ The suites below ran on these heads, but for the library: the round's rows (E-51
 | What | On | Result |
 |---|---|---|
 | the gates: 97 in force and the 9 stage gates, by one command (`experiments/implementation/gates/run_all.sh <tree>`) | `next` | all pass; none carries an expected-failure check |
-| the library's suite | `next` | passes (120 testsets) |
+| the library's suite | `next` | passes (121 testsets) |
 | TraitDifferentialEquations, TraitMakie | `next` | their suites pass (35 and 8 testsets; E-523); their REPL sessions' checks pass: the ODE port's 14, its results equal the plain session's; TraitMakie's 10 of 10 (E-523) |
 | NetworkDynamics | `next` | its test subset of six files passes but for its known failures (`diffusion_test`, `inhomogeneous_test`) |
 | the forks | `next` (E-523) | the session's digests equal upstream's at 26 steps; upstream CSV's suite passes, 330,549 of 330,549; upstream DataFrames' has the four `@inferred` errors of [open issue 157](open-issues.md#2-design) (a); upstream Tables' has one error, `ByRow(Dict)` ([open issue 240](open-issues.md#2-design)) |
@@ -61,7 +61,7 @@ Base's own test files against the vanilla control, and the acceptance cases of t
 
 ## 4. What is next
 
-The work is speed led by profiles and the evidence for going public ([the decision log](record/decisions.md) §18): [the work queue](record/todo.md) holds W-175 (a package's internal parts closed: the constructor rule, F-26), W-176 (the evidence on the head, and where the trait forks' session spends its time) and W-177 (the page and the script to try it). The experiments on Base, the standard libraries and the compiler compiled by facts, and on the images' machine code, run on the branch `e547` (E-547 to E-551), which is not merged.
+The work is speed led by profiles and the evidence for going public ([the decision log](record/decisions.md) §18): [the work queue](record/todo.md) holds W-176 (the evidence on the head, and where the trait forks' session spends its time) and W-177 (the page and the script to try it). The experiments on Base, the standard libraries and the compiler compiled by facts, and on the images' machine code, run on the branch `e547` (E-547 to E-551), which is not merged.
 
 The round at the freeze `round-2026-11-c` and the work after it are in [the evidence](design/evidence.md) and [the synthesis](plans/2026-11-14-synthesis.md) §8.
 

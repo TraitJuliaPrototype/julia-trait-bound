@@ -81,7 +81,7 @@ jl_set_open_operation(m, name)          # a trait's operation: open to its membe
 
 An operation on a value typed by its trait: §7. With keys, an optional extension, two more forms: [extensions §1.3](extensions.md#13-calls-from-code-compiled-per-key).
 
-**Status:** Implemented, but for C-130; constructors: Planned ([facts F-26](facts.md#16-deviations)).
+**Status:** Implemented, but for C-130.
 
 ### 1.3 Run-time sites
 

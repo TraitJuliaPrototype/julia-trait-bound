@@ -195,7 +195,7 @@ G1 depends on no declaration. A wrong performance setting can make code slow, ne
 - **A pirate of it is followed** by default, and its edge invalidates the code: G1 holds ([§2.1](#21-g1-identical-or-error)). It is refused in strict mode where it wins at a fact (§11.2), and in a scope that declares `no_pirates` ([traits §12.2](traits.md#122-pirates)).
 - **Whether a function is owner-only is read where a call of it is inferred.** Its owner may lift it later, by `public` or `export`. That is the owner's change: it ends the code that relied on it, as the redefinition of a binding the code reads ends that code.
 
-**Status:** Implemented, but for [compiler C-130](compiler.md#deviations) (a later `public` or `export` ends nothing); constructors: Planned (F-26); fully typed in a closed build: Implemented, but for [compiler C-103](compiler.md#deviations) and [traits T-122](traits.md#19-deviations); with keys, two more forms: Optional ([extensions §1.3](extensions.md#13-calls-from-code-compiled-per-key)).
+**Status:** Implemented, but for [compiler C-130](compiler.md#deviations) (a later `public` or `export` ends nothing); fully typed in a closed build: Implemented, but for [compiler C-103](compiler.md#deviations) and [traits T-122](traits.md#19-deviations); with keys, two more forms: Optional ([extensions §1.3](extensions.md#13-calls-from-code-compiled-per-key)).
 
 ---
 
@@ -512,6 +512,5 @@ The rows below are where the implementation falls short of this page; the heads 
 | ID | Section | The reference says | The implementation does | Where |
 |---|---|---|---|---|
 | F-24 | [§7.2](#72-reflection) | `infer_return_type` and the definition-time check see the code of the method's policy. | `code_typed` and `Base.infer_return_type` infer with the default interpreter (`_default_interp`, plain): a facts method's top frame is inferred plainly, its callees under their own policy. TraitWorld's membership check reads it, so a member is checked by a mix of the two ([open issue 157](../open-issues.md#2-design)). Inferring it under the method's policy makes TraitMakie's `MappedColors` fail its check at `rgba`, a function barrier whose result facts types `Any` (157's case). The plain frame is not kept as the method's code (`typeinf_type` infers it uncached; gate `n15_image_policy`). | `Compiler/src/reflection_interface.jl` (`_default_interp`), `base/reflection.jl`; TraitWorld `src/check.jl` |
-| F-26 | [§3](#3-fact-signatures) | A constructor is owner-only where its type is: a type an owner-only module neither exports nor declares `public`, or one its owner declares so; Julia's IR and lattice types in Core are declared so. | Not in `next`. On julia `e547` (974eab6be7, 64bd2d1665) behind the switch `E547_OWNER_ONLY_TYPES`: `is_owner_only` takes `Type{T}` and reads the module's option and the type's binding; the compiler declares Core's IR and lattice types. Elsewhere `is_owner_only` asks `F <: Function`, so a constructor is never owner-only. The library's `@owner_only` takes functions only. | `Compiler/src/facts.jl` (`is_owner_only`), `Compiler/src/Compiler.jl`; TraitWorld `@owner_only` |
 
-**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): F-1 to F-23, F-25.
+**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): F-1 to F-23, F-25, F-26.

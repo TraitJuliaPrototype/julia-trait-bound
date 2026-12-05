@@ -44,6 +44,7 @@ Moved here by the documentation clean-up of 2026-11-18 (W-162). Every row is unc
 |---|---|---|---|---|
 | F-1 to F-23 | — | *Retired* (2026-11-06): the rows of the reference these replaced, in `attic/writeup/reference/facts.md` | — | — |
 | F-25 | [§11.2](#112-strict-mode) | *Retired:* built (TraitWorld `unified` bb4ad00, with `next` 7063158f42); the walk by the deep class is §11.2's | — | — |
+| F-26 | [§3](#3-fact-signatures) | *Retired:* built (julia `next` 0561dbcddb, TraitWorld `unified` cc205e3); a constructor's owner-only rule is §3's and compiler §1.2's | — | — |
 
 ## Compiler and runtime (C-)
 
