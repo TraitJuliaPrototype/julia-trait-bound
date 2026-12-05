@@ -17,9 +17,16 @@
 - **Measured:** a call through a split's table in a steady loop, 21–22 ns and no allocation, against plain dispatch's 71–84 ns and a box per result (E-557; PE-38 closed: a single run's figure was noise). The forks' session 2.32 s and the `all` session with the store 2.54–2.73 s on a node: no sign of a regression from the compiler's changes.
 - **The suites on the head** (`next` cb2b43514a, TraitWorld ac5a949): gates 104 and 9, the library's 123 testsets, the ODE port, TraitMakie, NetworkDynamics' subset (its two known failures), the forks' check.
 
+## After midnight
+
+- **Retired as well:** T-96 (a binding's definition belongs to the module it is evaluated in, as a method does: strict mode does not refuse `Core.eval(M, …)`; flagged, it narrows strict mode's table); L-58 (a hint names a `Callable`'s `S`, TraitWorld e806f13); T-164 (a later method at a member's wrapper is refused where the wrapper's forwarding serves the call, TraitWorld 0cedac1; `trusted.jl` and gate n35 define theirs before the membership).
+- **Tried and set aside:** hiding the method at the kept forms from `methods(f)` where its forwarder is listed (W-188): the library and its tests read the method at the kept forms through `methods`.
+- **Looked at, left:** C-88 (d) (the bit `closed_after_load` is read, gates n18 and n20 test it); F-24 (tied to open issue 157); C-49 (a module flag for an edge case).
+- **W-177:** the build from a fresh clone passes on a compute node with no network (dependencies fetched on the login node), and every gate and the library's suite pass on it.
+- **The checks on the last heads** (julia `next` cb2b43514a, TraitWorld 0cedac1): gates 104 and 9, the library's 124 testsets, the ODE port's suite, the forks' check.
+
 ## Left open, and why
 
-- W-180 (T-96): the runtime does not know the module whose code evaluates into another; a proposal is needed first.
 - W-181 (T-112's first part): the pre-check would have to judge a call at the member's type as if the membership existed.
 - W-183 (F-27): a content key needs relocatable machine code (C-52).
 - W-188 (C-111, T-125's reflection): which signature reflection shows (the method at the kept forms, or the forwarder's as written) is a choice to make first.
