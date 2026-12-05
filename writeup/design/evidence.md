@@ -297,4 +297,4 @@ What no experiment shows. Each goal's own list is under its table.
   - the pointers of code compiled once: 18 ms (GT-7).
 - **Better steady-state speed.** Not claimed (G-2).
 - **Threads.** Calls on other threads while definitions are made, and code compiled by facts under `ThreadedExecution`: measured only on the library of October 2026 (E-63, E-152 in the ledger); not measured on this implementation.
-- **Edits by Revise** (lowering L-64), and strict mode under the setting `all`: untested.
+- **Edits by Revise:** a removed declaration's membership taken back and a changed one moved, in one session (`experiments/implementation/w187/`); not measured on a port. Strict mode under the setting `all`: untested.
