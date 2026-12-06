@@ -163,7 +163,7 @@ G1 depends on no declaration. A wrong performance setting can make code slow, ne
 - **In a session,** what is final is what Julia fixes: a closed abstract type's members, and the types that are never members. Every other answer may change by a later definition. So a settled call is one that only a stakeholder or a pirate can change: a call at a fact signature (the criterion below), an owner-only function's at any signature.
 - **In a closed build,** every set's members and every function's methods are final: nothing is defined after the build. So every call whose targets the build can list is settled, and a closed build's rules follow ([compiler §7.6](compiler.md#76-a-closed-build)).
 - **Plain inference** takes every answer as final, and invalidation repairs what changes: plain code is right in every world, and any load may end it (G2 does not cover it, §2.2).
-- **Fully typed** is one definition with the setting as its parameter (§1): every call, in the code and in what it calls, is settled in that setting. A call settled in a session is settled when closed. A call settled only when closed (a value typed `Any` passed to a function with one method that is not owner-only) is dispatched when it runs in a session.
+- **Fully typed** is one definition with the setting as its parameter (§1): every call, in the code and in what it calls, is settled in that setting. A call settled in a session is settled when closed. A call settled only when closed (an operation called at a value typed `Any`, which a build branches over the operation's methods) is dispatched when it runs in a session. A call at an abstract type to a method that specializes is no such call: a build, as Julia's, compiles a specializing method only at concrete types, and refuses the call.
 
 **The criterion.** A signature is a fact signature when only a stakeholder or a pirate can change dispatch at it. A form not listed is a run-time site, until it is shown to meet the criterion and added.
 
@@ -198,7 +198,7 @@ G1 depends on no declaration. A wrong performance setting can make code slow, ne
 - **A pirate of it is followed** by default, and its edge invalidates the code: G1 holds ([§2.1](#21-g1-identical-or-error)). It is refused in strict mode where it wins at a fact (§11.2), and in a scope that declares `no_pirates` ([traits §12.2](traits.md#122-pirates)).
 - **Whether a function is owner-only is read where a call of it is inferred.** Its owner may lift it later, by `public` or `export`. That is the owner's change: it ends the code that relied on it, as the redefinition of a binding the code reads ends that code.
 
-**Status:** Implemented; fully typed in a closed build: Implemented, but for [compiler C-103](compiler.md#deviations) and [traits T-122](traits.md#19-deviations); with keys, two more forms: Optional ([extensions §1.3](extensions.md#13-calls-from-code-compiled-per-key)).
+**Status:** Implemented; fully typed in a closed build: Implemented; with keys, two more forms: Optional ([extensions §1.3](extensions.md#13-calls-from-code-compiled-per-key)).
 
 ---
 
@@ -398,7 +398,7 @@ Who may write a method, and the errors a user sees, are in [traits §12](traits.
 
 **Effects.** The refused method or membership does not exist, for plain code either; G1 holds against the world without it. Code compiled with strict mode on or off is the same code.
 
-**Status:** Implemented, but for [traits T-112](traits.md#19-deviations); the same walk for a member's check: Planned, with [traits T-129](traits.md#19-deviations).
+**Status:** Implemented; the same walk for a member's check: Planned, with [traits T-129](traits.md#19-deviations).
 
 ### 11.3 Strict mode's errors at their sources
 
@@ -413,7 +413,7 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 | a membership that makes methods at two traits ambiguous for a type | refused at the membership |
 | a pirate's membership that would change code compiled by facts | refused at the declaration; in a package image, at the load |
 
-**The symmetric check** is a lint: `verify_main` reports a fact of code compiled by facts that selects a pirate defined before the code was compiled.
+**The symmetric check** is a lint: `verify_main` reports a fact of code compiled by facts that selects a pirate defined before the code was compiled, and `fully_typed`'s report lists such calls apart ([traits §14](traits.md#14-concreteness-and-fully-typed-mode)).
 
 **Status:** Implemented.
 
@@ -473,7 +473,7 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 - G1 holds by definition. Values decided by inference can differ between a session and the binary.
 - `verify_main` lists the targets a program can reach ([traits §16](traits.md#16-compiling-ahead-closed-programs)).
 
-**Status:** Implemented, but for [compiler C-103](compiler.md#deviations).
+**Status:** Implemented.
 
 ---
 
@@ -501,11 +501,11 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 | no asserted effect over a run-time site | Implemented | §8 |
 | operations on a value typed by its trait: the split | Implemented | §9 |
 | a membership invalidates as a method does | Implemented, but for compiler C-77, C-79 | §10 |
-| pirates followed; strict mode and its errors at their sources | Implemented, but for traits T-112; the same walk for a member's check: Planned, with traits T-129 | §11 |
+| pirates followed; strict mode and its errors at their sources | Implemented; the same walk for a member's check: Planned, with traits T-129 | §11 |
 | package images, memberships activated before validation | Implemented | §12 |
 | the store across sessions | Implemented, but for F-27 | §12 |
-| product setting, the setting `all`, `--trim` | Implemented, but for compiler C-103 (`--trim`) | §13 |
-| what is final; a call settled; fully typed in a setting (a session, a closed build); a trimmed build as the facts rule with everything final | Implemented, but for compiler C-103 and traits T-122 | §1, §3, §13.3 |
+| product setting, the setting `all`, `--trim` | Implemented | §13 |
+| what is final; a call settled; fully typed in a setting (a session, a closed build); a trimmed build as the facts rule with everything final | Implemented | §1, §3, §13.3 |
 | standard libraries as owners | Open ([open issue 19](../open-issues.md#2-design)) | §1 |
 
 ---

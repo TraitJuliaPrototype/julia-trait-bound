@@ -40,3 +40,36 @@ workspace directory, since a node does not see the login node's `/tmp`.
 - T-156: the refusal at a box would need a value of `A` to raise the `MethodError` of the call at `A`.
 - C-47, C-51, C-77, C-79: folding at further sites of inference; each a compiler change with its own risk, for the next
   round.
+
+## Fully typed mode and strict mode (the user: "Let's tackle the work on this that you listed in the answer in any order you like.")
+
+The gaps named in the answer on how the two modes relate: T-100, T-109, T-112, T-122, T-129, and a report of the
+pirates fully typed code rests on.
+
+- **T-100, narrowed.** A probe (`experiments/implementation/w190/t100_probe.jl`) found the one case left: a value
+  typed `Any` passed to a method with one method, which specializes. Inference sees a covering match and sets no
+  `nodyncall`; Julia's optimizer leaves the call to dispatch (vanilla v1.13.2 too, `t100_typed.jl`), and the build's
+  check refuses it. The fix at the rule: `nodyncall` is read from the optimized code as well (julia `next` a57b8ea42c).
+  Left: within a recursion cycle the members share their effects before they are optimized.
+- **A wrong statement in three references:** "a value typed `Any` passed to a function with one method" was the
+  example of a call settled only when closed. Neither the build nor its check resolves it. The example is now an
+  operation called at a value typed `Any` (a decision marked mine; alternative: compile a specializing method at
+  `Any` in a closed build, a change to Julia's compile policy for every call).
+- **T-122, retired; the pirates' report.** `fully_typed` keeps the session's run-time sites the build resolves
+  (`session_sites`; `isfullytyped(r; session = true)`), and lists the calls at a pirate's method; `verify_main` lists
+  them too, as facts §11.3's lint says (its report had no such field). Found on the way: a call inference folds to a
+  constant leaves `nothing` in the IR with the call's info; the pirate's note reads the info.
+- **T-112, retired.** The check before a pirate's membership skipped every replay without one signature and did not
+  see a redeclaration's ended entry. Both now read as the runtime does (`_membership_violation`, `_redeclared_fact`);
+  a test refuses a pirate's redeclaration before it exists.
+- **C-103, retired; T-109 narrowed.** `Base.invokelatest` is Core's builtin, so no method can be laid over it: the
+  build script's rebinding is the closed rule for a call in the latest world, now in the compiler (inference and the
+  inliner). T-109 keeps `max_args`, the three functions defined in the session's Base, the lists not compared, a
+  package loaded from source, and a family's member.
+- **T-129, narrowed.** At an image's load strict mode reads each checked call's kept instance (`_kept_check_result`)
+  and infers again only where validation ended it. E-558: TraitTables with TraitCSV under strict mode +17 % (E-516:
+  +40 %); all 25 checked calls answered by kept instances. GT-2 stays at 17 %, its rest not located (to profile).
+  Left: a definition below an operation's body is not seen; judging it before it exists needs an interpreter whose
+  method table holds the method under definition.
+- **Tests and gates:** `test/fullytyped.jl` declares its pirate's packages at Main's top level: the suite runs each file
+  in a module of its own, which makes two modules in it one owner.

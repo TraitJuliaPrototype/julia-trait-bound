@@ -268,6 +268,8 @@ Oldest first. The last column names the commit of the earlier line (branch `trai
 | 235 | 89905625cc | a set's candidates ordered by their declarers' packages, by name, then by declaration (`register_candidate`); a membership's method records its declaration's file and line (C-38). Gate `n68_candidate_order` | traits | [compiler §7.2](../reference/compiler.md#72-the-split) |
 | 236 | 89905625cc | a change of a module's facts option clears the policies cached on its methods' instances (`jl_module_policy_changed`; the module's mark `policy_read`) (C-49). Gate `n69_option_after_use` | facts | [compiler §2.1](../reference/compiler.md#21-the-module-option) |
 | 237 | 89905625cc | `Base.Experimental.entrypoint(mi::MethodInstance)`: a build compiles the instance as given (T-108) | general | [compiler §11](../reference/compiler.md#11-changes-useful-without-traits) |
+| 238 | a57b8ea42c | a call that stays a dynamic call in the optimized code, on a path that returns, clears `nodyncall` (`note_dynamic_calls!`): fully typed mode's check sits where a build refuses a covering match the optimizer leaves to dispatch (T-100). `experiments/implementation/w190/t100_probe*.jl` | facts | [compiler §2.7](../reference/compiler.md#27-fully-typed-mode) |
+| 239 | a57b8ea42c | a closed build's `Core.invokelatest(f, args…)` is inferred and inlined as `f(args…)`, and a call after `:latestworld` is inferred (C-103). TraitWorld `test/fullytyped.jl` | AOT | [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
 
 <a id="73-branch-next-s3-the-third-wave"></a>
 ## 4. The commits merged from branch `next-s3`
