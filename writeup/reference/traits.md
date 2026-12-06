@@ -1334,7 +1334,7 @@ Two guarantees, asked for separately.
   - `complete`: false where the walk stopped at its bound (`bound = 100_000` signatures).
 - A trimmed binary compiles everything plainly ([facts §13.3](facts.md#133-trimmed-binaries)).
 
-**Status:** Implemented, but for T-108, T-109 and [compiler C-86, C-87 and C-156](compiler.md#deviations) (a value the build does not count; the branch's cost; several choosing arguments past the bound); a call in the latest world: Planned, with [compiler C-103](compiler.md#deviations); a method that erases compiled ahead at the box: Planned, with [lowering L-66](lowering.md#15-deviations).
+**Status:** Implemented, but for T-108, T-109 and [compiler C-86, C-87 and C-156](compiler.md#deviations) (a value the build does not count; the branch's cost; several choosing arguments past the bound); a call in the latest world: Planned, with [compiler C-103](compiler.md#deviations); a method that erases compiled ahead at the box: Implemented, but for [compiler C-115](compiler.md#deviations).
 
 ---
 
@@ -1389,7 +1389,7 @@ A second way for a type to join a trait, used only where a caller names it, is a
 | scopes: `@trait_module` and its options `facts`, `bounded`, `no_pirates`, `owner_only` | Implemented | §13 |
 | concreteness and fully typed mode | Implemented, but for T-100, T-101, T-109 and T-122 | §14 |
 | printing | Implemented | §15 |
-| compiling ahead; a closed build's members and branches; `verify_main` | Implemented, but for T-108, T-109 and compiler C-86, C-87, C-156; a call in the latest world: Planned, with compiler C-103; a method that erases compiled ahead at the box: Planned, with lowering L-66 | §16 |
+| compiling ahead; a closed build's members and branches; `verify_main` | Implemented, but for T-108, T-109 and compiler C-86, C-87, C-156; a call in the latest world: Planned, with compiler C-103; a method that erases compiled ahead at the box: Implemented, but for compiler C-115 | §16 |
 | named implementations | Planned | §17 |
 
 ---

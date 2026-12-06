@@ -221,7 +221,7 @@ compiled_for(x) = Compiled(x)           # the library's
 - `HasProperty{N, R}`'s operation is `getproperty` at the constant name `N`. A member's own `getproperty` serves it; on a value typed by the trait, the compiler's rule for operations gives `x.N` the declared type `R` ([compiler §7.1](compiler.md#71-the-rule)).
 - `retain!` is a method of the library at `All{MutableIndexable{T}, Resizable{T}}`.
 
-**Status:** Implemented, but for L-66 (`asvector`).
+**Status:** Implemented.
 
 ---
 
@@ -265,7 +265,7 @@ While a package that declares `@implement X S` is precompiled:
 - The compile request at a method at the set is Julia's `precompile` of the signature at `S`'s type: the instance a call at `S` runs ([compiler §6.2](compiler.md#62-how-an-argument-is-compiled)).
 - The set-to-methods index is read with `jl_open_set_methods_of(X)`; `ahead_requests(X, S)` lists the requests.
 
-**Status:** Implemented, but for L-66 (gate `ahead_two_packages`).
+**Status:** Implemented (gate `ahead_two_packages`).
 
 ---
 
@@ -318,6 +318,5 @@ The rows below are where the implementation falls short of this page; the heads 
 
 | ID | Section | The reference says | The implementation does | Where |
 |---|---|---|---|---|
-| L-66 | [§12](#12-compiling-ahead), [§10](#10-basetraits) | Compiling ahead asks Julia's `precompile` of the signature at `S`'s type, and nothing per member for a method that erases; `asvector` stores its argument. | `ahead.jl` asks the attribute's instance (`jl_attribute_dynamic_bits`, `jl_attributed_mi`), the set's instance where the method's attribute is `Dynamic`. BaseTraits' `asvector` stores `keep(x)`, which is `x` there. | TraitWorld `src/ahead.jl` (`ahead_requests`, the request loop), `src/BaseTraits.jl` (`asvector`) |
 
-**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): L-1 to L-59, L-63, L-64, L-65, L-68, L-67.
+**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): L-1 to L-59, L-63, L-64, L-65, L-66, L-68, L-67.
