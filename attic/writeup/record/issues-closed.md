@@ -698,6 +698,7 @@ Tensions:
 - **GT-19:** closed by its gate (E-436, E-437).
 - **GT-23:** decided (mine: the default for trait modules only, `public` as the guideline) and built (E-458). The choice is in §3; the ODE port's case is item 212.
 - **GT-24:** decided (mine: (b), the entry refuses a result inferred at `A` outside `S`) and built (E-500, E-501). The choice is in §3, with its residue (a result inference cannot tell apart from `S` is returned unchecked).
+- **GT-2** (strict mode's work at an image's load, G-5 against G-4): closed by profiling (E-558). The checked calls were already answered by their kept instances; the rest of the 17 % was strict mode's own load path, run through dispatch and compiled again at each load. Compiled into the library's image, strict mode adds 0.5 % to TraitTables with TraitCSV's load (258.0–260.9 ms against 256.0–260.4 ms).
 
 Numbered items:
 - **66:** concerns the earlier build on julia-1.13 (W-52, W-57); E-235 found step d at 29.1–29.6 ms, near its old time.

@@ -308,7 +308,7 @@ While a package that declares `@implement X S` is precompiled:
 - **Concrete parts:** in a trait's body, `@enforce_concrete_only` and `@warn_on_abstract` name parameters and `Self` in the contract; `check_member` checks them for each contract, a supertrait's included, at a concrete member. Before a method, the macro puts a check per named part at the top of its body: a `where` variable's type, and an argument's `Self` from the argument's type, a constant where the call is compiled (a generated predicate); a box is not checked, a wrapper's `Self` is its object's type.
 - **`verify_main(main, argtypes)`** is the same walk from `main`: its targets are the signatures the code resolves, a function passed at a `Callable{A, S}` argument at `A`, and each declared member (the set's candidates) of an operation on a value known by its trait; its holes are the calls the build's check lists.
 
-**Status:** Implemented, but for [traits T-109](traits.md#19-deviations) (tests `fullytyped.jl`, `verify.jl`).
+**Status:** Implemented (tests `fullytyped.jl`, `verify.jl`).
 
 ---
 

@@ -64,7 +64,6 @@ Where one goal presses on another, or on the design, the tension is recorded, no
 
 | ID | The tension | Between |
 |---|---|---|
-| GT-2 | [Strict mode's work at an image's load](open-issues.md#gt-2-strict-modes-work-at-an-images-load) | G-5 against G-4 (load time) |
 | GT-3 | [The compiler and Base are compiled plainly](open-issues.md#gt-3-the-compiler-and-base-are-compiled-plainly) | G-4 and G-7 against G-1 |
 | GT-5 | [A closed type's contract promises no result](open-issues.md#gt-5-a-closed-types-contract-promises-no-result) | G-8 and G-7 against G-2 |
 | GT-7 | [The split's pointer per call, and its making per member in each session](open-issues.md#gt-7-the-splits-pointer-per-call-and-its-making-per-member-in-each-session) | G-1 against G-2 and G-3 |
