@@ -65,3 +65,26 @@ next (E-559 (a)).
 
 Stays a tension for the user's synthesis: fully typed mode raises exactly where a build refuses, at the build check's
 cost; nothing an agent can close.
+
+## Evening: open issues 258, 259 and 184 closed; the demonstrators (E-562, E-563)
+
+The user: "Okay, 259, 184, 258 + demonstrators sounds good."
+- Build 29 (`next` 4de01164ed, the check's trees kept): the ODE program's second `fully_typed` call 80 ms, against
+  1.14 s on build 28. Two faults found on it:
+  - The library's suite failed one test (`verify.jl`, the members of a box at two signatures). A fresh check's later
+    round reuses the code it keeps, and a split met in a constant's inference was noted only under the callee, so
+    the round that kept the caller lost the split (traced round by round: `odecb/g10_probe.sh`). Fixed at the rule:
+    every member-reading instance, of any round, is inferred again at each further round, and an instance is noted
+    with its nearest cached caller (`next` 7abef35434). The probe evaluated the fix from source before the build.
+    A first try, keeping the counts across rounds, looped to 16 rounds on stale counts of code no longer reached
+    and lost "no member" (the ODE program with callbacks then had 6 refusals): dropped.
+  - The call after an edit still cost 3.1 s: the profile counted 6,795 of 6,795 instances inferred again. The
+    library keyed the kept check by the entry's method instance, which the edit replaces. Keyed by the signature
+    (TraitWorld 313c7bd), the edit infers 218 of 6,812 again: 0.38 s.
+- Build 30 (7abef35434, TraitWorld 313c7bd): E-562 ODE 10.9 s, 55 ms, 0.38 s; table 2.52 s, 0.17 s, 0.18 s; the
+  agreement 13 of 13; gates 108 and 9, the library's suite (141 testsets), the ODE suite and the forks' check pass.
+- E-563: the table's, the plot's, the report's and the ODE program build with 0 errors and print the session's
+  output; the plain twins fail (6, 80, 86, 8). The ODE program with callbacks it knows is refused with 4 errors,
+  the same on builds 29 and 30 and with the port before its vector callback: a regression since the freeze, not
+  from today's commits (the build does not use the closed check's interpreter). Located (`hasmethod` at widened
+  signatures in the box's check at `FunctionEventCallback`'s constructor), not bisected: open issue 268.

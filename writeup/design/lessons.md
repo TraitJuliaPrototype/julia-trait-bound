@@ -105,6 +105,8 @@ What the work taught, stated as it holds now. Each lesson is one sentence in bol
 - **A plan, a hostile review, the review's changes, then the build.** (L96)
 - **A rule about when code may run names every point where code becomes callable.** "Code resting on a pending check waits" failed at three points in turn: the end of inference, the JIT's lazy entry and the entry of an instance that returns a constant, which is callable as soon as it is inferred. Each was found by a trace, not by reading. (compiler §10.4; gate n70)
 - **A runtime change that keeps a Julia object in a C global roots it, and the merge runs the static check.** An unrooted array of tasks made a single-threaded gate fail half its runs with `OutOfMemoryError`; gdb at `ijl_throw` found it in one run.
+- **Bookkeeping made during inference belongs to the code that holds its result.** Keeping a closed check's code between its rounds lost the members of a split met in a constant's inference, whose result only its caller's code holds; the fix notes that caller too (E-562, inventory row 246).
+- **A cache is keyed by what stays the same across the edit it should survive.** The kept check keyed by the entry's method instance was made anew at each edit of the entry; keyed by its signature, an edit infers 218 of 6,812 instances again (E-562).
 - **A design's claim about Julia's internals is checked against the code by a second reader.** (L86)
 - **Sort every open question into bins by what it blocks.** "Conceptually complete" then has a definition. (L99)
 - **Record a tension between the goals; do not resolve it at the case.** The synthesis reads them together.

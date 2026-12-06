@@ -205,7 +205,7 @@ What is built, and what is not yet: [the state](state.md). What the measurements
 - No claim of better steady-state speed. The claim is no regression against plain Julia where types are known, and code per type where a caller opts in with `compiled_for(x)` ([the goals](goals.md), G-2).
 - No claim that code that uses no trait pays nothing: memberships are consulted in subtyping and method matching ([the evidence](design/evidence.md#what-each-tension-costs); [the open issues §2](open-issues.md#2-tensions-between-the-goals), GT-9).
 - No claim that traits protect code from loads: the facts mode does, for the code it compiles, and not for the plain code that code builds on (§2.6). Traits make it cheap.
-- No port's program at scale in a trimmed binary: small ones build and run, with values known only by their trait (E-520), and the four demonstrators' programs, with an ODE program that passes callbacks it knows, build under `--trim=safe` and give a session's output (E-519; [evidence](design/evidence.md#4-builds-and-binaries)).
+- No port's program at scale in a trimmed binary: small ones build and run, with values known only by their trait (E-520), and the four demonstrators' programs build under `--trim=safe` and give a session's output (E-563, E-519; [evidence](design/evidence.md#4-builds-and-binaries)); an ODE program that passes callbacks it knows does not (open issue 268).
 - No claim that code calling into plain Julia at abstract types is as fast as in plain Julia: that is where the facts rule costs, and where traits are the remedy.
 - No numbers for TraitWorld on stock Julia: the design needs the changed Julia. Numbers on released Julia appear only as baselines, and say so.
 - No threads, no Revise.

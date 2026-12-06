@@ -99,7 +99,7 @@ Sessions a user would run, each in a fresh process:
 
 A program built with `juliac --trim` has every member of each trait, so it compiles generic code for the members it uses, as Rust does ([`traits-by-example.md`](traits-by-example.md#19-traits-in-a-package)).
 - **Small trait programs** build and run, with no compiler in them, also where they loop over a vector typed by a trait. The same loop over an abstract type is refused in plain Julia (E-384).
-- **The four demonstrators' programs** build with no error, run, and give a session's output: the table, the report, the plot and the ODE program's two solves, and an ODE program that passes callbacks it knows to the solver. They take 2.7 to 5.4 MB, and the plot's and the report's images are byte for byte the ones a session writes (E-519). The same programs written without traits stop the build with 6 to 86 errors.
+- **The four demonstrators' programs** build with no error, run, and give a session's output: the table, the report, the plot and the ODE program's two solves. They take 2.9 to 5.5 MB (E-563), and the plot's and the report's images are byte for byte the ones a session writes (E-519). The same programs written without traits stop the build with 6 to 86 errors. An ODE program that passes callbacks it knows to the solver does not build now: 4 errors ([open issue 268](../open-issues.md#5-implementation-and-measurements)).
 - `fully_typed` in a session agrees with the build on each of thirteen small programs (E-520), and on the ODE program's members and errors (E-510).
 - The sizes, the builds and what the plain twins give: [the evidence, G-6](../design/evidence.md#g-6-compiling-ahead).
 
@@ -114,7 +114,7 @@ A program built with `juliac --trim` has every member of each trait, so it compi
 - a long scripted session of plain code takes 14.1–14.4 s against 13.5–13.6 s;
 - loading the trait library after plain work takes 33 ms and discards none of the plain code (E-531).
 
-**Asking a session whether a program builds** takes seconds, and the session keeps none of it for the next time: for the ODE program `fully_typed` takes 10 s the first time and 2.5 s each time after, where the build's own compile step takes 13 s (E-532, E-519). Plain Julia has no such check.
+**Asking a session whether a program builds** takes seconds the first time, and the session keeps the answer's work for the next time: for the ODE program `fully_typed` takes 11 s the first time, where the build's own compile step takes 13 s, then 55 ms; after the program's file is evaluated again, 0.4 s (E-562, E-519). Plain Julia has no such check.
 
 **Editing:** about a quarter of a second to evaluate an edited method at a trait the first time in a session, then milliseconds (the table above).
 
