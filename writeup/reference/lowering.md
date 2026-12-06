@@ -118,7 +118,7 @@ A trait's declaration changes no compiled code: its methods are at a set with no
 
 **Revise, and any tool that deletes methods.** The library's deletion hook ([compiler §10.2](compiler.md#102-hooks-for-strict-mode)) takes a mark's membership back with `delete_membership` when the mark is deleted. Revise deletes the methods of a definition its file no longer has, so an `@implement` removed from a revised file is taken back, as a method no longer defined is deleted; one that changed is declared again where Revise evaluates the file (a package's, or a file in Revise's mode `:eval`). No extension for Revise is needed.
 
-**Status:** Implemented (Revise: `experiments/implementation/w187/session.jl`; the mark: TraitWorld `test/delete.jl`); the check's instances as the records (steps 3, 7): Planned, with [traits T-129](traits.md#19-deviations).
+**Status:** Implemented (Revise: `experiments/implementation/w187/session.jl`; the mark: TraitWorld `test/delete.jl`); the check's instances beside the records (steps 3, 7): Implemented, but for [traits T-129](traits.md#19-deviations).
 
 ---
 
@@ -249,7 +249,7 @@ compiled_for(x) = Compiled(x)           # the library's
 
 **The check's instances for an image's memberships** are validated with the image at its load. A method of the session that ends one fails its validation: that instance alone is inferred again, and a result outside the declared one is reported ([traits §12.3](traits.md#123-strict-mode)).
 
-**Status:** Implemented; the check's instances as the records, kept and validated with an image: Planned, with [traits T-129](traits.md#19-deviations) and [compiler C-115](compiler.md#deviations).
+**Status:** Implemented; the check's instances kept and validated with an image: Implemented, but for [traits T-129](traits.md#19-deviations) and [compiler C-115](compiler.md#deviations).
 
 ---
 

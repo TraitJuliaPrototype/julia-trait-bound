@@ -103,6 +103,8 @@ What the work taught, stated as it holds now. Each lesson is one sentence in bol
 - **A timing that varies by build is measured over several builds.** Method matching's time follows the method cache's hash collisions, and a type's hash mixes its module's build id: three builds of one source gave 198, 208 and 235 ns (E-546).
 - **A merge runs every check its change concerns.** The audit's merges into `next` skipped the static check of GC roots and brought four findings (inventory row 209).
 - **A plan, a hostile review, the review's changes, then the build.** (L96)
+- **A rule about when code may run names every point where code becomes callable.** "Code resting on a pending check waits" failed at three points in turn: the end of inference, the JIT's lazy entry and the entry of an instance that returns a constant, which is callable as soon as it is inferred. Each was found by a trace, not by reading. (compiler §10.4; gate n70)
+- **A runtime change that keeps a Julia object in a C global roots it, and the merge runs the static check.** An unrooted array of tasks made a single-threaded gate fail half its runs with `OutOfMemoryError`; gdb at `ijl_throw` found it in one run.
 - **A design's claim about Julia's internals is checked against the code by a second reader.** (L86)
 - **Sort every open question into bins by what it blocks.** "Conceptually complete" then has a definition. (L99)
 - **Record a tension between the goals; do not resolve it at the case.** The synthesis reads them together.

@@ -269,6 +269,14 @@ The proposal: [`plans/2026-11-11-membership-as-method.md`](../../attic/writeup/p
   - *Values stored before converted or checked again* (an item of a `Vector{Shape}` whose type left `Shape`): Julia checks no stored value against a later change; each call on it dispatches by its type, so G1 holds.
   - *Re-declaration at an empty contract* as the way to withdraw: a membership with no operations is still a membership, and the subtype answer stays.
 
+### A member's check after a definition: the shapes not taken (2026-12-06)
+
+The plan of W-190 went through three versions, each reviewed ([the first review](../reviews/2026-12-06-member-check-definitions.md), [the second](../reviews/2026-12-06-member-check-definitions-2.md)).
+- **A forward index of each check's cone, read from the serving instance's edges, as the finder.** Rejected: for a method compiled by facts there was no kept check instance to read; the edges it read drop constant propagation's instances; a bound cut 7 or 8 of 41 real cones; an index goes stale after an accepted definition; Julia's own invalidation finds all of it (the first review, findings 1, 2). Its cost was small (1.2 ms for 41 cones), so it stays a candidate finder for a refusal before the method exists, against the walk (E-560).
+- **The plain frame cached under Julia's own owner, marked by a flag bit, as the check instance.** Rejected: an image clears all but three flag bits; the instance of the serving method does not hold the dispatch edge to it, so a redefinition, a more specific method and a deletion did not end it; the image builder reads plain instances of a facts method (the second review, findings 1, 2, 6).
+- **A check by the plain top frame rather than the method's own instance.** Not taken: the method's own instance is the code that runs, and gave the same verdict at every checked call of the three ports (E-559); the plain frame's proof fails at values decided by inference (the second review, P9).
+- **A runtime that restores a method a refused redefinition replaced.** Not built: Julia's method table activates a method once. With it, a refusal after the definition would leave the session as before, and a refusal before the method exists would gain one world only.
+
 ### Further options not taken
 
 - **A set's candidates ordered by their declarations' file and line** (2026-12-06): a declaration evaluated without a location (`@eval` of a bare call, any generated declaration) carries `none:1`, and sorts against located ones by an accident of the path's first character (gate `n22_declared_assert`). Taken: the declarer's package by name, then declaration order ([compiler §7.2](../reference/compiler.md#72-the-split)).

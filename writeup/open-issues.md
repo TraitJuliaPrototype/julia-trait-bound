@@ -176,6 +176,13 @@ Between soundness (facts G1) and G-2.
   - The mark left off where every member the session has is checked at the call's types and an edge ends the code when one joins: a membership that invalidates as a method does carries such an edge already.
   - In a branch of the split on a member whose membership was checked, the member's method returns its declared result ([traits §7.9](reference/traits.md)): the check is left off there. Past the branches, a concrete type's membership answered from a cache that carries its world.
 
+### GT-35. A member's check by the method's own code, against a port's function barrier
+
+Between G-5 (the check is the code that runs) and G-7 (a port's members pass).
+- **The rule** ([traits §5.10](reference/traits.md#510-checks)): a member's check is the serving method's own instance, of its policy, kept with its edges. In code compiled by facts a call of a function others may extend, at an abstract argument, is a run-time site, typed `Any` ([facts §5](reference/facts.md#5-run-time-sites)), so a serving method that ends in such a call fails a declared result the plain frame proves for the methods that exist today ([open issue 157](#2-design)).
+- **What it costs** (E-559 (a)): 1 checked call of 422 on the three ports and the forks: `tablecolumn` at `CSV.File` (the forks), which ends in Tables' exported `tocolumn`. The check falls back to the plain frame's verdict for such a call (`_PLAIN_FALLBACK`), so the member passes; its check instance's result is outside the declared one, so a later change to the call is not judged after it, only the records' judge of an operation's own method holds.
+- **The proposals:** open issue 157 (a), a run-time site typed by the declared result of every method it could select, asserted at the call; or (b), the kernel an operation of a trait. With either, the fallback goes.
+
 ## 3. The agent's choices
 
 Choices made while building. Each stands as recorded, in its reference and in [the decision log](record/decisions.md) marked "mine", and is input to the next synthesis.
@@ -296,7 +303,7 @@ Choices made while building. Each stands as recorded, in its reference and in [t
 - A recursion cycle with a method in fully typed mode shares its members' faults; no member is inlined into another in such a cycle. [compiler §2.7](reference/compiler.md#27-fully-typed-mode); [decisions §12](record/decisions.md#12-concreteness-and-fully-typed-mode).
 - The check applies the build script's settings of functions for its duration and defines a function the script adds as written. [traits §16](reference/traits.md#16-compiling-ahead-closed-programs); [decisions §12](record/decisions.md#12-concreteness-and-fully-typed-mode).
 - Code compiled while a member's check runs on another thread waits until no check is in progress; a failed check ends what rested on it in every world. [compiler §10.4](reference/compiler.md#104-the-member-hook); [decisions §15](record/decisions.md).
-
+- A member's check is kept as instances of its calls, each with the serving method's own instance as its edge; what a change ended is judged after it. [traits §5.10](reference/traits.md#510-checks); [decisions §3](record/decisions.md#3-joining-a-trait-the-forms-families-the-checks-overrides-taking-a-membership-back).
 <a id="2-design"></a>
 - **A run-time site by intent in the library is a call in the latest world,** which a closed build resolves; a call at a function typed `Any` is one it cannot ([the decision log](record/decisions.md), the project: how the work is done).
 - **An answer about a set that inference does not fold is not consistent,** so the compiler does not evaluate it; a call given a set's type as a constant is not evaluated at compile time. Chosen for soundness over the folds lost; their cost is not measured ([compiler §4.8](reference/compiler.md#48-negatives-fold-with-an-edge-positives-through-entries); E-542).
@@ -413,11 +420,10 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
 **157. In code compiled by facts, a function barrier loses its callee's declared result.**
 - *The case:* TraitMakie's recipes keep their data in fields typed by a trait (`pos::Positions`) and call kernels compiled per type (`limits(@specialize(pos::Positions))::NTuple{4,Float64}`). Where `limits` may be extended by others (it is public, or another owner's), `datalimits(p::Lines) = limits(p.pos)` is a run-time site, and facts types its result `Any`. An operation's declared result then fails the membership check. Where `limits` is owner-only, the call is a fact, typed by the method's result ([facts §3](reference/facts.md#3-fact-signatures)): TraitMakie's barriers carry no assertion, and its suite passes (E-458).
 - *The rules that block it:* a run-time site's result is `Any` under facts ([facts §5](reference/facts.md#5-run-time-sites)). A declared result is read only for a trait's operation ([compiler §6.8](reference/compiler.md#68-a-declared-result-on-method)). A dispatch made when the code runs could select a later method that declares nothing.
-- *Also:* the membership check infers its top frame plainly and its callees under their own policy, so a member is checked by a mix of the two (facts F-24).
 - *The proposals:*
   - (a) A run-time site in facts code types its result as the declared result `RT` of every method it could select now, asserted at the call, as an operation's is ([traits §7.9](reference/traits.md#79-operations-on-a-value-the-code-knows-only-by-its-trait)). A later method returning something else raises `TypeError` there.
   - (b) An idiom, no rule: a kernel whose result callers rely on becomes an operation of the trait, with a default.
-  - (c) The check infers under the serving method's own policy. It needs (a) or (b) first: with (c) alone TraitMakie fails to load (E-311).
+  - (c) The check infers under the serving method's own policy: built (traits §5.10, W-190). TraitMakie's members pass it, since its kernels are owner-only, so their calls are facts typed by the method's result (E-559: 124 checked calls of three ports, the same verdict as the plain frame). A port's member whose serving method calls a kernel others may extend fails its check: on the three ports and the forks, 1 of 422 checked calls (`tablecolumn` at `CSV.File`); the check falls back to the plain frame for it, the tension GT-35. (a) or (b) is its fix.
 
 **266. A call of an open function at an argument typed `Any` is a run-time site, though no method dispatches on that argument.**
 - *The case:* `setindex!(::Vector{Any}, ::Any, ::Int)`, `isexpr(::Any, ::Symbol)`, `unwrap_unionall(::Any)`, `!`, `==`: in the compiler compiled by facts with owner-only functions and constructors, these are most of the 52 M dynamic calls that remain (`setindex!` on `Vector{Any}` alone 10 M; E-547). Plain Julia calls the one method that matches.

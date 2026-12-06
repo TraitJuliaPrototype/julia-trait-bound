@@ -398,7 +398,7 @@ Who may write a method, and the errors a user sees, are in [traits §12](traits.
 
 **Effects.** The refused method or membership does not exist, for plain code either; G1 holds against the world without it. Code compiled with strict mode on or off is the same code.
 
-**Status:** Implemented; the same walk for a member's check: Planned, with [traits T-129](traits.md#19-deviations).
+**Status:** Implemented; the same walk for a member's check: Planned, with [traits T-129](traits.md#19-deviations) (what a change ended is judged after it).
 
 ### 11.3 Strict mode's errors at their sources
 
@@ -501,7 +501,7 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 | no asserted effect over a run-time site | Implemented | §8 |
 | operations on a value typed by its trait: the split | Implemented | §9 |
 | a membership invalidates as a method does | Implemented, but for compiler C-77, C-79 | §10 |
-| pirates followed; strict mode and its errors at their sources | Implemented; the same walk for a member's check: Planned, with traits T-129 | §11 |
+| pirates followed; strict mode and its errors at their sources | Implemented; the same walk for a member's check: Planned, with traits T-129 (judged after the change) | §11 |
 | package images, memberships activated before validation | Implemented | §12 |
 | the store across sessions | Implemented, but for F-27 | §12 |
 | product setting, the setting `all`, `--trim` | Implemented | §13 |
@@ -516,7 +516,7 @@ The rows below are where the implementation falls short of this page; the heads 
 
 | ID | Section | The reference says | The implementation does | Where |
 |---|---|---|---|---|
-| F-24 | [§7.2](#72-reflection) | `infer_return_type` and the definition-time check see the code of the method's policy. | `code_typed` and `Base.infer_return_type` infer with the default interpreter (`_default_interp`, plain): a facts method's top frame is inferred plainly, its callees under their own policy. TraitWorld's membership check reads it, so a member is checked by a mix of the two ([open issue 157](../open-issues.md#2-design)). Inferring it under the method's policy makes TraitMakie's `MappedColors` fail its check at `rgba`, a function barrier whose result facts types `Any` (157's case). The plain frame is not kept as the method's code (`typeinf_type` infers it uncached; gate `n15_image_policy`). | `Compiler/src/reflection_interface.jl` (`_default_interp`), `base/reflection.jl`; TraitWorld `src/check.jl` |
+| F-24 | [§7.2](#72-reflection) | `infer_return_type` and the definition-time check see the code of the method's policy. | `code_typed` and `Base.infer_return_type` infer with the default interpreter (`_default_interp`, plain): a facts method's top frame is inferred plainly, its callees under their own policy. The member's check reads the method's own instance instead (traits §5.10; E-559: 124 checked calls of three ports, the same verdict). The plain frame is not kept as the method's code (`typeinf_type` infers it uncached; gate `n15_image_policy`). | `Compiler/src/reflection_interface.jl` (`_default_interp`), `base/reflection.jl`; TraitWorld `src/check.jl` |
 
 | F-27 | [§12](#12-package-images) | A store entry is keyed by content: the lowered code of the methods it rests on, the layouts it reads, the values it embeds; it serves across sessions and environments, for code compiled by facts. | The store keeps a *list* of the roots a session compiled, keyed by the packages their code names (no build id), and compiles it into an image per set of builds in a detached writer: an image lives as long as the builds of every package image in its packages' closure, and environments share it only where they resolve the same builds. It stores the deep class only: a root outside it is replaced by its frontier. It compiles the list again rather than keeping the session's machine code. Not recorded: `cfunction` targets, roots with a constant result, code naming `Main`, an instance an image holds without machine code (PE-32), a session killed before its exit. The rest of the record a content key needs is compiler C-52. | `base/sessionstore.jl`, `src/gf.c` (`record_session_root`); gates `n61_store_roundtrip` to `n64_store_off` |
 
