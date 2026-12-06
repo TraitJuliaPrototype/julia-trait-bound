@@ -31,13 +31,13 @@ This page is for Julia programmers. It says what the measurements show, each aga
 
 ## Unrelated packages loaded after the work
 
-The work: read a CSV file into a `DataFrame`, describe, sort, group and combine. Then nine packages the work does not use are loaded, and the work runs again (E-511).
+The work: read a CSV file into a `DataFrame`, describe, sort, group and combine. Then nine packages the work does not use are loaded, and the work runs again (E-564, on the head).
 
 | | Plain Julia | The one line | The ports |
 |---|---|---|---|
-| Compiled instances of the packages' own code discarded | 426 of 4,688 | 14 of 3,490 | 150 of 5,705 |
-| The work: first run | 4.45–4.46 s | 1.75–1.83 s | 0.19 s |
-| The work after the loads | 5.19–5.32 s | 1.45–1.46 s | 2.19–2.34 s |
+| Compiled instances of the packages' own code discarded | 426 of 4,694 | 10 of 3,476 | 145 of 5,815 |
+| The work: first run | 3.91–4.00 s | 1.59–1.69 s | 0.13–0.15 s |
+| The work after the loads | 4.68–4.85 s | 1.30–1.32 s | 1.91–2.03 s |
 
 - **"The one line"** is upstream CSV.jl and DataFrames, each module compiled in the facts mode by one added line and otherwise unchanged. No trait is written.
 - **The ports** are the forks of CSV 1.1.0, DataFrames 1.8.2 and Tables 1.14.0 with their generic code written at traits.
@@ -88,7 +88,7 @@ Sessions a user would run, each in a fresh process:
 |---|---|---|---|
 | Read a CSV file with the project's own small reader and table library, summarize, plot a histogram (E-389, E-289) | 0.78–0.80 s | | 0.63–0.65 s |
 | An ODE solve and a plot, then a second model (E-389, E-168) | 1.89–1.91 s | upstream OrdinaryDiffEq and CairoMakie on Julia 1.13.2: 9.2 s | 1.45 s |
-| A scripted DataFrames session at a REPL: read, show, describe, filter, sort, group, join, write, a second file (E-390, E-386, E-289) | the ports: 2.61–2.62 s | upstream: 13.5–13.6 s on Julia 1.13.2 | 0.69–0.75 s |
+| A scripted DataFrames session at a REPL: read, show, describe, filter, sort, group, join, write, a second file (E-564) | the ports: 2.27 s; upstream compiled by facts (`--compile-by-facts=all`): 7.0 s, 2.7–2.9 s once the store across sessions holds the session | upstream: 12.1 s on Julia 1.13.2 | 0.70–0.73 s |
 
 - **Julia is slower than Python on every row,** and several times faster than plain Julia on the two rows that have it.
 - **The ODE row is not like for like:** the demonstrators have a fraction of SciML's and Makie's features.

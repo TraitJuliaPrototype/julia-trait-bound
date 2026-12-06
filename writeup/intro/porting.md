@@ -324,7 +324,7 @@ Forks of Tables 1.14.0, DataFrames 1.8.2 and CSV 1.1.0 (`forks`). Traits: `Colum
 6. **Mixed columns in one vector:** `DataFrame`'s `columns::Vector{Column}` holds each vector itself; the kernels over it (`joinkeys`, `_group_rows!`) take `Vector{Column}`.
 7. **Upstream's tests decide** (A6). The forks' session gives upstream's digests at 26 steps. CSV's upstream suite passes. Tables' has one error: a type passed where a function is expected ([open issue 240](../open-issues.md#2-design)). DataFrames' has four errors: `@inferred` tests that see `Any` through run-time sites in facts code ([open issue 157](../open-issues.md#2-design); E-523).
 8. **A stream's type, which plain code specializes on:** DataFrames' `show(io, df)` hands the stream to PrettyTables, plain code compiled per stream type, and at a REPL the stream is `IOContext{REPL.LimitIO{TTYTerminal}}`, which no workload at an `IOBuffer` sees. The REPL's display erases the stream ([traits §9b](../reference/traits.md#9b-streams-io)): DataFrames' code stays as upstream's, and its workload displays once at `IOContext{IO}(IOBuffer())` (0.4).
-9. **The first step gives most of the protection.** Upstream compiled by facts as it is loses 14 of 3,490 instances to nine unrelated loads; the forks lose 150 of 5,705, CSV's reader, through plain functions of Base (E-511; GT-8).
+9. **The first step gives most of the protection.** Upstream compiled by facts as it is loses 10 of 3,476 instances to nine unrelated loads; the forks lose 145 of 5,815, CSV's reader, through plain functions of Base (E-564; GT-8).
 
 ### B2. Differential equations
 

@@ -396,7 +396,7 @@ Measured, with nine unrelated packages loaded after the work ([`results.md`](res
 Whole sessions in a fresh process, start to exit ([`results.md`](results.md)):
 - a report with the project's own small reader and table library (read, summarize, plot a histogram): 0.8 s, against 0.63–0.65 s for Python with pandas and matplotlib;
 - an ODE solve with a plot, then a second model: 1.9 s, against 1.45 s for the same task in Python and 9.2 s for plain Julia with its ecosystem's packages;
-- a scripted session with the ports of CSV.jl and DataFrames at a REPL: 2.6 s, against 0.7 s for pandas and 13.5 s for plain Julia.
+- a scripted session with the ports of CSV.jl and DataFrames at a REPL: 2.3 s, against 0.7 s for pandas, 7.0 s for upstream's packages compiled by facts and 12.1 s for plain Julia.
 
 Most of the time is Julia's start and the loading of package images.
 
