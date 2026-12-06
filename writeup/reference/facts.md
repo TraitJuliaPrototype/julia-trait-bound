@@ -266,7 +266,7 @@ The kind follows from the method and its module alone.
 - **One CodeInstance per MethodInstance and policy.** A CodeInstance records its policy; a lookup never takes code of another policy. A neutral method in the product setting has only plain code, whoever calls it.
 - **Under `--trim`** every method is plain (§13.3).
 
-**Status:** Implemented, but for [compiler C-49](compiler.md#deviations).
+**Status:** Implemented.
 
 ### 6.3 Calls between policies
 
@@ -344,7 +344,7 @@ An operation called on a value the code knows only by its trait ([traits §7.9](
 
 So the split takes the place of the speculation the facts mode removes (§4.2), from a declaration rather than from the methods that exist today.
 
-**Status:** Implemented, but for [compiler C-38](compiler.md#deviations).
+**Status:** Implemented.
 
 ---
 
@@ -361,7 +361,7 @@ A membership makes a type a member of a trait from a world on ([traits §3.1](tr
 - **Methods at traits** invalidate as any method does: a method at a trait defined later reaches the compiled callers at its members. A caller at a type that is no member stays valid; the membership reaches it when the type joins.
 - **`Callable`'s memberships** are entries, as any trait's: every `Function` is a member of every `Callable{A, S}`, and a callable type that is no `Function` where its owner declares it ([compiler §7.4](compiler.md#74-callables-call)). A function's signature is checked where it is boxed, and its result on return from the box, in plain code and code compiled by facts alike. A method definition begins or ends no membership.
 
-**Status:** Implemented, but for [compiler C-77, C-79, C-88](compiler.md#deviations) (gates `n7_guards`, `n18_closed_after_load`, `n25_image_before_set_method`, `n26_callable_late_method`).
+**Status:** Implemented, but for [compiler C-77, C-79](compiler.md#deviations) (gates `n7_guards`, `n18_closed_after_load`, `n25_image_before_set_method`, `n26_callable_late_method`).
 
 ---
 
@@ -496,11 +496,11 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 | G2, stable caches, for the deep class; exceptions named | Implemented | §2.2 |
 | fact signatures | Implemented; with keys, two more forms: Optional ([extensions §1.3](extensions.md#13-calls-from-code-compiled-per-key)) | §1, §3 |
 | run-time sites; each callee runs its own policy's code | Implemented | §4.2, §5 |
-| kinds of methods; the policy rule; one CodeInstance per MethodInstance and policy | Implemented, but for compiler C-49, C-50 | §6 |
+| kinds of methods; the policy rule; one CodeInstance per MethodInstance and policy | Implemented, but for compiler C-50 | §6 |
 | `return_type`; reflection | Implemented, but for F-24 and compiler C-47, C-115 | §7 |
 | no asserted effect over a run-time site | Implemented | §8 |
-| operations on a value typed by its trait: the split | Implemented, but for compiler C-38 | §9 |
-| a membership invalidates as a method does | Implemented, but for compiler C-77, C-79, C-88 | §10 |
+| operations on a value typed by its trait: the split | Implemented | §9 |
+| a membership invalidates as a method does | Implemented, but for compiler C-77, C-79 | §10 |
 | pirates followed; strict mode and its errors at their sources | Implemented, but for traits T-112; the same walk for a member's check: Planned, with traits T-129 | §11 |
 | package images, memberships activated before validation | Implemented | §12 |
 | the store across sessions | Implemented, but for F-27 | §12 |

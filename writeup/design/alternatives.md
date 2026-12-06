@@ -271,6 +271,7 @@ The proposal: [`plans/2026-11-11-membership-as-method.md`](../../attic/writeup/p
 
 ### Further options not taken
 
+- **A set's candidates ordered by their declarations' file and line** (2026-12-06): a declaration evaluated without a location (`@eval` of a bare call, any generated declaration) carries `none:1`, and sorts against located ones by an accident of the path's first character (gate `n22_declared_assert`). Taken: the declarer's package by name, then declaration order ([compiler §7.2](../reference/compiler.md#72-the-split)).
 - **Deriving implementations from the methods that exist.** Rejected: Base's throwing fallbacks make it unsound ([`other-languages.md` §2](other-languages.md#2-implementations-are-declared)).
 - **Computed conditions in a generic implementation's constraints** (`eltype(R) == Vector{Float64}`; open issue §2, cleanup item 2). Not taken: overlap is then undecidable at the declaration.
 - **A library's validation hook for conforming values at a store** (open issue 68). Not taken: the contract belongs to conformance, so a type whose values do not all meet it does not conform; translation at the store exists (`convert(X, x)`, decision 47).
@@ -559,6 +560,7 @@ The plan's D-5, D-6 and D-7 ([the plan](../plans/2026-11-15-next-iteration.md) �
   - from [the memo on Base's introspection layer](../../attic/writeup/plans/2026-10-27-w57-type-introspection-layer.md): **kinds inferred plainly for every function** (G2 then loses "a new type at a kind" wholesale); **an assertion as the asserter's promise** (G1 fails at a redefinition below an asserted method); **Base's type helpers plain whoever calls them** (a new exception to G2).
   - Taken: Base's type-introspection helpers read fields with builtins and call each other by `invoke`, so they hold no call at a kind ([Julia's changes](julia-changes.md)).
 - **`return_type` after loads:** freezing its answers at the first call; an optimizer for the answer cache (tried: it widened answers); a guarded fold. Not taken ([the plan](../../attic/writeup/plans/2026-10-19-return-type-after-loads-plan.md)); the rule is [facts §7](../reference/facts.md).
+- **A module's option set after its methods ran, refused** (2026-12-06): the policy would stay as first read, and a later change would raise. Not taken: a session that re-evaluates a module (Revise) changes the option legitimately, and Julia's other compiler options apply to the code compiled from then. Taken: the change clears the policies cached on the module's methods' instances ([compiler §2.1](../reference/compiler.md#21-the-module-option)).
 - **Owner-only functions** ([facts §1](../reference/facts.md#1-terms)) are the form in which "facts at non-public functions" (above) returned, once ownership gave the rule that was missing.
 
 ## 5. Ownership, pirates and strict mode

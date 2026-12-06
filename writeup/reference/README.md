@@ -21,7 +21,7 @@ Where another document disagrees with the references, they win. Why the design h
 4. a short example where it helps;
 5. a status line.
 
-**The status line** is one word and the deviations that qualify it: "**Status:** Implemented, but for T-105."
+**The status line** is one word and the deviations that qualify it: "**Status:** Implemented, but for T-100."
 - **Implemented:** in the implementation: Julia with the design's changes, or the trait library on it. The heads are in [the state](../state.md#today).
 - **Planned:** decided, not built. A guarantee the design commits to is Planned, however late it is delivered.
 - **Optional:** a mechanism built when a measurement or a later decision asks for it. User code may not rely on what it would give until it is Planned.

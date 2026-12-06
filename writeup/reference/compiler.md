@@ -144,8 +144,9 @@ Base.Experimental.@compiler_options facts=true
   - `no_pirates=true`: a pirate is refused by the library's definition hook.
 - No option decides how an argument is compiled: the value's type does (§6.2).
 - A module's other compiler options (`optimize`, `compile`, `infer`, `max_methods`) apply to its code under either policy.
+- **An option set after the module's methods ran** applies to the code compiled from then, as Julia's other compiler options do: a method's next call compiles under the new policy, and the code compiled before keeps its own.
 
-**Status:** Implemented.
+**Status:** Implemented (gate `n69_option_after_use`).
 
 ### 2.2 The method flag
 
@@ -179,7 +180,7 @@ Expr(:meta, :facts_always)     # always compiled by facts
 - So a neutral method in the product setting has plain code only, whoever calls it. A method that takes the policy of the code reaching it has up to one CodeInstance per policy.
 - Under `--trim` every method is plain (§2.6).
 
-**Status:** Implemented, but for C-49 (gates `f6_reach_policy`, `n15_image_policy`).
+**Status:** Implemented (gates `f6_reach_policy`, `n15_image_policy`, `n69_option_after_use`).
 
 ### 2.4 Calls between policies
 
@@ -554,8 +555,9 @@ At `jl_declare_membership`, the report asks which methods the membership makes a
   - the code that folded the positive ends through its edge to the membership's method, which is deleted (§5.6);
   - a call at the member that selected the member's own method keeps it: its selection does not change. So does a split compiled with the member among its branches, where its branch is the member's own method; a branch served by a method at the set ends with that method's instance at the member.
   - A pattern's members end together, each replayed as one member is.
+- **A control for measurements:** `jl_set_membership_walk_invalidates(0)` turns the walk's invalidation off, so a measurement can tell its cost from the rest of a load. With it off the guarantees of this section do not hold; no setting a user chooses turns it off.
 
-**Status:** Implemented, but for C-88 (gates `m2_dispatch_worlds`, `m2_stale_caller`, `m2_parametric_replay`, `n7_guards`, `n11_late_shadow`, `n25_image_before_set_method`, `n27_invariant_parameter`, `n28_wide_caller`).
+**Status:** Implemented (gates `m2_dispatch_worlds`, `m2_stale_caller`, `m2_parametric_replay`, `n7_guards`, `n11_late_shadow`, `n25_image_before_set_method`, `n27_invariant_parameter`, `n28_wide_caller`).
 
 ### 5.6 The membership's method and the edges
 
@@ -694,7 +696,7 @@ Compiler.split_call(K, ::Type{RT}, f, x, args...)            # f(x, args...)::RT
 Compiler.dynamic_candidates(K)::Vector{Any}                   # the first MAX_FACT_SPLITS, in order
 ```
 
-- **The candidates of a set** are its concrete members in declaration order, from an index per set that the runtime keeps. An entry records its declaration's file and line; the order is by those. A concrete type joins the index at its membership, a member of a pattern at its first use (§10.4). The index is read without an edge.
+- **The candidates of a set** are its concrete members, from an index per set that the runtime keeps: by their declarers' packages, by name, and within a package in the order of declaration, so no load order changes them. A membership's method records its declaration's file and line (the top-level statement that declared it), shown by `methods(Core.implements)`. A concrete type joins the index at its membership, a member of a pattern at its first use (§10.4). The index is read without an edge.
 - **The candidates of a closed abstract type with a contract** are the concrete subtypes its declaring module registers (`jl_register_candidate(T, C)`), in that order.
 - **At an intersection** `All{X, Y}`, the candidates are those of `X`'s index that are members of every component.
 - **Inference:** where `x`'s type is not concrete and the set has candidates, `f` is inferred at `x`'s type intersected with the union of the first four candidates; each split is a fact with its edge.
@@ -706,7 +708,7 @@ Compiler.dynamic_candidates(K)::Vector{Any}                   # the first MAX_FA
 - **No method at the set is needed.** A branch is the call at its candidate's type, which dispatches to the member's own method, or to a default's method at the set. The fallback's target is the call at the value's type (§7.3). The split reads the set for its candidates and the contract's declared result only (§7.1).
 - Registration is lock-free for readers: the table is replaced on each registration.
 
-**Status:** Implemented, but for C-38 (gate `n19_io_trait`).
+**Status:** Implemented (gates `n19_io_trait`, `n68_candidate_order`).
 
 ### 7.3 The table of a call's targets
 
@@ -938,8 +940,8 @@ void jl_set_member_hook(jl_value_t *hook);   // hook(T::Type, X::Type) -> nothin
 
 - **The hook checks a member of a pattern** (a family, a closed abstract type, a set) that no declaration checked.
 - **The runtime calls it at the member's first use,** where no answer is kept for (member type, set):
-  - at dispatch, before the instance lookup, and at a split's table miss;
-  - in the compile queue: inference notes each (member type, set) that a call it resolves to a method at the set rests on, and when inference returns, before the code runs, the runtime asks the hook for each. A failing check leaves that use to dispatch, which raises the `ImplementError` there; a use in a branch not taken raises nothing.
+  - at dispatch, before the instance lookup; at a split's table miss; and at `invoke`'s miss, at the method it names;
+  - in the compile queue: inference notes each (member type, set) that a call it resolves to a method at the set rests on, an `invoke` of such a method among them, and when inference returns, before the code runs, the runtime asks the hook for each. A failing check leaves that use to dispatch, which raises the `ImplementError` there; a use in a branch not taken raises nothing.
 - It is called for an argument whose chain carries an entry, or has a set as a declared supertype: a member by its definition (`abstract type A <: X end`) is reached through its `@implement`'s entry, and a type under a set by its definition with no entry yet is refused by the library ([traits §5.2](traits.md#52-with-the-types-definition)). That refusal is not kept as an answer: the declaration ends it.
 - **Inference never calls it,** and no runtime lock is held while it runs. It runs in the latest world. Inference reads the kept answer: none, it notes the member for the queue; a failure, it leaves the call to dispatch. A per-(member type, set) state marks a check in progress; a check that reaches its own member again raises, and code compiled inside a check uses its member without waiting for it.
 - **A package image keeps the answers that passed while it was built** ([lowering §11](lowering.md#11-checks-errors-and-what-images-keep)): the pairs (member type, set) travel with the image's memberships. At load they count as passed, so the hook is not asked again, and the library reads the list (`jl_activated_member_checks`) to make the checks' records again.
@@ -966,6 +968,7 @@ Each applies to all code.
 - **`TypeVar` and `UnionAll` are inferred once** (`Base.@nospecializeinfer`) and matched at the call's own signature; `_promote_typesubtract` and `fieldname`'s error path are inferred once, at the instance that runs.
 - **A dispatch edge keeps the call's own signature** where the call reaches an instance wider than its match (§3.1; in plain Julia a `Base.@nospecializeinfer` method, and `!==`, inferred once at `(Any, Any)`): a method defined later invalidates the caller only where it replaces the matched method over the call's signature.
 - **`issorted`'s keyword body is specialized on `lt` and `by`,** so the order resolves there, and a trimmed program that calls `unique!` builds.
+- **`Base.Experimental.entrypoint` takes a `MethodInstance`,** the specialization itself, where it is not the one its signature would name: a build compiles the instance as given.
 - **`Base.infer_return_type`'s inference** (`typeinf_type` at a `NativeInterpreter` and a method match) is compiled into the system image.
 - **`applicable` at argument types that meet in `Union{}`** is `Union{}` only where an argument's type is `Union{}`, else `Bool`.
 - **`Val(x)` is built with `new`,** and `IOContext(io, k => v)` stores through `invoke`: a package's method for its own type does not end their callers.
@@ -980,7 +983,7 @@ Each applies to all code.
 | Interface | Status | Section |
 |---|---|---|
 | the facts inference, fact signatures, run-time sites, `return_type`, effects | Implemented, but for C-47; revalidating `return_type`'s cached answers: Optional | §1 |
-| the policy per method; one CodeInstance per MethodInstance and policy; calls between policies; the setting `all`; `--trim` | Implemented, but for C-49 and C-50 | §2 |
+| the policy per method; one CodeInstance per MethodInstance and policy; calls between policies; the setting `all`; `--trim` | Implemented, but for C-50 | §2 |
 | fully typed mode | Implemented, but for [traits T-100 and T-109](traits.md#19-deviations); the session's calls listed apart: Planned, with [traits T-122](traits.md#19-deviations) | §2.7 |
 | the dependency record; G2 as a predicate, the deep class | Implemented, but for C-51 and C-52 | §3.1, §3.2 |
 | one compiled code per result | Implemented | §3.3 |
@@ -991,7 +994,7 @@ Each applies to all code.
 | type values as members | Implemented | §4.10 |
 | methods at sets in the table; specificity; match ranges | Implemented | §5.1–§5.3 |
 | the ambiguity report at a membership | Implemented | §5.4 |
-| a membership invalidates as a method does | Implemented, but for C-88 | §4.3, §5.5 |
+| a membership invalidates as a method does | Implemented | §4.3, §5.5 |
 | the membership's method and the edges | Implemented; what the method leaves: Open ([open issue 180](../open-issues.md#4-design)) | §5.6 |
 | an argument compiled as Julia compiles it | Implemented | §6.2 |
 | keys: `TraitKey`, calls from code per key, the calling convention, the adapter, field offsets | Optional: [extensions §1](extensions.md#1-keys-code-shared-among-members-the-contract-sees-alike) | §6.1, §6.4–§6.6, §10.3 |
@@ -999,7 +1002,7 @@ Each applies to all code.
 | the definition-time check: the instance at the box | Implemented, but for C-115 and [traits T-129](traits.md#19-deviations) | §6.7 |
 | a declared result on `Method`; lowering's record of `f(…)::RT` | Implemented | §4.1, §6.8 |
 | the kept forms in `Core`: `Dynamic{X}`, `Compiled{T}` | Implemented | §6.9 |
-| operations on a value typed by its trait; the split; the table | Implemented, but for C-38 | §7.1–§7.3 |
+| operations on a value typed by its trait; the split; the table | Implemented | §7.1–§7.3 |
 | `Callable`: every function a member, the signature checked at the box and at a wrapper's entry, the result on return | Implemented, but for C-146 | §7.4 |
 | A closed abstract type with a contract; `IO`'s contract, its candidates, the eraser `IOContext{IO}` | Implemented; the targets at a stream past the candidates: Open ([open issue 170](../open-issues.md#4-design)) | §7.1, §7.5 |
 | a closed build | Implemented, but for C-86, C-87 and C-156; a call in the latest world: Planned, with C-103 | §7.6 |
@@ -1017,10 +1020,8 @@ The rows below are where the implementation falls short of this page; the heads 
 
 | ID | Section | The reference says | The implementation does | Where |
 |---|---|---|---|---|
-| C-31 | [§10.4](#104-the-member-hook) | The hook also runs in the compile queue, before code that relies on the member runs; a use whose check failed is left to dispatch, which raises the check's error. | Built for a call inference resolves at a concrete member (gate `n24_hook_compile_queue`). A call by `invoke` at the set's method asks no hook, compiled or at run time. With several threads, another thread can run the compiled code before the queue's check of it ends. | `src/gf.c` (`jl_member_queue_drain`); `Compiler/src/abstractinterpretation.jl` (`member_check_failed`) |
-| C-38 | [§7.2](#72-the-split) | A set's candidates are ordered by their declarations' file and line. | By the order in which the memberships are declared or activated: across images, by load order. | `src/datatype.c` (`register_candidate`) |
+| C-31 | [§10.4](#104-the-member-hook) | The hook also runs in the compile queue, before code that relies on the member runs; a use whose check failed is left to dispatch, which raises the check's error. | Built for a call inference resolves at a concrete member and for `invoke` (gate `n24_hook_compile_queue`). With several threads, another thread can run the compiled code before the queue's check of it ends. | `src/gf.c` (`jl_member_queue_drain`); `Compiler/src/abstractinterpretation.jl` (`member_check_failed`) |
 | C-47 | [§1.4](#14-return_type) | In code compiled by facts, plain inference's answer is folded where it rests on facts (at most four concrete signatures, one covering method each, every edge at a fact). | Such an answer is asked at run time too: only a constant, a concrete type that is not a kind, or `Union{}` from the facts answer is folded. | `Compiler/src/tfuncs.jl` (`return_type_tfunc`) |
-| C-49 | [§2.1](#21-the-module-option), [§2.3](#23-one-codeinstance-per-methodinstance-and-policy) | A method's policy follows its module's option. | A method instance's policy is read at its first use and cached in its flags (an image does not keep it); a module option set after one of the module's methods was first called leaves that method's policy as first read. | `src/gf.c` (`mi_policy`) |
 | C-50 | [§2.4](#24-calls-between-policies) | The operation of `modifyfield!`, `modifyglobal!` and `memoryrefmodify!`, and a builtin that calls a function, reached by a dynamic call, dispatch with the policy of the code that calls them. | They reach with the setting's default; so does an ABI converter's generic call. | `src/builtins.c` (`jl_apply_reach`), `src/datatype.c`, `src/codegen.cpp` (`emit_abi_dispatcher`) |
 | C-51 | [§4.8](#48-negatives-fold-with-an-edge-positives-through-entries), [§3.1](#31-the-record) | A positive answer through an entry folds, with the code's worlds from the entry's and the entry in its record. | It folds at `isa`, `<:`, a dispatch match, `new`'s field tests and a store's or a `typeassert`'s type test (the statement's flag) in the frame being inferred. `typeassert`'s nothrow, `typesubtract` and the semi-concrete pass leave such an answer unfolded; the optimizer's effect query at `new` proves no such test. The optimizer's other queries by `⊑` answer through an entry without recording it: the inliner's match coverage, the deletion of a `typeassert` whose argument is under its type (`adce_pass!`). Their code rests on the membership with no edge of its own; where the statement came from an inlined callee, the callee's edges carry it. | `Compiler/src/typeutils.jl` (`positive_fold_blocked`), `Compiler/src/tfuncs.jl`, `Compiler/src/ssair/passes.jl` (`adce_pass!`), `Compiler/src/ssair/inlining.jl` |
 | C-52 | [§3.1](#31-the-record), [§9](#9-images-and-the-machine-code-cache) | The record tells result edges from dispatch edges, gives a code edge the digest of its callee's lowered code, records the layouts of the types whose fields the code reads, and names its targets by identities stable across sessions. | An edge to a callee names its CodeInstance, result edge or code edge alike; no layout is recorded; targets are objects of the session or its images. In a session a method's identity and the binding edges serve. The rest comes with the machine-code cache, which is not built (§9). | `Compiler/src/stmtinfo.jl` (`add_edges_impl`), `Compiler/src/typeinfer.jl` |
@@ -1028,7 +1029,6 @@ The rows below are where the implementation falls short of this page; the heads 
 | C-79 | [§4.8](#48-negatives-fold-with-an-edge-positives-through-entries) | Where an intersection no type is in, inference relies on it as on any negative. | It folds at `isa` (`isa_tfunc`) and at dispatch's lookup (`drop_unmet_matches`, `src/gf.c`). `<:` (`subtype_tfunc`), `tmeet`, `typeassert`, a conditional's narrowing and a declared argument type meet a set `X` with `AbstractString` as `All{AbstractString, X}`. An intersection of more than two components, or a component with free variables that is neither an abstract type nor a set, is not asked. | `Compiler/src/tfuncs.jl`, `abstractinterpretation.jl` (`drop_unmet_final_matches`), `src/datatype.c` (`jl_unmet_final_cells`); gate `n20_unmet_lookup` (4) |
 | C-86 | [§7.6](#76-a-closed-build) | A family's and an abstract type's members in a closed build are the types the program uses as members. | The build counts the types its optimized code forgets at a place, the flows between places, and an operation's branches' results at its declared result. Not counted: a value whose type no compiled code forgets (made by a foreign call or by reflection, or held in a constant (any operand of the code, read through its fields and elements) deeper than three levels or past 4,096 elements); a narrowing by a call the build did not inline into a test. These gaps reach a concrete type that one entry makes a member of every instance (`@implement Callable T`) as they reach a function. No test says whether a value in a field of a struct forgotten whole, read at the wider type, is counted. A value not counted raises `MethodError` at the branch (`experiments/implementation/w158/apps/f-gap.jl`, `f-gapfn.jl`). | `closed_note_used!`, `note_closed_flow!`, `closed_note_result!` in `Compiler/src/typeinfer.jl` and `abstractinterpretation.jl`, `closed_candidates`, `closed_entry_free` |
 | C-87 | [§7.6](#76-a-closed-build) | The split over a set's members costs what a session's does: a branch among a few, a table past them (§7.3). | In a closed build every member is a branch, an `isa` test in the entries' order; a set of more than 64 members is not split. | `MAX_CLOSED_SPLITS` |
-| C-88 | [§5.5](#55-a-membership-invalidates-as-a-method-does) | A membership invalidates exactly the callers whose selection it changes. | (d) The runtime carries what nothing reads for a membership: the bit `closed_after_load` (set for every set the library declares; `Callable` has none), the modules' loaded marks' use by `type_declarers_loaded`, and the switch `jl_set_membership_walk_invalidates` (a control for measurements). | `src/gf.c` (`jl_membership_dispatch_walk`), `src/datatype.c` (`jl_membership_final`) |
 | C-103 | [§7.6](#76-a-closed-build) | In a closed build a call in the latest world is the call: `invokelatest(f, args…)` is inferred as `f(args…)`, and a call after `:latestworld` as any call. | Under the closed rules `Core.invokelatest` is inferred as the builtin's own call, its result unknown, and a call after `:latestworld` is not inferred (`si.saw_latestworld`). Julia's build script rebinds `Base.invokelatest` to a direct call, which the session's check does not read (traits T-109 (1), [open issue 181](../open-issues.md#4-design) (b)). | `Compiler/src/abstractinterpretation.jl` (`abstract_call_gf_by_type`: `si.saw_latestworld`; `abstract_call_known`), `Compiler/src/tfuncs.jl` (the builtins inference does not resolve); `contrib/juliac/` (the rebinding) |
 | C-111 | [§6.3](#63-the-forwarders) | The forwarder records the method it forwards to, so that reflection shows one definition, and redefining or deleting the method takes its forwarders with it. | The two are ordinary methods of the table, entered in order by the expansion hook: `methods(f)` lists the method at the kept forms and its forwarder, both at the definition's line. A forwarder is found by a mark in its code (`Expr(:meta, :erasing_forwarder)`, TraitWorld's `_is_forwarder`), not by a record of its method. A redefinition makes both again at the same signatures and replaces them; a deletion of the method at the kept forms takes its forwarders, found by the mark, the definition's file and line and the arity (TraitWorld's deletion hook, `_forwarders_of`). | `src/method.c` (`method_def`), `src/gf.c` (`jl_call_expansion_hook`); TraitWorld `src/erasing.jl` (`_expand_definition`, `_is_forwarder`) |
 | C-115 | [§6.7](#67-the-definition-time-check) | The check reads the method's instance at the box, the instance a box's call runs: inferred by the native interpreter, cached with its edges, kept by an image; nothing else infers for the check. | Where a box's call runs an instance at another signature (for a method of a trait without the default), or Julia's cache keeps no code, the library infers the instance apart (`check_at_box`: `Base.code_typed_by_type` with a `NativeInterpreter(world; facts = true)` of its own), as it infers each callee below a call that only throws. A later definition of a function it called does not check the method again; only a name not yet defined and the module's end do (`_check_pending_bounded`, `_end_pending_bounded`). Beside it the classification is built: `Compiler.DefinitionCheckInterpreter` (an ephemeral cache, the library's hook at each known call) and the library's `classify`. | TraitWorld `src/atbox.jl` (`check_at_box`, `_box_instance`, `box_signature`, `_stand_in`), `src/classify.jl` (`classify`, `check_definitions`, `_decide_bounded`, the pending lists); `Compiler/src/types.jl` (`DefinitionCheckInterpreter`) |
@@ -1036,4 +1036,4 @@ The rows below are where the implementation falls short of this page; the heads 
 | C-149 | [§4.9](#49-intersections) | Two instances of one set that may differ in an input meet as `All{X{A}, X{B}}`, also where both leave parameters free. | Where the two instances' variables unify, the answer is the unified instance alone: `Callable{Tuple{T}, T} where T` against `Callable{Tuple{Int}, S} where S` gives `Callable{Tuple{Int}, Int}`, without the members of both at other input values. The answer is exact where one side has no free variable. | `src/subtype.c` (`intersect`, the branch for two instances of one set) |
 | C-156 | [§7.6](#76-a-closed-build) | Past the product's bound, a call that a forwarder serves is the forwarder's, called once. | A forwarder whose source an image strips is not recognised: the product's rule applies, and past the bound the verifier refuses the call. | `closed_is_forwarder` in `Compiler/src/abstractinterpretation.jl` |
 
-**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): C-1 to C-30, C-32 to C-37, C-39 to C-44, C-45, C-46, C-48, C-53 to C-76, C-78, C-80 to C-85, C-89 to C-93, C-100 to C-102, C-104 to C-106, C-110, C-112 to C-114, C-116, C-130, C-147, C-148, C-150 to C-155, C-157 to C-170.
+**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): C-1 to C-30, C-32 to C-46, C-48, C-49, C-53 to C-76, C-78, C-80 to C-85, C-88 to C-93, C-100 to C-102, C-104 to C-106, C-110, C-112 to C-114, C-116, C-130, C-147, C-148, C-150 to C-155, C-157 to C-170.

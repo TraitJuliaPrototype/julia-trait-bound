@@ -141,11 +141,11 @@ end
 - **The bare name is the union over all parameters:** `KVec` is `KVec{T} where T`, as `AbstractVector` is `AbstractVector{T} where T`.
 - **One instance per member.** A type may reach a trait by several paths (its own membership, a supertype's, a supertrait's). Every path must give the same parameter values. A declaration that would give a second instance is refused (`ImplementError`).
 - **Bounds on parameters:** `@trait ArrayLike{T <: Real, N}`, also a trait as the bound. A value outside the bound is refused at the membership.
-- **Input parameters:** `@input N` in the body marks `N` as an input. A type may be a member at several values of an input (`HasProperty{:ps, PView}` and `HasProperty{:u, Vector{Float64}}`). The trait at fixed input values is a trait of its own for every other rule. Two such traits are not disjoint: a type may be a member of both, and two methods at different values of an input are ambiguous for it (§6.3). A method's `where` variable or a stated value fixes an input; it is never left open where an operation's result needs it.
+- **Input parameters:** `@input N` in the body marks `N` as an input. A type may be a member at several values of an input (`HasProperty{:ps, PView}` and `HasProperty{:u, Vector{Float64}}`). The trait at fixed input values is a trait of its own for every other rule. Two such traits are not disjoint: a type may be a member of both, and two methods at different values of an input are ambiguous for it (§6.3). A method's `where` variable or a stated value fixes an input; it is never left open where an operation's result needs it. A result needs every input where it names a parameter that no equation of `Self` defines: an operation declared so states each input in its receiver's type or names it in another argument (`::Val{N}`), and `@trait` refuses one that does neither.
 - **Not offered:** equations between type functions; a parameter bound that names its own trait.
 - **Two traits linked by their parameters** are linked by a method's shared `where` variables, as in Julia: `solve!(integ::Integrator{U, T, P}, prob::ODEProblemTrait{U, T, P}) where {U, T, P}`.
 
-**Status:** Implemented, but for T-105 (gate `n10_inputs`).
+**Status:** Implemented (gate `n10_inputs`; `test/declared.jl`).
 
 ### 3.3 Where a trait stands
 
@@ -170,7 +170,7 @@ A trait is written wherever a type is written:
   - A membership that holds is relied on through its entry, from the entry's world ([facts §10](facts.md#10-memberships)).
 - For a closed type, Julia's rules apply; its contract's operations only branch (above).
 
-**Status:** Implemented, but for [compiler C-88](compiler.md#deviations) (gates `n18_closed_after_load`, `n7_guards`, `n16_declared_result`, `n25_image_before_set_method`).
+**Status:** Implemented (gates `n18_closed_after_load`, `n7_guards`, `n16_declared_result`, `n25_image_before_set_method`).
 
 ### 3.5 Values
 
@@ -1239,6 +1239,7 @@ Two guarantees, asked for separately.
 **Concrete parts** are a property of a membership or a call: the receiver type and the named parameters are concrete. Then the member's compiled code reads the receiver and calls on values typed by those parameters directly, never dispatching when it runs.
 - **Concrete** means a concrete type, or a `Union` of at most four concrete types, whose parameters are concrete in the same sense. A parameter value that is not a type is concrete. A `Dynamic{X}` is concrete. A trait with a contract as a parameter's value counts as concrete: its operations have declared results, so code over it is typed.
 - **Per trait:** `@enforce_concrete_only names…` refuses a membership where a named part is not concrete (`ImplementError`); `@warn_on_abstract names…` warns. The names are the trait's parameters and `Self`; without names, all of them. A trait's declaration applies at every membership of it and of its subtraits. Checked at the declaration, or at the member's first use.
+- **Per module:** `@enforce_concrete_only @trait_module` (or `@warn_on_abstract @trait_module`) makes every trait the module declares after it ask for all its parameters and `Self`, as the trait's declaration without names does. A trait that names its own keeps them. Methods ask one by one.
 - **Per method:** `@enforce_concrete_only names…` before a method refuses a call where a named part is not concrete; `@warn_on_abstract` warns once per method and type. The names are the method's `where` variables that traits fix, and trait arguments, each standing for its `Self`. For a plain member and a wrapper the answer is decided where the call is compiled; for a box, `Self` is not checked.
 
 **Fully typed code** is a property of a method at the signature it runs at, in a setting: every call in it, and in what it calls, is **settled** there. A settled call is one whose target no later definition can change, but a stakeholder's or a pirate's ([facts §3](facts.md#3-fact-signatures), "What is final").
@@ -1256,7 +1257,7 @@ Two guarantees, asked for separately.
 
 **They differ.** Concrete parts do not make code fully typed (a `Vector{Any}` argument, an abstract declared result can each leave a call unresolved). Fully typed code is checked at the signatures it ran at; concrete parts are promised for every member.
 
-**Status:** Implemented, but for T-100, T-101, T-109 and T-122 (gate `n9_fully_typed`).
+**Status:** Implemented, but for T-100, T-109 and T-122 (gate `n9_fully_typed`).
 
 ---
 
@@ -1334,7 +1335,7 @@ Two guarantees, asked for separately.
   - `complete`: false where the walk stopped at its bound (`bound = 100_000` signatures).
 - A trimmed binary compiles everything plainly ([facts §13.3](facts.md#133-trimmed-binaries)).
 
-**Status:** Implemented, but for T-108, T-109 and [compiler C-86, C-87 and C-156](compiler.md#deviations) (a value the build does not count; the branch's cost; several choosing arguments past the bound); a call in the latest world: Planned, with [compiler C-103](compiler.md#deviations); a method that erases compiled ahead at the box: Implemented, but for [compiler C-115](compiler.md#deviations).
+**Status:** Implemented, but for T-109 and [compiler C-86, C-87 and C-156](compiler.md#deviations) (a value the build does not count; the branch's cost; several choosing arguments past the bound); a call in the latest world: Planned, with [compiler C-103](compiler.md#deviations); a method that erases compiled ahead at the box: Implemented, but for [compiler C-115](compiler.md#deviations).
 
 ---
 
@@ -1351,10 +1352,10 @@ A second way for a type to join a trait, used only where a caller names it, is a
 | Construct | Status | Section |
 |---|---|---|
 | a trait is an abstract type; membership, transitivity, worlds | Implemented | §3.1 |
-| parameters as associated types; invariance, `X{<:T}`; one instance per member | Implemented, but for T-105 | §3.2 |
+| parameters as associated types; invariance, `X{<:T}`; one instance per member | Implemented | §3.2 |
 | a family states its instance as a pattern, equations included | Implemented | §3.2, §5.8 |
 | a trait wherever a type stands | Implemented | §3.3 |
-| a non-membership relied on, with its edge; a pirate's membership | Implemented, but for compiler C-77, C-88 and T-112 | §3.4, §12.2 |
+| a non-membership relied on, with its edge; a pirate's membership | Implemented, but for compiler C-77 and T-112 | §3.4, §12.2 |
 | intersections `All{X, Y, Z, …}`; bundles as aliases | Implemented | §3.6 |
 | operations, `where` on operations, the receiver at any position | Implemented | §4.1 |
 | an operation as an entry of the contract: no method at the trait for one without a default; `MethodError` with the contract's hint outside the declared signature | Implemented | §4.1, §4.2, §11 |
@@ -1387,9 +1388,9 @@ A second way for a type to join a trait, used only where a caller names it, is a
 | a pirate reported where it ends deep-G2 code; `report_pirates!` | Implemented | §12.2 |
 | the standard libraries as owners | Open ([open issue 19](../open-issues.md)) | §12.1 |
 | scopes: `@trait_module` and its options `facts`, `bounded`, `no_pirates`, `owner_only` | Implemented | §13 |
-| concreteness and fully typed mode | Implemented, but for T-100, T-101, T-109 and T-122 | §14 |
+| concreteness and fully typed mode | Implemented, but for T-100, T-109 and T-122 | §14 |
 | printing | Implemented | §15 |
-| compiling ahead; a closed build's members and branches; `verify_main` | Implemented, but for T-108, T-109 and compiler C-86, C-87, C-156; a call in the latest world: Planned, with compiler C-103; a method that erases compiled ahead at the box: Implemented, but for compiler C-115 | §16 |
+| compiling ahead; a closed build's members and branches; `verify_main` | Implemented, but for T-109 and compiler C-86, C-87, C-156; a call in the latest world: Planned, with compiler C-103; a method that erases compiled ahead at the box: Implemented, but for compiler C-115 | §16 |
 | named implementations | Planned | §17 |
 
 ---
@@ -1401,9 +1402,6 @@ The rows below are where the implementation falls short of this page; the heads 
 | ID | Section | The reference says | The implementation does | Where |
 |---|---|---|---|---|
 | T-100 | [§14](#14-concreteness-and-fully-typed-mode) | `@enforce_fully_typed` raises for every call that a build from the signature refuses, in the code or in anything it calls. | The compiled code asks the check where the session's inference found a run-time site in the code or in a callee compiled by facts, or a call left to dispatch in a callee of either policy ([compiler §2.7](compiler.md#27-fully-typed-mode)). A call that plain inference resolves and the build refuses (a value typed `Any` passed to plain code's one method, a run-time site only under facts), inside plain code the method calls (Base's, in the product setting), is reported by `fully_typed` and not raised. | Julia's `Compiler/src/facts.jl` (`fully_typed_fault`); TraitWorld `src/fullytyped.jl` (`_fully_typed_hook`) |
-| T-101 | [§14](#14-concreteness-and-fully-typed-mode) | Concreteness, like fully typed mode, can be declared for a module before `@trait_module`. | Concreteness is declared per trait and per method only. | TraitWorld `src/fullytyped.jl` |
-| T-105 | [§3.2](#32-parameters) | An input is never left open where an operation's result needs it: a method whose `where` variable or stated value does not fix it is refused at its definition. | Not checked: such a trait's method is accepted, and the call's result names the open input. | TraitWorld `src/trait.jl` (`_trait_method`) |
-| T-108 | [§16](#16-compiling-ahead-closed-programs) | `add_entrypoints(report)` gives an instance at a member to the build through Julia's interface for entry points. | Julia's `Base.Experimental.entrypoint` takes a signature, which names the instance compiled once. The instance at a member is pushed into the compiler's internal list `Base.Compiler._entrypoint_mis`. | TraitWorld `src/fullytyped.jl` (`add_entrypoints`) |
 | T-109 | [§14](#14-concreteness-and-fully-typed-mode), [§16](#16-compiling-ahead-closed-programs) | Fully typed code is exactly the code a closed build compiles, and the report's calls are the build's. | The check and the build can give different verdicts. What differs: (1) what the build script changes in Base that is no method is not read by the check: the binding `Base.invokelatest`, which the build makes a direct call (the check reports the call, the build builds; the closed rule that removes it is compiler C-103), and eleven functions' `max_args`. (2) Three functions the build script adds are defined in the session's Base as written (`show_typeish`, `invokelatest_trimmed`, `unwrap_val`). (3) The lists of calls are not compared one by one: the report names the call in the user's code above a refused call, the build the call it stopped at. (4) A build's process that loads a package from source, not from its image, runs the package's own workload under the closed rules, and can fail there. (5) At a member of a family that no image has checked, the check in a session leaves calls at the trait unresolved that the build's process resolves, since its queue runs the member's check ([open issue 184](../open-issues.md#4-design) (b)). | TraitWorld `src/fullytyped.jl`, `src/buildbase.jl`; [open issue 181](../open-issues.md#4-design) |
 | T-112 | [§12.3](#123-strict-mode) | Strict mode refuses a pirate's membership that would change code compiled by facts, before it exists. | The check before the declaration walks the edges a method's check walks. The declaration's invalidation log is read after it, as a method's is; code compiled by facts that the walk missed is undone as a method's is: the membership is taken back (§5.13) and refused. At an image's load, a family's or an abstract member's membership is read from its method's signature and checked as a declaration's (gate `n67_strict_image_family`). | TraitWorld `src/strict.jl` (`_declare_pirate!`, `_membership_violation`, `_image_membership`) |
 | T-122 | [§14](#14-concreteness-and-fully-typed-mode) | `fully_typed`'s report lists apart the calls a build resolves and a session leaves to run time; `isfullytyped(report; session = true)` answers for a session. | The report lists the calls the build's check refuses (`Compiler.closed_check`) and the walk's root causes; a call a build resolves and a session dispatches is in neither list, and nothing answers whether code is fully typed in a session. | TraitWorld `src/fullytyped.jl` (`fully_typed`, `isfullytyped`, the report's type) |
@@ -1411,4 +1409,4 @@ The rows below are where the implementation falls short of this page; the heads 
 | T-129 | [§5.10](#510-checks), [§5.11](#511-overrides-and-redeclaration), [§12.3](#123-strict-mode) | A member's check is its serving instances, kept with their edges and validated with an image; a definition that would end one, an operation's own method or one below its body, is judged by inferring that call again with it, found by the walk strict mode runs; at a load only the instances that fail validation are inferred again. | The library infers each serving method's result apart (`check_member`, `_check_contract!`: `Base.infer_return_type`) and keeps the answers as its own records (`_CHECKED`, `_FIXED_CALLS`, `_CHECKED_RESULTS`), made again at a load by a walk without inference (`_sync_image_records!`, `_records_from_entry!`). A definition is judged against the records by one intersection per kept call (`_definition_checks`, `_check_membership_calls`), so a method below an operation's body is not seen. Under strict mode every checked call of an image's membership is inferred again at its load (`_LOAD_MEMBERSHIPS`; [GT-2](../goals.md#3-tensions-between-the-goals)). | TraitWorld `src/check.jl`, `src/implement.jl` (the records, `_definition_checks`, `_infer_new_method`), `src/strict.jl` (the load's inference) |
 | T-156 | [§9](#9-functions-callable) | A function with no method at `A`, given where it is boxed, raises the `MethodError` a call at `A` would, with the hint naming the declaration. | At a forwarder the refusal is the `MethodError` of the method's own call (`colmap(::typeof(uppercase), ::Float64)`), with the hint naming the declaration and the function's methods; Julia's message adds its line "This error has been manually thrown, explicitly, so the method may exist but be intentionally marked as unimplemented", since a method matches the call's types. The box written out (`Dynamic{Callable{A, S}}(f)`) raises the call's own. | TraitWorld `src/callable.jl` (`_callable_box_check`) |
 
-**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-1 to T-99, T-102 to T-104, T-106, T-107, T-110, T-111, T-113, T-114, T-120, T-121, T-123, T-124, T-126 to T-128, T-130, T-157 to T-164.
+**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-1 to T-99, T-101 to T-108, T-110, T-111, T-113, T-114, T-120, T-121, T-123, T-124, T-126 to T-128, T-130, T-157 to T-164.
