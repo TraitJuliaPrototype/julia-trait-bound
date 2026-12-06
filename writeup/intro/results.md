@@ -99,7 +99,7 @@ Sessions a user would run, each in a fresh process:
 
 A program built with `juliac --trim` has every member of each trait, so it compiles generic code for the members it uses, as Rust does ([`traits-by-example.md`](traits-by-example.md#19-traits-in-a-package)).
 - **Small trait programs** build and run, with no compiler in them, also where they loop over a vector typed by a trait. The same loop over an abstract type is refused in plain Julia (E-384).
-- **The four demonstrators' programs** build with no error, run, and give a session's output: the table, the report, the plot and the ODE program's two solves. They take 2.9 to 5.5 MB (E-563), and the plot's and the report's images are byte for byte the ones a session writes (E-519). The same programs written without traits stop the build with 6 to 86 errors. An ODE program that passes callbacks it knows to the solver does not build now: 4 errors ([open issue 268](../open-issues.md#5-implementation-and-measurements)).
+- **The four demonstrators' programs** build with no error, run, and give a session's output: the table, the report, the plot and the ODE program's two solves. They take 2.9 to 5.5 MB (E-565), and the plot's and the report's images are byte for byte the ones a session writes (E-519). The same programs written without traits stop the build with 6 to 86 errors. An ODE program that passes callbacks it knows to the solver builds too (E-565).
 - `fully_typed` in a session agrees with the build on each of thirteen small programs (E-520), and on the ODE program's members and errors (E-510).
 - The sizes, the builds and what the plain twins give: [the evidence, G-6](../design/evidence.md#g-6-compiling-ahead).
 
