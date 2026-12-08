@@ -4,8 +4,8 @@
 # The command runs from the workspace root with env.sh sourced; it blocks until the command ends and streams its output.
 #     tools-local/onnode.sh [-c cores] [-t time] [-m mem] -- command [args...]
 # Defaults: 8 cores, 1 hour, 5.4 GB per core (the cluster's default).
-# - Partition `priority`, QoS `priority` (not preempted; at most 64 cores, 10 jobs and 1 day per user), account condynet.
-# - QOS=standby: the same partition, preemptable, requeued, up to 7 days: for long work that may restart.
+# - Partition `priority`, QoS `standby` (preemptable, up to 7 days; a preempted job ends and is run again; the user, 2026-12-07: all jobs run on standby), account condynet.
+# - Jobs must tolerate preemption: logs and results go to files, runs are restartable.
 # - The compute nodes (EPYC 9554) and the login node (EPYC 9354) are both Zen 4: images built with `-C native` on one
 #   run on the other, and the depot's package images serve both.
 # - Builds: tools-local/onnode.sh -c 32 -t 1:00:00 -- tools-local/build.sh julia-next   (make -j32, no load rule)
@@ -18,8 +18,9 @@ while [ $# -gt 0 ]; do
     --) shift; break ;; *) break ;;
   esac
 done
-Q=${QOS:-priority}
-EXTRA=""; [ "$Q" = standby ] && EXTRA="--requeue"
+Q=${QOS:-standby}
+# srun takes no --requeue (sbatch does): a preempted job ends, and the caller runs it again
+EXTRA=""
 exec srun --partition=priority --qos="$Q" --account=${SLURM_ACCOUNT_TW:-condynet} --nodes=1 --ntasks=1 \
   --cpus-per-task="$C" --time="$T" $M $EXTRA --job-name=tw-$(basename "${1:-job}") --chdir="$R" \
   bash -c 'source ./env.sh > /dev/null 2>&1; exec "$@"' _ "$@"

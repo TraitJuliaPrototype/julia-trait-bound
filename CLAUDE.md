@@ -97,7 +97,7 @@ Everything worth remembering is kept in the project's notes and guidance: this f
 **On a shared host, `source env.sh` first.** It loads the compiler from modules, keeps the Julia depot inside the workspace and limits Julia and `experiments/tools/jl` to 4 cores. See [`writeup/setup.md`](writeup/setup.md).
 
 **Compute-intensive work runs on the compute nodes** (2026-12-05, the user: "Can you move compute intensive stuff to the compute nodes and off the login node that you work on right now please? This could include compiles."). The session itself works on a login node of PIK's Slurm cluster.
-- Builds, gates, suites, experiments and measurements run through `tools-local/onnode.sh` (partition `priority`, QoS `priority`: not preempted, at most 64 cores, 10 jobs and 1 day per user; `QOS=standby` for long work that may be preempted and requeued). Inside a job, `tools-local/build.sh` takes make -j<the job's cores>.
+- Builds, gates, suites, experiments and measurements run through `tools-local/onnode.sh` (partition `priority`, QoS `standby`: preemptable, and a preempted job ends; **all jobs run on `standby`, never on QoS `priority`**, 2026-12-07, the user: "All jobs MUST run on the preemptable standby QOS on the priority partition."). A job must tolerate preemption: write logs and results to files in the workspace, and make a run restartable. Inside a job, `tools-local/build.sh` takes make -j<the job's cores>.
 - The login node keeps editing, git, reading logs and commands of seconds.
 - The compute nodes and the login node are both Zen 4: images built with `-C native` on either run on both.
 - The rules for cores by load below apply to what still runs on the login node.
