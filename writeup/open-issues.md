@@ -567,6 +567,17 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
 
 <a id="4-runtime-and-measurements"></a>
 
+**269. A CSV and DataFrames program on the trait forks does not build as a trimmed binary.**
+- *The case* (E-566): after the session's work, a function of a CSV file's name is written at the prompt, checked with `fully_typed` and built with `make_executable`. Two programs: E-383's (read, size, sort, the first cell) and a city report (group by city, mean income and count, sorted). `make_executable` refuses both with the check's report. The whole program has 150 and 202 run-time sites; `juliac --trim=safe` counts 800 and 1,019 errors, against upstream on vanilla's 766 and 971. The forks are as far from a build as upstream.
+- *The patterns* (the whole program's sites by package and root cause, E-383's program / the report):
+  - (a) **An error's message built from a value.** `repr(::Symbol)` in CSV's `_checkonerror`, `string(…)` of a length typed `Any` in DataFrames' constructor; Base's `show` below them: 89 sites in `show.jl` in each program, about 370 of the build's errors. GT-21's kind of call, and Base's printing outside the fully typed surface (item 179).
+  - (b) **Columns typed `AbstractVector` beside the port's `Column`.** The DataFrame's `ColumnVectors` and its constructor's checks (`dataframe.jl`: 12 / 25 sites). A trait beside an abstract type of the same meaning ([the lessons](design/lessons.md) §1).
+  - (c) **The transformation specs and the metadata in containers of `Any`:** `normalize_selection`, a `Vector{Any}` of pairs, a `RefValue{Any}`, `colmetadata` at `df::Any` (`splitapplycombine.jl` and `metadata.jl`: 39 sites in the report). The program's own calls on `combine`'s result are then at `Any` (5).
+  - (d) **The reader's type decision by reflection at run time:** `hasmethod` and `which` at a type computed from the data (`_customparseable`), a `Dict{Type, Type}`, `convert(::Type{Vector{T}} where T, …)` (18 sites in CSV; about 226 of the build's errors).
+  - (e) **A kernel called at a column known only by its trait:** `refcodes(::Column, …)` and `firstcodes!` ("argument types not known when compiled"), and `refine!`'s closure, which the build reports as an invoke of code it did not compile (50 errors). A closed build splits a call at a set over its members ([compiler §7.6](reference/compiler.md#76-a-closed-build)); whether these calls take the split is not checked. A candidate deviation.
+- *The rule:* fully typed code is exactly the code that builds ([traits §14](reference/traits.md#14-concreteness-and-fully-typed-mode)). The forks put their kernels at traits; their entry layer is upstream's code compiled by facts, which is dynamic where the data decides a type.
+- *The proposal:* bring the programs to 0 errors as the ODE program came, by fixes at a rule or by the port following the design: (e) first, since it is the design's own mechanism; (a) by GT-21's proposal (b) or Base's patches (item 179); (b) by the port following the design (the columns as `Column`). (c) and (d) are the questions a port of DataFrames puts to the design: a spec of `Pair`s kept typed to the kernel, and the reader's column types as a closed set. The tool: `experiments/implementation/e566/classify.jl`, a whole program's sites by package and root cause.
+
 ## 5. Implementation and measurements
 
 **251. The definition-time check reads the optimized instance, so an optimization decides some verdicts.**
