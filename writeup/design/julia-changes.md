@@ -286,6 +286,7 @@ Oldest first. The last column names the commit of the earlier line (branch `trai
 | 253 | 6efac70eb8 | the operations of an intersection whose components are still a variable (`All{T} where T`) are none: `operation_entries!` no longer asserts its components a `DataType` (W-191) | compiler | [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
 | 254 | 27f925b599 | a closed build infers a `@nospecializeinfer` method at the call's own types, as it compiles each call at them; a session keeps Julia's inference at the declared types (W-191) | AOT | [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
 | 255 | e996deb31f, 125ce672a5 | a membership's walk replays the methods whose type variable another argument binds (`_setindex!(::Array{T}, ::T, ::Int) where T`), indexed under a key of their own, at each set in the variable's bounds; a set that a type's own parameter bound excludes is passed over (W-191; gate `n76_bound_variable_replay`) | traits | [compiler §5.5](../reference/compiler.md#55-a-membership-invalidates-as-a-method-does) |
+| 256 | 537368e448 | a closed build lists a type value's membership (`Type{S}`, `S` fully given) as a member, as an entry at a concrete type (W-191; gate `n77_closed_type_values`) | AOT | [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
 
 <a id="73-branch-next-s3-the-third-wave"></a>
 ## 4. The commits merged from branch `next-s3`

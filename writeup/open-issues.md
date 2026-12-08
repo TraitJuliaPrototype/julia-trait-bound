@@ -183,6 +183,16 @@ Between G-5 (the check is the code that runs) and G-7 (a port's members pass).
 - **What it costs** (E-559 (a)): 1 checked call of 422 on the three ports and the forks: `tablecolumn` at `CSV.File` (the forks), which ends in Tables' exported `tocolumn`. The check falls back to the plain frame's verdict for such a call (`_PLAIN_FALLBACK`), so the member passes; its check instance's result is outside the declared one, so a later change to the call is not judged after it, only the records' judge of an operation's own method holds.
 - **The proposals:** open issue 157 (a), a run-time site typed by the declared result of every method it could select, asserted at the call; or (b), the kernel an operation of a trait. With either, the fallback goes.
 
+### GT-36. A cell type the reader parses into needs a membership of the reader's trait
+
+Between G-6 (a CSV program builds as a trimmed binary) and G-7 (a port keeps its users' code working).
+- **The rule** ([traits §3.1](reference/traits.md#31-membership), [compiler §7.6](reference/compiler.md#76-a-closed-build)): the forks' CSV holds a column's cell type as a value of `CellType`, a trait over type values, so a closed build branches over the cell types the program can meet, as Arrow's and Polars' readers match over their `DataType` enum. A type value is a member only by its own membership, naming its exact type.
+- **What it costs** (W-191): a user's own cell type (`types = Dict(:x => MyType)` with a `tryparse` method) needs `@implement CSV.CellTypes.CellType Type{MyType} begin cellname(T) = :MyType; cellparser(T) = :parsers end` beside its parser; upstream reads it by finding the parser by reflection. Four test types of CSV's suite declare it. A parametric cell type (DataDecimals' `Decimal64{2}`) needs a membership per instance: a family of type values is refused (`Type{T} where T <: AbstractDecimal`), so CSV's DataDecimals extension cannot declare them.
+- **The proposals:**
+  - (a) Keep it: one declaration beside the parser, which the reader's error message spells out. Arrow and Polars allow no third-party cell type at all ([other languages §13](design/other-languages.md)); the design lets one join.
+  - (b) A family of type values as a membership (`@implement CellType Type{T} where T <: AbstractDecimal`), its members by use in a build, as a family of types is: it would serve the parametric cell types.
+  - The proposal is (a), with (b) for the parametric types.
+
 ## 3. The agent's choices
 
 Choices made while building. Each stands as recorded, in its reference and in [the decision log](record/decisions.md) marked "mine", and is input to the next synthesis.
@@ -564,6 +574,15 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
   - (b) Joint owners: the core names its solver packages, which inverts the dependency and lists every future solver.
   - (c) A declaration in the core, `@extensible f g`, the opposite of `@owner_only`, for an interface others extend that is not meant for callers.
   - The proposal is (a).
+
+**270. A type value in a tuple is held by its kind, so a loop over a vector of a trait over type values loses the trait.**
+- *The case* (W-191): CSV's reader keeps its columns' cell types in a `Vector{CellType}`, a trait over type values. `for T in seed`, `T, dest = lock(() -> (promo[j], finals[j]), l)` and a function returning `(T, sawmissing, k, lr, maxlen)` put a cell type into a tuple. Julia types a tuple by its elements' types, and a type value's type is its kind: `typeof((Int,)) == Tuple{DataType}`, and `(Int,) isa Tuple{Type{Int}}` is false. So inference types the field `Union{CellType, Type}`, which is sound, and a value read back is no longer known as a `CellType`: a call at it stays dynamic for the `Type` part, in the session check and in a build. `iterate` returns its element inside such a tuple, so every `for x in v` over a `Vector{X}` of type values loses `X`.
+- *The rule* ([traits §3.1](reference/traits.md#31-membership), [compiler §4.10](reference/compiler.md#410-type-values)): a type value is a member only by its own membership; Julia's tuples hold values by their types.
+- *What it costs:* the reader reads such vectors by index and keeps type values out of tuples, a struct whose field is typed by the trait holding them instead: five places in CSV. Gate `n77_closed_type_values` reads by index.
+- *The proposals:*
+  - (a) The guideline, a porting rule: a loop over a vector of type values reads by index, and a function returns a struct, not a tuple, where it returns a type value.
+  - (b) Inference keeps a tuple's partial field types through `iterate`'s `Union{Nothing, Tuple{…}}` (a partial struct inside a union), so a tuple built from a value typed `X` gives back `X`. Julia loses the partial information there for any value, so the change is useful without traits.
+  - The proposal is (b), with (a) until it is built.
 
 <a id="4-runtime-and-measurements"></a>
 

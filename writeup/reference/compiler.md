@@ -798,6 +798,7 @@ What follows from it, beside the members and the split below:
 - **The split is over every member** (§7.2), where the set's members can be listed: all of them that are of the receiver's type, not the first four. With them the box `Dynamic{X}`, which its own forwarding method opens ([lowering §2](lowering.md#2-trait)), where the build forgets a box at a place typed by the set: a kept form is a member by use, as a family's member is. The object a box holds is never a box (the box's constructors unwrap one): a split at it has no box branch.
 - **The members of a set in a closed build** (`closed_candidates(X)`), from its membership entries in force:
   - an entry at a concrete type: that type. Where the entry's instance leaves an input of the set free (`@implement Callable T`), the type is a member of every instance at that input, and a member by use at each, as a family's member is;
+  - an entry at a type value, `Type{S}` with `S` fully given (`@implement CellType Type{Int64}`, §4.10): that type value, one value as a concrete type's entry is one type;
   - an entry at a subset: the subset's members;
   - an entry at a family, `S{T} where T`, or at an abstract type: its **members by use**.
 - **Members by use.** A family has as many members as its type has instantiations, and a program uses few of them as members. The build reads its own compiled code for the types it *forgets*: a value of a concrete type passed to a place whose type does not keep it.

@@ -58,7 +58,7 @@ Each standing rests on the rows of [the evidence](design/evidence.md) for its go
 Where one goal presses on another, or on the design, the tension is recorded, not resolved at the case.
 
 - **The home of an entry** is [the open issues §2](open-issues.md#2-tensions-between-the-goals): the rule, what it costs with its experiment, and a proposal.
-- **This table is the index** of the tensions that stand: each with the axes it sets against each other. A tension takes the next free `GT-n`: **GT-36**.
+- **This table is the index** of the tensions that stand: each with the axes it sets against each other. A tension takes the next free `GT-n`: **GT-37**.
 - **A tension that is decided and built** leaves this table. It is in [the open issues' ledger](../attic/writeup/record/issues-closed.md), with how it was decided.
 - **What each costs:** [the evidence](design/evidence.md#what-each-tension-costs).
 
@@ -76,6 +76,7 @@ Where one goal presses on another, or on the design, the tension is recorded, no
 | GT-32 | [A callable struct that is no `Function` is no member of `Callable` until its owner declares it](open-issues.md#gt-32-a-callable-struct-that-is-no-function-is-no-member-of-callable-until-its-owner-declares-it) | G-8 against G-7 and G-4 |
 | GT-33 | [Every declared result read at a trait is checked where it is passed on](open-issues.md#gt-33-every-declared-result-read-at-a-trait-is-checked-where-it-is-passed-on) | soundness (facts G1) against G-2 |
 | GT-35 | [A member's check by the method's own code, against a port's function barrier](open-issues.md#gt-35-a-members-check-by-the-methods-own-code-against-a-ports-function-barrier) | G-5 against G-7 |
+| GT-36 | [A cell type the reader parses into needs a membership of the reader's trait](open-issues.md#gt-36-a-cell-type-the-reader-parses-into-needs-a-membership-of-the-readers-trait) | G-6 against G-7 |
 
 ## 4. The synthesis
 
