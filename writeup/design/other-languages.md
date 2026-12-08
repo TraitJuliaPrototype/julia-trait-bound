@@ -4,7 +4,7 @@ A chapter of the [rationale](../design.md): how the design's main choices compar
 
 **Sources.**
 - The research behind it is [`../record/other-languages-research-2026-10-16.md`](../record/other-languages-research-2026-10-16.md), from primary sources: Stroustrup's HOPL papers and WG21 papers, Rust RFCs, Swift Evolution proposals, Mojo's changelogs and proposals. A claim about another language points there or carries a link. This chapter does not repeat that research.
-- Sections 10 and 11 cite primary sources directly: the Swift repository's documents and standard library, the Rust reference and the Rust book. Section 12 rests on [`../record/incremental-precedents-research-2026-10-27.md`](../record/incremental-precedents-research-2026-10-27.md).
+- Sections 10, 11 and 13 cite primary sources directly (section 13: the documentation and source of the Rust crates `csv`, `arrow` and `polars`, read 2026-12-08): the Swift repository's documents and standard library, the Rust reference and the Rust book. Section 12 rests on [`../record/incremental-precedents-research-2026-10-27.md`](../record/incremental-precedents-research-2026-10-27.md).
 - The research's "Ours" column describes the design of its own date. This chapter's column is the design of the references ([`alternatives.md`](alternatives.md#claims-withdrawn)).
 - A number about this design is from [the evidence](evidence.md), cited by its experiment (E-n).
 
@@ -28,6 +28,7 @@ A chapter of the [rationale](../design.md): how the design's main choices compar
 10. Calling into ordinary code
 11. Heterogeneous collections
 12. Compiled code kept across sessions: what a stored entry rests on
+13. A table read from a file: types the data decides
 - What the choices cost
 - Other options considered (on the alternatives page)
 - Predictions from other languages, and their status
@@ -421,6 +422,31 @@ How other compilers decide that code compiled earlier is still valid, against th
   - the record names its targets by identities stable across sessions: a method by module path, name, signature and a digest of its lowered code; a type by path and layout; a membership by member, trait and declarer;
   - what facts add: a fact is a dispatch at a concrete signature, so the usages are exact rather than approximated by names, and its stakeholders bound who can change it ([facts §2.2](../reference/facts.md#22-g2-stable-caches)). GHC's instance hashing with class or type, and its orphan list, are the nearest precedent for that bound.
 - **What a store would serve** is measured, not built: a membership declared in the session, 139 to 144 ms; the pointers of code compiled once, 18 ms (E-375; [the evidence, Not shown](evidence.md#not-shown)).
+
+## 13. A table read from a file: types the data decides
+
+**The question:** a program reads a CSV file whose column types are known only when it is read, groups, aggregates and sorts it, and is built ahead of time.
+
+**Rust: three levels, by what the program knows.**
+- **Nothing:** the `csv` crate reads a row as a `StringRecord`, "a single CSV record stored as valid UTF-8 bytes"; the program parses each field itself (`record[2].parse()`) ([`StringRecord`](https://docs.rs/csv/latest/csv/struct.StringRecord.html), [the tutorial](https://docs.rs/csv/latest/csv/tutorial/index.html)).
+- **The types, when the program is written:** `Reader::deserialize` reads each row into a `#[derive(Deserialize)]` struct; each item is a `Result`, and a field that does not parse is an error value, "record 42 (line: 43, byte: 1710): field 2: invalid digit found in string" ([`Reader`](https://docs.rs/csv/latest/csv/struct.Reader.html), [the tutorial](https://docs.rs/csv/latest/csv/tutorial/index.html)).
+- **The types, when the file is read** (arrow-rs, Polars):
+  - **The types are a closed enum.** arrow's `DataType` and Polars' `DataType` list every column type ([arrow](https://docs.rs/arrow-schema/latest/arrow_schema/enum.DataType.html), [Polars](https://docs.rs/polars/latest/polars/prelude/enum.DataType.html)). Inference picks among a few of them by trying to parse: arrow-csv's `Format::infer_schema(reader, max_records)` yields `Null`, `Boolean`, `Int64`, `Float64`, timestamps without a zone, `Date32`, else `Utf8` ([the reader's source](https://docs.rs/arrow-csv/latest/src/arrow_csv/reader/mod.rs.html)); Polars reads `infer_schema_length` rows, 100 by default ([`CsvReadOptions`](https://docs.rs/polars/latest/polars/prelude/struct.CsvReadOptions.html)).
+  - **A column is a trait object:** `pub type ArrayRef = Arc<dyn Array>;` and `pub struct Series(pub Arc<dyn SeriesTrait>);`. A batch's columns are a `Vec<Arc<dyn Array>>` checked against its schema ([`ArrayRef`](https://docs.rs/arrow/latest/arrow/array/type.ArrayRef.html), [`RecordBatch`](https://docs.rs/arrow/latest/arrow/record_batch/struct.RecordBatch.html), [`Series`](https://github.com/pola-rs/polars/blob/main/crates/polars-core/src/series/mod.rs)).
+  - **A kernel is compiled per element type, reached by a downcast or by a `match` a macro writes:** `col.as_primitive::<Int32Type>()` ([`AsArray`](https://docs.rs/arrow/latest/arrow/array/trait.AsArray.html)); `downcast_primitive_array!`, which "Downcast[s] an Array to a PrimitiveArray based on its DataType" ([the macro](https://docs.rs/arrow/latest/arrow/macro.downcast_primitive_array.html)); Polars' `with_match_physical_numeric_polars_type!`, an arm per type (`Int8 => __with_ty__! { Int8Type }`), each behind a Cargo feature, the last arm `panic!("not implemented for dtype {:?}", dt)` ([`utils/mod.rs`](https://github.com/pola-rs/polars/blob/main/crates/polars-core/src/utils/mod.rs)). The features (`dtype-i8`, `dtype-date`, `dtype-categorical`, …) choose which arms a binary holds.
+  - **A user's type is second-class:** "third party types cannot extend the DataType enum" ([`Array`](https://docs.rs/arrow/latest/arrow/array/trait.Array.html)); Polars' `Object` variant, behind the feature `object`, carries a name only ([`DataType`](https://docs.rs/polars/latest/polars/prelude/enum.DataType.html)).
+  - **A transformation is data:** Polars' `Expr` is a tree whose output column is computed before it runs, `to_field(&self, schema)`; a user's function is a node holding `Arc<dyn AnonymousColumnsUdf>`, called on whole columns ([`Expr`](https://docs.rs/polars/latest/polars/prelude/enum.Expr.html)).
+  - **An error is a value** whose message is formatted from typed parts: `polars_bail!(ShapeMismatch: "can't broadcast Series '{}' of length {len} to length {length}", self.name())` ([`series/mod.rs`](https://github.com/pola-rs/polars/blob/main/crates/polars-core/src/series/mod.rs)).
+- So the data decides a column's type at one place, the choice among the variants, and one dispatch per column and operation reaches code compiled for that type.
+
+**Plain Julia:** CSV.jl decides each column's type from the data; DataFrames keeps the columns as `AbstractVector`s and a transformation's parts in containers of `Any`. A session dispatches at run time; a trimmed build refuses the program: upstream's CSV and DataFrames program has 766 and 971 errors (E-383, E-566).
+
+**Ours: Rust's shape, with the set open to a user's type** ([traits §16](../reference/traits.md#16-compiling-ahead-closed-programs), [compiler §7.6](../reference/compiler.md#76-a-closed-build)).
+- **The enum is a trait:** a column is a `Column`, and the reader's columns are the members of `CSVColumn`. In a build, the members are the types the program hands to the trait, and a call on a value known only by its trait branches over them: the `match` that Rust's macros write.
+- **The downcast is `compiled_for(c)`:** a call that hands a column over as its wrapper runs the code compiled for the member, in a build as in a session.
+- **A user's type joins by a membership,** and a build counts it as any other member: the place where Rust's libraries keep user types second-class.
+- **A transformation is a function, not a tree:** DataFrames' API passes functions, so a function is a `Callable` erased where it enters the library, Polars' path for a user's function.
+- **Where it stands:** the forks' program does not build yet (E-566, [open issue 269](../open-issues.md#the-ports)); the work is W-191.
 
 ## What the choices cost
 
