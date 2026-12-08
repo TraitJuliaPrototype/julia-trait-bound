@@ -1309,7 +1309,7 @@ Two guarantees, asked for separately.
   - **Several such arguments** branch over each: the branches are the product of their members, up to 64. Past that bound, where the method reached erases by default (§7.8), each argument is boxed apart over its own members, and the method as written is called once at the boxes: the sum of their members, not the product.
   - **The call of a function known only as `Callable{A, S}`** (an element of a `Vector{Callable{A, S}}`) branches over the signature's members, each the function's own call; the box's test (§9) is answered at each member when the program is built. **A function known only as bare `Callable`** (an element of a `Vector{Callable}`) branches over `Callable`'s members, and the result is the join of the branches'.
   - **A call that one method at the trait takes** runs that method's code compiled at the trait, once; its operations branch over the members.
-  - **Past 64 members** a branch is not made: the call stays dynamic, and the build refuses it.
+  - **One argument branches over every member the program uses:** the branches grow with what the program hands to the trait, as a Rust `match` has an arm per variant. A guard of 1024 members stands against a pathological program; past it the call stays dynamic, and the build refuses it.
 - **So a program whose calls outside the traits are typed builds without a call left to run time,** and its binary has no compiler in it.
 - **`make_executable(main, path)`** writes an executable of `main(args::Vector{String})` at `path`. **`make_library([f => (R, (A...)), …], path)`** writes a shared library that exports each `f` under its name, with C's calling convention; `R` and each `A` is a type C can pass (a bits type, a pointer, `Cstring`, `Nothing`).
 
