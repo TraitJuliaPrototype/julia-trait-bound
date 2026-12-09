@@ -480,9 +480,9 @@ Rows for [the registry](../record/experiments.md), each before its run. They tak
 ### 8.3 Questions for the user
 
 Only what the work cannot settle by a principle. Each would be a row of [the open issues §1](../open-issues.md#1-questions-for-the-user) when the design is taken up.
-- **A.** Base's own breaks of three declarations (8.1, item 6): widen the declaration, change Base's result, or leave the methods outside?
+- **A.** Base's own breaks of three declarations (8.1, item 6): widen the declaration, change Base's result, or leave the methods outside? **Proposed** (the user, 2026-12-09: "For bool I like this two declared signature route a lot. For Integer, could we do the same? HasIntLength rather than HasLength?"): several declared signatures on one function, chosen by the argument's trait, the narrower result within the wider (the design note, rule 22): `==` returns `Bool` at `Equatable` arguments and a `BoolLike` otherwise; `length` an `Int` at `HasIntLength` and an `IntegerLike` at `HasLength`. Open: the names, and `string`.
 - **B.** Rule 15's scope (item 10): every call with no method at the types known, or only where a stand-in or a member's type is in the call? The first is what the probes support; it refuses a type with `+` and no `zero` at `sum`. **Answered** (the user, 2026-12-09: "B go with your recommendation."): every such call, refused under `@enforce_fully_typed` and reported under `@warn_not_fully_typed`; the remedy is the contract (the design note, rule 15).
-- **C.** A type test on an open variable (item 2): a fault, as proposed, or allowed as the design's rule 7 says?
+- **C.** A type test on an open variable (item 2): a fault, as proposed, or allowed as the design's rule 7 says? **Settled** (the user, 2026-12-09: "C sounds like the designs version is sound here? Taking both branches with new opaque values that carry the bounds implied by the branch?"; "So C is settled."): each branch is checked with a fresh opaque stand-in bounded by what the branch implies (the design note, rule 7).
 - The other thirteen items of §8.1 are choices this plan makes; they would stand as "mine".
 
 ### 8.4 What would change the plan
