@@ -84,6 +84,7 @@ This directory is the design repository of trait-bound Julia. Beside `writeup/` 
 - Short sentences, one idea per sentence, bullets for anything with more than two parts.
 - Terms as in the glossary and the references. Explain a core developers' term in a plain sentence where `intro/` or `reference/traits.md` uses it.
 - Never promise inlining. Names from the API user's perspective. No hidden type parameters.
+- Speak of fully typed code, not of the deep class, wherever a statement holds for fully typed code (the user, 2026-12-09: "I like fully typed code much better than “the deep class” as well, so wherever we can talk about the former rather than the latter we should."). Code fully typed in a session is in the deep class; the deep class also holds code with run-time sites, so a count of it is no count of fully typed code.
 - Do not write the user's account e-mail address anywhere. Commits use the configured identity.
 
 ## No reliance on project memory
