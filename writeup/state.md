@@ -46,7 +46,7 @@ The gates ran on these heads. The suites below ran on earlier heads of `next`, b
 
 | What | On | Result |
 |---|---|---|
-| the gates: 125 in force and the 9 stage gates, by one command (`experiments/implementation/gates/run_all.sh <tree>`) | `next` 58898c30b2, TraitWorld a588ea8 | all pass (`experiments/implementation/gates/logs/final-2026-12-09-gates.log`); none carries an expected-failure check. Gate `n70_member_threads` fails intermittently (C-179): 1 run of 3 on these heads |
+| the gates: 125 in force and the 9 stage gates, by one command (`experiments/implementation/gates/run_all.sh <tree>`) | `next` 58898c30b2, TraitWorld a588ea8 | all pass (`experiments/implementation/gates/logs/final-2026-12-09-gates.log`); none carries an expected-failure check. Gate `n70_member_threads` fails intermittently (C-179): once in four runs on `next` 58898c30b2 today |
 | the library's suite | `next` | passes (141 testsets) |
 | TraitDifferentialEquations, TraitMakie | `next` | their suites pass (35 and 8 testsets; E-523); their REPL sessions' checks pass: the ODE port's 14, its results equal the plain session's; TraitMakie's 10 of 10 (E-523) |
 | NetworkDynamics | `next` | its test subset of six files passes but for its known failures (`diffusion_test`, `inhomogeneous_test`) |
