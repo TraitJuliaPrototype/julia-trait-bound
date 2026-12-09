@@ -817,6 +817,7 @@ What follows from it, beside the members and the split below:
   - A value reaches code typed by `X` only through a place typed by `X`: an instance compiled at a set type, a field, an element, a result, a test.
   - It is what Rust does with `impl<T> Column for Vec<T>`: a `dyn Column` has a table for each `Vec<T>` the program coerces, not for every `Vec`. Rapid type analysis lists a class hierarchy's receivers by the types a program instantiates; this rule lists them by the types that flow to the receiver's type.
 - **The program makes its standard streams when it starts,** as Julia does: Base's `__init__` sets `stdin`, `stdout` and `stderr` from the process's descriptors, a `TTY`, an `IOStream` or a `PipeEndpoint` by whether each is a terminal, a file or a pipe, and an `IOContext` of one where colour is asked for. Those stores are the places' values, so `println(x)` branches over the streams the program can hold. A socket at a standard stream is a stream on its descriptor: Base cannot name Sockets' `TCPSocket` in a program whose types are final and may not hold Sockets.
+- **The program ends as Julia ends one:** when `main` returns or throws, the `atexit` hooks run, then the finalizers, which flush and close the streams (C-171).
 - **The build warns where its script assigned a global that the program assigns again when it starts** (`redirect_stdout` in the script that builds the program): the program sees what its start makes, not the script's value. The build compares each global's value right before and right after its script runs, for the modules loaded before the script.
 - **The build compiles in rounds.** Each round's code is read for the types it forgets; a set that has more members than a split was inferred with has the noted instances, and those that invoke them or hold their code inlined, inferred again. At most 16 rounds.
 - **A value of a type the build did not count raises** the `MethodError` at the branch: the answer is Julia's or an error (G1).
@@ -844,7 +845,7 @@ What follows from it, beside the members and the split below:
 - **Memberships are asked in the world the build compiles for.** The build's driver runs in the compiler's own world, where no membership of the program exists; it sets the membership query world as `jl_type_infer` does for a session.
 - **Code inferred with fewer members is inferred again.** An instance whose inference met an operation's call at a set, or a call left to dispatch on a trait argument, is noted. Where a round adds a member to such a set, each noted instance ends, with its callers, and is inferred with every member. A method at a set checked at its definition ([§6.7](#67-the-definition-time-check)) was inferred with no member; the build infers it again as all code a session inferred.
 
-**Status:** Implemented, but for C-86, C-87 and C-156.
+**Status:** Implemented, but for C-86, C-87, C-156 and C-171.
 
 ---
 
@@ -1033,7 +1034,7 @@ Each applies to all code.
 | operations on a value typed by its trait; the split; the table | Implemented | §7.1–§7.3 |
 | `Callable`: every function a member, the signature checked at the box and at a wrapper's entry, the result on return | Implemented, but for C-146 | §7.4 |
 | A closed abstract type with a contract; `IO`'s contract, its candidates, the eraser `IOContext{IO}` | Implemented; the targets at a stream past the candidates: Open ([open issue 170](../open-issues.md#4-design)) | §7.1, §7.5 |
-| a closed build | Implemented, but for C-86, C-87 and C-156 | §7.6 |
+| a closed build | Implemented, but for C-86, C-87, C-156 and C-171 | §7.6 |
 | world-checked caches: `:caller_world`, the per-call-site cache | Implemented; exact-type entries: Optional | §8.1, §8.2 |
 | further caches at dynamic boundaries | Optional | §8.3 |
 | memberships in images; the record toward a machine-code cache; the store across sessions | Implemented, but for C-52 and facts F-27; compiling ahead: Planned | §9 |
@@ -1062,5 +1063,6 @@ The rows below are where the implementation falls short of this page; the heads 
 | C-146 | [§6.3](#63-the-forwarders), [§7.4](#74-callables-call) | A wrapper at a `Callable{A, S}` argument is tested where it enters every method as written. | The library's hook answers the entry only where exactly one positional argument has a `Callable` component, written in the signature (not through a `where` variable's bound), the set's parameters given (not lifted), outside a keyword body; elsewhere a wrapper of a function with no method at `A` enters untested, and the error is the call's own `MethodError` where the method calls it. | TraitWorld `src/erasing.jl` (`_wrapper_entry`) |
 | C-149 | [§4.9](#49-intersections) | Two instances of one set that may differ in an input meet as `All{X{A}, X{B}}`, also where both leave parameters free. | Where the two instances' variables unify, the answer is the unified instance alone: `Callable{Tuple{T}, T} where T` against `Callable{Tuple{Int}, S} where S` gives `Callable{Tuple{Int}, Int}`, without the members of both at other input values. The answer is exact where one side has no free variable. | `src/subtype.c` (`intersect`, the branch for two instances of one set) |
 | C-156 | [§7.6](#76-a-closed-build) | Past the product's bound, a call that a forwarder serves is the forwarder's, called once. | A forwarder whose source an image strips is not recognised: the product's rule applies, and past the bound the verifier refuses the call. | `closed_is_forwarder` in `Compiler/src/abstractinterpretation.jl` |
+| C-171 | [§7.6](#76-a-closed-build) | A trimmed program ends as Julia ends one: the `atexit` hooks, then the finalizers, which flush and close the streams. | The program flushes `stdout` and `stderr` when `main` returns or throws, and runs no `atexit` hook and no finalizer at its end: Base's `_atexit` keeps its hooks untyped and reports their errors at any exception, which no build resolves ([open issue 272](../open-issues.md#4-design)). | `_main` in `test/trimming/juliac-buildscript.jl` |
 
 **Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): C-1 to C-30, C-32 to C-46, C-48, C-49, C-53 to C-76, C-78, C-80 to C-85, C-88 to C-93, C-100 to C-106, C-110, C-112 to C-114, C-116, C-130, C-147, C-148, C-150 to C-155, C-157 to C-170.
