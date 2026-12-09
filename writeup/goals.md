@@ -85,6 +85,7 @@ Where one goal presses on another, or on the design, the tension is recorded, no
 | GT-36 | [A cell type the reader parses into needs a membership of the reader's trait](open-issues.md#gt-36-a-cell-type-the-reader-parses-into-needs-a-membership-of-the-readers-trait) | G-6 against G-7 |
 | GT-37 | [A numeric trait's multi-argument operations end plain code](open-issues.md#gt-37-a-numeric-traits-multi-argument-operations-end-plain-code) | G-6 against G-1 |
 | GT-38 | [An exception the runtime made prints reduced in a build](open-issues.md#gt-38-an-exception-the-runtime-made-prints-reduced-in-a-build) | G-6 against G-1 |
+| GT-39 | [The package check multiplies a package's precompile time](open-issues.md#gt-39-the-package-check-multiplies-a-packages-precompile-time) | G-6 against G-4, G-1 |
 
 ## 4. The synthesis
 

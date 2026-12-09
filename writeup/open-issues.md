@@ -210,6 +210,17 @@ Between G-6 (a program builds ahead with 0 errors) and G-1's "the binary prints 
 - **What it costs:** an uncaught `MethodError` in a binary prints without its candidates; E-573 counts what else prints reduced.
 - **Proposal:** the runtime's own values typed where Base makes them (the candidates as `Vector{Method}`), so they are followed; what is left prints reduced, a deviation stated in compiler §7.6.
 
+### GT-39. The package check multiplies a package's precompile time
+
+Between G-6 (fully typed packages compose, checked at their definition) and G-4 and G-1 (load and compile times).
+- **The rule** ([traits §14.3](reference/traits.md#143-the-package-check)): a module in a fully typed mode is checked at its end, while the package precompiles; rule 7's narrowing checks each branch of a type test again at a fresh stand-in.
+- **What it costs** (E-577, W-192 FT-4, two runs each): precompile 2.4 s to 17.6 s for TraitTables' `TableCore` (20 entries, ×7.3), 5.8 s to 75.8 s for `ODECore` (126 entries, ×13); the image 50 to 55 % larger. A flat profile puts 4,602 of 5,292 samples of the check in rule 7's walk: each reading runs `code_typed_by_type` with a fresh cache, which infers and optimizes the callees again.
+- **Proposals:**
+  - (a) read the narrowing tests from the closed check's own inference, one inference per entry instead of a second plain reading per entry and branch;
+  - (b) a cache shared by a module's readings, each reading's top frame kept unoptimized (PE-38: `ODECore` 76 s to 24 s; as built, it lost 3 of `TableCore`'s 4 narrowed tests);
+  - (c) failing both, the check runs in the package's tests, not at its precompile.
+- (a) is the principled one: one inference answers both questions.
+
 ## 3. The agent's choices
 
 Choices made while building. Each stands as recorded, in its reference and in [the decision log](record/decisions.md) marked "mine", and is input to the next synthesis.
@@ -333,6 +344,7 @@ Choices made while building. Each stands as recorded, in its reference and in [t
 - The closed check is kept per entry signature and build Base between calls, with its trees; the code that read the program's members is inferred again only where they changed, and at each further round of a call. [compiler §2.7](reference/compiler.md#27-fully-typed-mode); [decisions §12](record/decisions.md#12-concreteness-and-fully-typed-mode).
 - Code compiled while a member's check runs on another thread waits until no check is in progress; a failed check ends what rested on it in every world. [compiler §10.4](reference/compiler.md#104-the-member-hook); [decisions §15](record/decisions.md).
 - A member's check is kept as instances of its calls, each with the serving method's own instance as its edge; what a change ended is judged after it. [traits §5.10](reference/traits.md#510-checks); [decisions §3](record/decisions.md#3-joining-a-trait-the-forms-families-the-checks-overrides-taking-a-membership-back).
+- The package check: the compiler's rules without a program's; the function barrier resolved and asserted; the boundary pass; `bounded` inside a fully typed module is the package check; each module at its own end; a raise on purpose where it also raises at the bound; the check leaves nothing. [traits §14.3](reference/traits.md#143-the-package-check), [compiler §2.7](reference/compiler.md#27-fully-typed-mode); [decisions](record/decisions.md).
 - Base made fully typed, after the review of FT-6's findings: a place typed by an abstract type that is no set is a set by use in a build only where it is closed, and a place not closed is refused, for a set too; `IO`'s operations declared at the results Base's streams return; `IntegerLike` and `HasTLength` are Base's; a forwarding method's further `Self` argument typed by the trait; a set with inputs counts by flow. [compiler §7.5](reference/compiler.md#75-io), [§7.6](reference/compiler.md#76-a-closed-build); [traits §10.1](reference/traits.md#101-basetraits); [decisions](record/decisions.md).
 <a id="2-design"></a>
 - **A run-time site by intent in the library is a call in the latest world,** which a closed build resolves; a call at a function typed `Any` is one it cannot ([the decision log](record/decisions.md), the project: how the work is done).
@@ -636,6 +648,20 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
 - *The case* ([the review of rule 15's scope](reviews/2026-12-09-rule15-scope.md), finding 7; E-569, FT-1's X-3): of `csvdf`'s 442 "no method" statements, 404 are `convert` or `typemin` inside a split, in branches the data never takes. `convert` has no fallback by design (`base/boot.jl`): its missing method is how Julia reports a value that cannot become a type.
 - *The rule:* the design's rule 22 would declare `convert(::Type{T}, x)::T where T`. A declaration types the call's result, so the check would no longer see a conversion that has no method: a real failure hidden.
 - *The proposal:* a conversion contract, as Rust's `From`/`TryFrom`: a trait `ConvertsTo{T}` whose members are the source types with a conversion; `convert` declared at `ConvertsTo{T}` arguments only, a "no method" elsewhere remaining a fault by rule 15. Its design waits for FT-6.
+
+**275. A `Callable`'s result type is not bound by dispatch.**
+- *The case* (W-192 FT-4, gate `n84_package_composes`): the design's `mymap(f::Callable{Tuple{T}, S}, v::Vector{T})::Vector{S}` cannot be called with a plain closure from a program. A closure is a member of every `Callable{A, S}`, so dispatch binds no `S`; `Vector{S}(undef, n)` is left to run time and the program's check refuses it. n84 boxes the closure at an explicit signature instead.
+- *The rule:* `Callable{A, S}`'s membership by every function ([compiler §7.4](reference/compiler.md#74-callables-call)); a trait's parameter is bound only by a membership's instance.
+- *The proposal:* an equation on `Callable` that binds `S` from the member's inferred result at `A`, as `eltype` binds `T` for `KVec`: `S = return_type(Self, A)` read where the call is compiled. To be reviewed before it is built: an equation that reads inference makes a membership's parameter depend on the compiler, which traits §3.2 avoids for other traits (the review of FT-6's findings, item 3).
+
+**276. Subtyping does not bind a trait's parameters from a member pattern.**
+- *The case* (W-192 FT-4): `typeintersect(Vector{T} where T, Col{Int})` returns `Vector`, not `Vector{Int}`. The package check reads a serving method's untyped arguments at the operation's declared types only through the membership's instance (`_member_instance_at`).
+- *The rule:* [compiler §4.9](reference/compiler.md#49-intersections), compiler C-79 and C-149.
+- *The proposal:* the intersection of a family with an instance of a set binds the family's parameters from the membership's entry where one entry covers it, as C-149's fix binds two instances of one set.
+
+**277. How the package check reads a closed type with a contract (`IO`).**
+- *The case* (W-192 FT-4): an entry `show(io::IO, t::Table)` is read at `IO` as written ([traits §14.1](reference/traits.md#141-the-opaque-stand-in)), and its calls of `IO`'s operations at their declared results ([compiler §7.5](reference/compiler.md#75-io)); no gate tests it.
+- *The proposal:* a gate with an entry that prints to `io::IO`, once FT-6b has declared `IO`'s operations (C-178); a call outside them (a stream's own method) is rule 14's fault, as at a trait.
 
 <a id="4-runtime-and-measurements"></a>
 

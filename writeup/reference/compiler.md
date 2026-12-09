@@ -244,8 +244,14 @@ Base.Experimental.@compiler_options fully_typed=enforce   # every method of the 
   - **Its owner** is the method of the statement's innermost inlining scope (a `Symbol` scope gives way to the next outer one with a method): that method's own mode first, then its module's (`jl_method_fully_typed`); a module's mode does not cover its submodules. Otherwise the program's own code answers: the modules of the entry methods (`ClosedCheck.program`; a build's `trim_program!`) and their submodules. A root module (Base, a package) is no other module's submodule.
   - **Lifting:** the statement is also the first owned frame's on each chain of calls that can only raise because of it, named at that frame's line with the call it makes there. A call is read as written, every arm of one call of one method at one line together: it can only raise where no inlined arm leads out of its code and every invoked or dispatched arm infers `Union{}`. The chains run through every caller the verifier saw.
   - **Severity:** refused where a frame that answers for it is in `@enforce_fully_typed`, or is the program's own code and the program asks; reported in `@warn_not_fully_typed`, and in the program's own code in a build that does not ask; otherwise counted, per package. The message names the owners of the failing call's function and argument types, at any depth (Lemma O).
-  - **In a package's check,** a statement whose call holds a stand-in or a set of the checked module is that module's (`verify_standin_owned`; C-174).
-- **The check of a package** (`closed_check(…; package = true)`): a set's members are not final there. An operation's call at a set with no member, and a `Callable`'s call with a signature, is typed by its declared result, and the code after it is checked; the check's verifier takes that dynamic call as resolved (`IR_FLAG_OPEN_SET`), since a program's build branches over the members it has. Every other closed rule is the program's. A check kept between calls is of the mode it was made in.
+  - **In a package's check,** a statement whose call holds a stand-in or a set of the checked module is that module's (`verify_standin_owned`).
+- **The check of a package** (`closed_check(…; package = true)`, [traits §14.3](traits.md#143-the-package-check)): a set's members are not final there, so the closed rules that are a program's (`closed_program`) are not taken: a split over the members, a fold on a membership's absence, a choice at a set evaluated at compile time, a `Callable`'s split.
+  - An operation's call, a declared function's call (read through `closed_package_check`) and a call that a program's build branches over the members at (the function barrier) are inferred at their declared or as-written result. Each is flagged `IR_FLAG_OPEN_SET`, and its result is asserted; the verifier takes the call as resolved.
+  - The wrapper of a value known only by `X` is `Compiled{<:X}`.
+  - The compiler's rules stay: joins within 64, a call compiled at its own argument types, `@nospecializeinfer`, the invoked code's policy, the call in the latest world, `Callable`'s `_apply`.
+  - `ClosedCheck.hook` is called at each known call, no builtin's, that takes an open value (`declared_open_argument`): the library's boundary pass. The members the check assumes at a place are its input (`ClosedCheck.assumed`).
+  - The check's code is not added to `newly_inferred` and not compressed, and is taken out of the caches at its end (`jl_mi_cache_remove`, `closed_drop!`).
+  - A check kept between calls is of the mode it was made in.
 - **A call settled when closed and not in a session** (an operation called at a value typed `Any`, which a build branches over the operation's methods) is no fault of the mode. The check's report lists such calls apart: they are the difference between fully typed when closed and fully typed in a session ([traits §14](traits.md#14-concreteness-and-fully-typed-mode)).
 - **The check that answers for the build is the build's own code, run in the session:** `Compiler.closed_check(mis, world, overlay)`.
   - It infers the method instances `mis` and what they reach by a closed build's rules (§7.6), every method plainly, in the build's rounds, and runs the build's verifier over the result.
@@ -258,7 +264,7 @@ Base.Experimental.@compiler_options fully_typed=enforce   # every method of the 
   - It returns the calls a build would refuse and each instance's caller. The library's `fully_typed` is this list, with root causes from a walk of the session's own inference.
 - **The mode's hook asks that check** for the signature and raises, or warns, only where it lists a call.
 
-**Status:** Implemented (gate `n9_fully_typed`).
+**Status:** Implemented (gate `n9_fully_typed`); the check of a package: Implemented (gates `n83_package_check`, `n84_package_composes`, `n85_check_leaves_nothing`), but for C-175 and C-176.
 
 ---
 
@@ -327,6 +333,7 @@ The rest of the record needs nothing more: a binding edge, an absence edge (only
   - whether the set erases by default (`@default_dynamic`), a bit the method definition reads to make forwarders (§6.3).
 
   The compiler reads it without an edge: it never changes after the declaration.
+- **`Core.declared_fieldtype(X, name)`** is the set's `fieldtype`: the declared field's type, or `nothing`; `Core.declared_fieldtype(X, name, :const)` its read-only flag (`jl_set_declared_fields_const`). Inference folds it at a constant set and name with no edge; at a name not constant it gives `Union{Nothing, Type{T}…}` over the declared fields.
 - **An operation is no method.** An entry without a default has no method at the set: the set has a method of an operation's function only where a default serves it ([traits §4.1](traits.md#41-operations), [§4.2](traits.md#42-defaults)). A closed type's entries are made from its operations' methods at `::T`, with the result `Any` (§7.1).
 - **An entry declared `::Self`,** with its receiver typed by the set, declares the set at the receiver's parameters: each member's method is checked to return the receiver type, the member's or its forwarding field's ([traits §4.4](traits.md#44-self)), which is a member there. A result that names `Self` inside another type declares none.
 
@@ -412,6 +419,7 @@ Questions about open sets are answered in three layers:
 
 ### 4.8 Negatives fold with an edge; positives through entries
 
+- **A question about a set's declaration** (its contract, its declared fields) is no question about its members: the compiler answers it at a constant set, without an edge.
 - **An answer about a set that inference does not fold is not consistent,** and a call given a set's type as a constant is not evaluated at compile time: code run by the compiler records nothing for the questions it asks. A shortcut that settles a question by the types' structure (whether a membership could join two types; whether a positive came through an entry) covers every shape subtyping walks: a `Vararg` tail, `Type{S}` against a type that is no set, a parameter through a declared supertype.
 - **A lookup at a call that names a set relies on the absences of what it drops.** A method whose type at a position is no member of the set there (`g(::S)` at a call at `X`) is dropped; the lookup returns one absence per set, at the union of the dropped types, or every membership of the set where no pair can be named. Inference records them with the call.
 - **A builtin's test, or the optimizer's pruning, by an empty intersection about a set proves nothing where no frame records the pair** (`===`, a store, `invoke` at an instance, a `Callable`'s argument check). A store's unproved test about a set is not consistent, as an unfolded `isa` is not.
@@ -715,7 +723,9 @@ struct Compiled{T}; object::T; end      # the wrapper
   - None of these reads a declaration: plain code, code compiled by facts outside the modes, a call at concrete types, a closed build (which branches over the members and asserts nothing, §7.6). The frame's mode is asked only where the function's TypeName holds a declaration: plain code pays one `isdefined` per call.
   - What the rule lets the compiler do less: such a call needs no inference of the callee's methods at the set.
 
-**Status:** Implemented; a declared function's call: Implemented, but for C-172 and C-173.
+- **A declared function's call in a package's check** is flagged as resolved (§2.7), its result asserted.
+
+**Status:** Implemented; a declared function's call: Implemented, but for C-172.
 
 ### 7.2 The split
 
@@ -926,6 +936,7 @@ Optional, each only if a measurement asks for it:
 - **Code reached only by a dynamic call is kept** where it is deep G2, by its bit (§3.2), of either policy: plain code in the class that facts code reaches is then cached as facts code is. Code outside the class could be ended by an unrelated load.
 - **An image holds the code a facts run-time site reaches whatever the values.** While an image is built, a run-time site in facts code whose argument types match exactly one method, which specializes on none of the site's abstract arguments, has that method's instance compiled into the image, at its compileable signature and the facts policy. *Specializes on none* means: at each abstract argument the method is `@nospecialize`, the argument is no trait argument, and its declared type has no free variables and is no kind. Code that needs an instance per value's type at such a site (a closure capturing untyped values) is not covered; it is written as a loop.
 - **An image keeps no external code specialized at a signature type without a hash** (a value-specific instance). Its insertion at load would scan its method's specializations.
+- **An incremental image keeps no method instance at a stand-in** (`jl_has_standin_type`, [traits §14.1](traits.md#141-the-opaque-stand-in)): a package's check leaves nothing in its image.
 - **The member checks' instances** made while the image was built are kept in a list of its own, after its memberships, whatever image the serving method's code lives in; they are validated with its code, and at the load each valid one joins its serving instance's cache under its owner, where the library finds it ([traits §5.10](traits.md#510-checks); §6.7; gate `n72_check_instances`).
 - **The system image keeps the indices of sets** as it keeps its method tables: its methods at sets and each function's, the sets' candidates, entries and absence signatures, the contracts of closed types (§7.1) and their candidates, and the split tables' miss (§7.3). So `IO`'s contract holds from the start, and a membership invalidates the image's code that folded its absence.
 - **Compiling ahead:** for each membership a package declares, the set-to-methods index (§5.1) gives the methods at the set and its supersets to compile at the member's type ([traits §16](traits.md#16-compiling-ahead-closed-programs)).
@@ -944,7 +955,7 @@ Optional, each only if a measurement asks for it:
   - *Where.* The setting's cache directory's `sessionstore` (§2.5). `JULIA_SESSION_STORE=1` or `0`; on by default under the setting `all`; off in Julia's build.
 - No part of this design stores a world, a session object or an address where a stable identity serves.
 
-**Status:** Implemented, but for C-52; compiling ahead: Planned; the store across sessions: Implemented, but for facts F-27 (gates `n12_image_instances`, `n17_rtsite_targets`, `n19_io_trait`, `n61_store_roundtrip` to `n64_store_off`).
+**Status:** Implemented, but for C-52 and C-183; compiling ahead: Planned; the store across sessions: Implemented, but for facts F-27 (gates `n12_image_instances`, `n17_rtsite_targets`, `n19_io_trait`, `n61_store_roundtrip` to `n64_store_off`).
 
 ---
 
@@ -961,6 +972,7 @@ void jl_set_method_expansion_hook(jl_value_t *hook);    // hook(argdata, code, m
 
 - **The definition hook** runs twice per method definition: before the method enters the table, where it may refuse it (no world is allocated), and once it is visible.
 - **A refusal is an error the hook returns.** The runtime raises it at the definition, so the first frame of its backtrace is the method's definition, not the library ([traits §11.3](traits.md#113-errors-and-their-messages)). An error the hook throws is raised too, with the library's frames.
+- **The module-end hook runs the package check** of a module in a fully typed mode ([traits §14.3](traits.md#143-the-package-check)), through a run-time site, with `newly_inferred` off.
 - **The image hook** runs once per package image, with its methods for other modules' functions, before any is activated. Methods it returns stay inactive.
 - Both run in the latest world, outside the world-counter lock, not for a definition a hook makes, and not while the system image is built.
 - **The expansion hook** runs at a method's definition where its evaluated signature names a set, before a method is made: it answers nothing, or the list of (argdata, code) pairs the one definition makes in its place (the method at the kept forms and its forwarder, §6.3). Each is defined in order, without expansion, with the definition hook run for each.
@@ -1100,12 +1112,11 @@ The rows below are where the implementation falls short of this page; the heads 
 | C-180 | [§7.6](#76-a-closed-build) | A place typed by an abstract type that is no set is a set by use where it is closed; one that is not closed is refused, for a set too. | Not built: such a place's call stays dynamic and is refused; a set's place reached by a value the build does not follow counts that value as every value of its type (W-191's runaway). | `closed_note_used!`, `note_closed_flow!` in `Compiler/src/typeinfer.jl` |
 | C-181 | [§7.6](#76-a-closed-build) | For a set with inputs, a place's members by use are what flows to it. | Places of instances that share a value pool their members: a place typed by the bare `Core.Callable` counts every `Callable` of the program. | `closed_candidates` |
 | C-182 | [§7.6](#76-a-closed-build) | A set or site still growing after the last round, or past 1024 types, is saturated and named. | The build stops after 16 rounds without naming what still grows. | `Compiler/src/typeinfer.jl` |
+| C-183 | [§9](#9-images-and-the-machine-code-cache) | An incremental image keeps no method instance at a stand-in. | An image written with the check still holds 8: TableCore's box methods `nrows` and `cell` at `Dynamic{Column{Opaque{2}}}` and their `_SplitTarget`s. The image writer prunes them only from the methods' own specialization lists (`experiments/implementation/ft4/logs/probe-image-tables-with-r4.log`). | `src/staticdata.c` |
 
 | C-172 | [§7.1](#71-the-rule) | A declared result's check names the declaration wherever it fails. | Where a value is passed on to a method at the set (the §7.4 marks), the check is `typeassert`'s: a bare `TypeError`. | `handle_declared_result!` in `Compiler/src/ssair/inlining.jl` |
-| C-173 | [§7.1](#71-the-rule) | The package check reads declarations through its own hook. | The package check's hook `closed_package_check` has no method (stage FT-4). | `Compiler/src/abstractinterpretation.jl` |
 
-| C-174 | [§2.7](#27-fully-typed-mode) | In a package's check, a "no method" whose call holds a stand-in or a set of the checked module is that module's. | `verify_standin_owned` answers no statement until the package check exists (FT-4). | `Compiler/src/verifytrim.jl` |
 | C-175 | [§2.7](#27-fully-typed-mode) | A statement is lifted wherever a call can only raise because of it. | Through an invoke, lifting needs the callee's cached result to be `Union{}`: a call that raises only at a constant passed into a callee not inlined is not lifted. | `verify_lift` in `Compiler/src/verifytrim.jl` |
 | C-176 | [§7.6](#76-a-closed-build) | A build counts and lists calls, each once. | It counts statements: one call inlined into several code instances counts once per instance (`csvdf`: 442 statements, 124 calls); the session's report counts calls. | `Compiler/src/verifytrim.jl` |
 
-**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): C-171; C-1 to C-30, C-32 to C-46, C-48, C-49, C-53 to C-76, C-78, C-80 to C-85, C-88 to C-93, C-100 to C-106, C-110, C-112 to C-114, C-116, C-130, C-147, C-148, C-150 to C-155, C-157 to C-170.
+**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): C-171, C-173, C-174; C-1 to C-30, C-32 to C-46, C-48, C-49, C-53 to C-76, C-78, C-80 to C-85, C-88 to C-93, C-100 to C-106, C-110, C-112 to C-114, C-116, C-130, C-147, C-148, C-150 to C-155, C-157 to C-170.

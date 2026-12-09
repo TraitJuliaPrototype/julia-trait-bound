@@ -728,8 +728,9 @@ A method is **bounded** at a trait argument when its code for the box does what 
 - **A scope that declares `bounded`** (§13) refuses a method that is not bounded, with `TraitUseError` naming each fault and its line.
 - **`@unbounded f(…) = …` marks a method unbounded on purpose:** `bounded` does not refuse it. A library's adapter that hands its argument to plain code is written so.
 - With keys, an optional extension (§7.2), a bounded method would share its code per key.
+- **In a module in a fully typed mode, `bounded` is the package check at the module's end** (§14.3), not a check where the method is defined. Its fault is §14.1's: a call that only raises because of the box, where it may return at a value known by the trait.
 
-**Status:** Implemented, but for [compiler C-115](compiler.md#deviations).
+**Status:** Implemented, but for [compiler C-115](compiler.md#deviations) and T-172 (outside the fully typed modes).
 
 ### 7.4 The two kept forms: the box and the wrapper
 <a id="74-the-attribute-compiled-and-dynamic"></a>
@@ -1296,7 +1297,8 @@ Two guarantees, asked for separately.
 - In a package's check, a call that holds a stand-in of the checked module is that module's, wherever it is: `sum` over a type with `+` and no `zero` is refused at the package's bound. In a program it is counted until Base declares `sum` (T-177).
 - **`fully_typed(f, argtypes; package = true)`** checks code as a package's, not a program's: a trait with no member yet passes no code vacuously, since an operation's call at it is typed by its declared result and the code after it is checked.
 - Code whose calls all have known argument types pays nothing for the facts mode.
-- `@warn_not_fully_typed` warns at a method's first run at a signature; `@enforce_fully_typed` raises there, at every run, `NotFullyTypedError`: the code has a call it cannot resolve when compiled, in it or in what it calls. A method in either mode is compiled by facts. Fully typed code pays nothing for either.
+- **`@enforce_fully_typed @trait_module` refuses:** the module's package check (§14.3) runs at its end, and a fault fails the package's precompile, every fault in one report (`PackageCheckError`). A definition that fails a cheap rule (a declared signature's form, a method outside its declaration, a pirate) does not exist. `@warn_not_fully_typed @trait_module` reports the same.
+- **A method's own mode keeps the check at its first run** ([compiler §2.7](compiler.md#27-fully-typed-mode)): `@warn_not_fully_typed` warns at a method's first run at a signature; `@enforce_fully_typed` raises there, at every run, `NotFullyTypedError`: the code has a call it cannot resolve when compiled, in it or in what it calls. A method in either mode is compiled by facts. Fully typed code pays nothing for either.
 - `fully_typed(f, argtypes)` reports the calls that are not fully typed when closed, with their root cause through any number of layers, in the trait's terms ("field `data` of `HasData` is declared `AbstractVector`"). It lists apart the calls a build resolves and a session leaves to run time. `isfullytyped(report)` answers for a closed build; `isfullytyped(report; session = true)` for a session too. It lists apart, as well, the calls that select a pirate's method: settled, but a later change by the pirate ends the code (§12.2), and strict mode refuses such a method defined after the code (§12.3).
 - **The report is the closed build's own check,** run in the session ([compiler §2.7](compiler.md#27-fully-typed-mode)): the calls it lists are those a build from that signature refuses. It counts the members a build counts (§16): a value known only by its trait that is passed to a method at the trait, or wrapped with `compiled_for`, is resolved by the members and is no fault. A call inside Base that the build refuses is listed at the call in the user's code that leads to it, with the root cause there.
 - **Operations on a value the code knows only by its trait count as declared,** not as faults (§7.9).
@@ -1310,7 +1312,7 @@ Two guarantees, asked for separately.
 
 - **Fully typed code reads declared signatures** where a call's types do not settle it (§6.5): a declared function's call is no fault of the modes.
 
-**Status:** Implemented (gate `n9_fully_typed`; tests `fullytyped.jl`); declared signatures: Implemented (§6.5, gate `n81_declared_signature`); the rest of a fully typed package: Open ([open issue 273](../open-issues.md#4-design)).
+**Status:** Implemented (gate `n9_fully_typed`; tests `fullytyped.jl`); declared signatures: Implemented (§6.5, gate `n81_declared_signature`); the package check: Implemented (§14.3); the rest of a fully typed package: Open ([open issue 273](../open-issues.md#4-design)).
 
 ### 14.1 The opaque stand-in
 
@@ -1320,8 +1322,9 @@ Two guarantees, asked for separately.
 - **A type test narrows, branch by branch.** A branch whose condition folds at the stand-in, and not where nothing is known of the variable, is decided by the variable's type. `isa`, `<:`, `===` against a singleton or a typed value, `typeof(x) === S`, a function whose result is one of these (`isnothing`, `ismissing`) and a type assertion narrow: the method is checked again with the variable at a fresh stand-in under the tested type (the type itself where it is concrete, its box where it is a trait). Any other such branch is a fault in the module's own code. An assertion that leaves the rest of the method to one type is reported: the signature is wider than the body.
 - **The owner of the code decides what is asked.** The checked module's own code is narrowed; a fully typed dependency's code is covered by its own check; in Base's and a plain package's code the tests met are listed ("rests on …").
 - **A trait's parameter left open at a place** (`Table.cols::Vector{Column}`) is an existential, opened anew at each use of a value read from the place; a method at the trait with its parameter (`f(c::Column{T}) where {T}`) opens it once. A call whose combination of argument types lies in no declared signature of its function is a fault. So `put3!(c, get3(c, 1))` is refused and its barrier passes: the build keeps no link between two calls on one value either.
-- **The check leaves nothing in the world:** no stand-in type bound to a name, no method defined; the members it assumes at a place are its input.
-- **Status:** Implemented as a report, refusing nothing (gate `n82_opaque_stand_in`), but for T-172, T-173, T-175 and T-176.
+- **The check leaves nothing in the world:** the stand-ins are made with no binding, and no method is defined; the members it assumes at a place are its input. The check's code is dropped at its end; what it compiles while a package precompiles is not recorded for the package's image, and an image keeps no instance at a stand-in ([compiler §9](compiler.md#9-images-and-the-machine-code-cache)).
+- **A raise on purpose** is one that also raises at the variable's bound, a box read as its trait.
+- **Status:** Implemented as the package check (§14.3; gates `n82_opaque_stand_in`, `n85_check_leaves_nothing`), but for T-172 and T-181.
 
 ### 14.2 A fully typed module's surface
 
@@ -1332,7 +1335,23 @@ Two guarantees, asked for separately.
   - a module in a fully typed mode runs under `no_pirates`: `@enforce_fully_typed @trait_module no_pirates = false` is an error of the macro, a warning in warn mode;
   - each entry at its check signature (§14.1).
 - **`propose_declaration(m)`** proposes the implicit declaration from the result at the check signature: stand-ins mapped back to variables, boxes to traits; never `Any`, an abstract type that is no trait, a wide union or `Union{}`. It never applies it.
-- **Status:** Implemented as a report; the modes act on it with the package check.
+- **Status:** Implemented; the modes act on it with the package check (§14.3).
+
+### 14.3 The package check
+
+- **The entries of a module:** the methods of its exported and `public` functions and types; its methods of other packages' functions; the methods that serve an operation for its members. A serving method's untyped arguments are read at the operation's declared types at the member's trait instance.
+- **One check:** every entry is checked in one closed check of a package ([compiler §2.7](compiler.md#27-fully-typed-mode)), each at its check signature (§14.1).
+- **The boundary pass:** a call in the module's own code that takes an open value goes to
+  - a builtin;
+  - an operation or a declared function, each combination of its argument types within one declared signature;
+  - an owner-only function, a constructor counting by its type;
+  - the library's box API (`unwrap`, `like`, `withfields`, `compiled_for`, `Dynamic`);
+  - or a store into a slot typed by its trait.
+- **Otherwise it is a fault:** where the value is known by its trait (a box is a concrete type, no such value); where its type holds an open variable and the function is another package's. Where the function is Julia's, the call is listed ("rests on Base's `f`"); `strict_base = true` makes it a fault.
+- **When:** at each module's end, for the module's own methods; a module's mode does not cover its submodules. A method defined after the end is checked with the module's entries. `check_fully_typed(M)` gives the report for any module.
+- **What it costs** (E-577): a package's precompile with the check takes 7 to 13 times as long, its image about 50 % more ([GT-39](../open-issues.md#gt-39-the-package-check-multiplies-a-packages-precompile-time)).
+
+**Status:** Implemented (gates `n83_package_check`, `n84_package_composes`), but for T-180, T-182 and T-183.
 
 ---
 
@@ -1490,14 +1509,15 @@ The rows below are where the implementation falls short of this page; the heads 
 | T-170 | [§15.1](#151-what-a-value-offers) | `operations(x)` lists every declared signature that takes the value. | It leaves out those whose argument is untyped (`eq(a, b)`). | `TraitWorld/src/operations.jl` |
 | T-171 | [§6.5](#65-results) | A declared `Nothing` is not used: in fully typed code the call's value is `nothing`, whatever method runs, so a member and its kept forms give the same result. | `nothing` at a value known by its trait; the method's own value at a member's instance (concrete types), so a method that breaks the declaration gives the member and its box different values. | `handle_declared_result!` in `Compiler/src/ssair/inlining.jl` |
 
-| T-172 | [§7.3](#73-bounded-methods) | A bounded method is checked at the opaque stand-in (§14.1). | The bounded check samples at `Float64`, `Int`, `Symbol`, `String` (`box_signature`), until the package check replaces it. | `TraitWorld/src/atbox.jl` |
-| T-173 | [§14.1](#141-the-opaque-stand-in) | The library reads a box's declared fields through `Core.declared_fieldtype(X, name)`, which inference folds at a constant set. | `_declared_fields` is a generated function, listed as "rests on"; as foldable code it is not evaluated at a set given as a constant, by compiler §4.8's guard, which is right for code in general. | `TraitWorld/src/dynamic.jl` |
-| T-175 | [§14.1](#141-the-opaque-stand-in) | The check leaves nothing in the world: a package's image holds no stand-in type, no method of one, no code instance at one. | Stand-in types are made by `Core.eval` into `TraitWorld.StandIns` (which fails while another package is precompiled), and `_make_entry` defines methods there. | `opaque_under`, `_make_entry` in `TraitWorld/src/standin.jl` |
-| T-176 | [§14.1](#141-the-opaque-stand-in) | A call that only raises at the stand-in is a fault where it may return at the variable's bound. | Deliberate raises are told apart by a list of names, which misses Base's own (`sametype_error`, `no_op_err`). | `TraitWorld/src/standin.jl` |
+| T-172 | [§7.3](#73-bounded-methods) | A bounded method is checked at the opaque stand-in (§14.1). | Outside the fully typed modes, the bounded check samples at `Float64`, `Int`, `Symbol`, `String` (`box_signature`). | `TraitWorld/src/atbox.jl` |
 
 | T-177 | [§14](#14-concreteness-and-fully-typed-mode) | `sum` over a type with `+` and no `zero`, called by a program, is the program's fault. | It is counted as Base's until Base declares `sum` (the design, rule 22). | `base/reduce.jl` |
 
 | T-178 | [§10.1](#101-basetraits) | A range of a wide integer type is a member of `HasTLength{Int}` through `AbstractArray`, and its check fails at first use. | `OneTo{Int128} isa HasTLength{Int}` is `true`, since the check is not run at `isa`; no test says that the check at first use fails. | `TraitWorld/src/BaseTraits.jl` |
 | T-179 | [§10.1](#101-basetraits), [§10.4](#104-bases-declared-signatures) | `IntegerLike` and `HasTLength` are Base's, declared in its image with their forwarders; `IntegerLike`'s contract has comparison, multiplication and `oftype`. | Both are the library's (BaseTraits), and `IntegerLike` has `+`, `-`, `one`, `zero` and `Int(a)` only: a method of Base's multi-argument function at the kept forms, added at the library's load, ends plain code (GT-37). | `TraitWorld/src/BaseTraits.jl`, `base/declared.jl` |
+| T-180 | [§14.3](#143-the-package-check) | A method defined after the module's end is checked with the module's entries. | It is checked alone, in a fresh check. | `TraitWorld/src/package.jl` |
+| T-181 | [§14.1](#141-the-opaque-stand-in) | An internal callee is checked at the stand-in. | An internal callee reached through a function barrier is checked at the call's abstract types. | `TraitWorld/src/package.jl` |
+| T-182 | [§14.3](#143-the-package-check) | A fault names the entries whose code reaches it. | It is attributed to every entry whose code reaches it by the check's edges; where none does, to every entry. | `TraitWorld/src/package.jl` |
+| T-183 | [§14.3](#143-the-package-check) | A value of an abstract type that is no set is checked at the boundary as a stand-in under that type. | It passes the boundary unchecked. | `TraitWorld/src/package.jl` |
 
-**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-174; T-1 to T-114, T-120 to T-124, T-126 to T-128, T-130, T-157 to T-164.
+**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-173 to T-176; T-1 to T-114, T-120 to T-124, T-126 to T-128, T-130, T-157 to T-164.
