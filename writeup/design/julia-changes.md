@@ -306,6 +306,7 @@ Oldest first. The last column names the commit of the earlier line (branch `trai
 | 273 | 1101586283 | a closed build notes an operation's split result at its declared result as each branch's result site (W-191) | AOT | [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
 | 274 | 7f801b5ffa | a closed build evaluates a call at a set given as a constant at compile time (W-191) | AOT | [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
 | 275 | 522d5f3003 | a closed build splits at `IO` over its members by use; a global variable is a place, its values the output's stores and the image's value where no `__init__` assigns it; the trimmed program makes its standard streams at startup (a socket's a stream on its descriptor); the build warns where its script assigned a global the program assigns again (open issue 272) | AOT | [compiler §7.5](../reference/compiler.md#75-io), [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
+| 276 | 3d43eecdcc, f22e746d55, 9b73c8eb01 | a global's place named by its owner's `GlobalRef`; the build's warning from what its script changed, printed by the `GlobalRef`; Base's terminfo lookup keeps its directories as `String`s; a trimmed program flushes its standard streams when `main` returns or throws (open issue 272) | AOT | [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
 
 <a id="73-branch-next-s3-the-third-wave"></a>
 ## 4. The commits merged from branch `next-s3`
