@@ -624,6 +624,11 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
 - *The evidence to collect:* [the design §6](plans/2026-12-09-fully-typed-packages.md#6-the-evidence-to-collect-when-it-is-taken-up); what it allows for inference: its §3; for loading and caching: its §4. Being implemented: W-192.
 - *Not taken:* narrowing the claim to "use only the API that is bound by a trait or concrete" ([alternatives §8](design/alternatives.md#8-compiling-ahead)). Whether the check at a signature keeps a use was Q-4, answered: it stays, and `@enforce_fully_typed` is strict, `@warn_not_fully_typed` reports.
 
+**274. A conversion contract: `convert`'s missing method is Base's failure signal, and a declaration would hide it.**
+- *The case* ([the review of rule 15's scope](reviews/2026-12-09-rule15-scope.md), finding 7; E-569, FT-1's X-3): of `csvdf`'s 442 "no method" statements, 404 are `convert` or `typemin` inside a split, in branches the data never takes. `convert` has no fallback by design (`base/boot.jl`): its missing method is how Julia reports a value that cannot become a type.
+- *The rule:* the design's rule 22 would declare `convert(::Type{T}, x)::T where T`. A declaration types the call's result, so the check would no longer see a conversion that has no method: a real failure hidden.
+- *The proposal:* a conversion contract, as Rust's `From`/`TryFrom`: a trait `ConvertsTo{T}` whose members are the source types with a conversion; `convert` declared at `ConvertsTo{T}` arguments only, a "no method" elsewhere remaining a fault by rule 15. Its design waits for FT-6.
+
 <a id="4-runtime-and-measurements"></a>
 
 **269. A CSV and DataFrames program on the trait forks does not build as a trimmed binary.**

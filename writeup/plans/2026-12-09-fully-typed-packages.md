@@ -21,14 +21,18 @@ Items marked *(exists)* are in the design now; the rest are proposed.
 
 ### B. A fully typed module's public surface
 
-5. **Every exported or `public` function has declared signatures,** `f(a::T₁, …)::T₂`, one per form of call (`getindex(df, col)` and `getindex(df, row, col)` are two). Keyword arguments and varargs are declared too.
-6. **A declared type is built from concrete types, traits and `where` variables,** each parameter bound at every depth: `Vector{Any}` and `Vector{Real}` are not concrete in this sense.
+5. **Every exported or `public` function has declared signatures** (the audit proposes each one from the result inferred at its check signature, never applying it silently, and refuses to propose `Any`, an abstract type that is no trait, a wide union or `Union{}`), `f(a::T₁, …)::T₂`, one per form of call (`getindex(df, col)` and `getindex(df, row, col)` are two). Keyword arguments and varargs are declared too.
+6. **A declared type is built from concrete types, traits, closed abstract types with a contract (`IO`, whose operations' results are `Any` until rule 23 makes it a trait), and `where` variables,** each parameter bound at every depth: `Vector{Any}` and `Vector{Real}` are not concrete in this sense.
 7. **Each `where` variable is bounded or parametric:**
    - bounded by a trait, whose own parameters are bounded in turn (`Column{T} where T <: CellType`);
    - or parametric: the method, checked with the variable as an opaque type that has no methods, calls nothing that needs a method at it. Builtins resolve at every type and pass: storing, loading, tuples, `===`, `typeof`. The check follows callees: a `Dict{K, V}` with `K` open calls `hash` at `K` and fails.
    - **A type test narrows the stand-in, branch by branch.** In the branch where `x isa S` holds, `x` is a fresh opaque type under `S` (under the intersection for nested tests); in the other branch the stand-in stays as it was. So the branch is checked against `S`'s contract: `x isa Number ? g(x + 1) : x` fails where `Number` has no contract with `+`, and passes at a trait that has one. `typeof(x) === Int` narrows to `Int`. A test by methods (`hasmethod`, `applicable`) narrows to no type and is a fault; a generated function at an open value is refused. The stand-in is mutable: a singleton would fold `===` to `true`.
+   - **Disguised tests are tests:** any branch condition that folds because of the stand-in's type narrows as a type test does: `x === missing`, `x === nothing` (`ismissing`, `isnothing`), a type assertion `x::S`, a trait computed from the type (`IteratorSize(::Type)`). An assertion that leaves one branch returning says the signature is wider than the body: reported, not refused.
+   - **The narrowing is the checked module's own code's.** In code followed into a fully typed dependency, that package's own check answers; in code followed into Base or a plain package, the tests met are listed ("rests on …"), as rule 14's residual is. A second, immutable stand-in with a field checks tests of layout.
+   - **A trait's open parameter at a place** (`Table.cols::Vector{Column}` with `Column`'s cell type open) is an existential variable: each value read from the place is opened at a fresh stand-in, at least two, so that code mixing two values (`push!(c1, cell(c2, 1))`) is checked. Rules 6 and 8 ask it bounded or parametric.
+   - A generated function at an open value is refused; the library's machinery has none (`_declared_fields` is ordinary foldable code).
    - So `map(f::Callable{Tuple{T}, S}, v::Vector{T})::Vector{S} where {T, S}` is fully typed: it calls `f`, whose signature is declared, and stores what `f` returns. It is Rust's `fn map<T, S>(f: impl Fn(T) -> S, v: Vec<T>) -> Vec<S>`: a variable needs a bound only where the code uses its values.
-8. **The fields of exported types follow rule 6.** So a value that crosses a package's boundary is concrete or declared.
+8. **The fields of exported types follow rule 6.** So a value that crosses a package's boundary is concrete or declared. A struct's definition declares its typed default constructor; Julia's untyped one is exempt from rule 5 and from the package check's entries, and is checked at its callers, where lifting (rule 15) refuses `S("a")` at the caller's line.
 
 ### C. Methods
 
@@ -46,13 +50,20 @@ Items marked *(exists)* are in the design now; the rest are proposed.
 
 ### E. The check itself
 
-15. **A "no method" is a failure:** every call that has no method at the types it knows, in code reached from a checked entry, not only one at an opaque stand-in or a counted member; not a warning about a call that can only throw. A path that raises an error on purpose stays fine. Under `@enforce_fully_typed` it is refused, under `@warn_not_fully_typed` reported. So `sum` over a type with `+` and no `zero` is refused, as in Rust, though it runs on every vector that is not empty: the remedy is the contract (a numeric trait that asks for `zero`).
+15. **A "no method" is a failure where its owner can act, and is reported elsewhere:** a call that has no method at the types it knows, in code reached from a checked entry, can only raise `MethodError`. A path that raises an error on purpose stays fine. Who answers for it ([the review of rule 15's scope](../reviews/2026-12-09-rule15-scope.md)):
+    - **The statement's owner** is the method of its innermost inlining scope (a `Symbol` scope gives way to the next outer one with a method), that method's own mode first, then its module's. A method a macro made is the module's it expanded into; a method of another package's function is the module's that defines it.
+    - **In a package's check, a "no method" whose call holds a stand-in or a set of the checked module is that module's,** whichever frame holds it. So `sum` over a type with `+` and no `zero`, whose failing `zero(T)` sits in Base's code, is the package's: refused, as in Rust; the remedy is the contract (a numeric trait that asks for `zero`).
+    - **Lifting:** a statement is also the first owned frame's on its chain whose call there infers `Union{}`, named at that line: `push!(::Vector{Int}, ::String)` and `s.count = "a"` are the caller's, though the failing `convert` is Base's.
+    - **Refused** where its owner is in `@enforce_fully_typed`, or is the program's own code when the program asks (`fully_typed(main, …)`, `make_executable`, a mode: the entry method's module and its submodules); **reported** under `@warn_not_fully_typed`.
+    - **Elsewhere** (Base's code, a plain package's): counted per owner and listed on request, not printed one by one, and fed to the audit's tools. Such a statement raises the same `MethodError` in the binary as in the session: the binary behaves as the session does, which is what a build must not change.
+    - **Severity and recipient are two attributions:** the frame's owner sets the severity; the owners of the failing call's function and argument types (Lemma O) get the message.
+    - A `juliac` build refuses only what its program asked for: a plain program's own call that can only raise stays a warning, as on vanilla.
 16. **A trait with no member yet does not pass code vacuously:** in a method at the set, an operation's call is typed by its declared result, so the code after it is checked.
 17. **An ambiguity between two packages' memberships or methods is reported when they are loaded together** (rule 3).
 
 ### F. Composing, and the path to it
 
-18. **The claim** (§1): a program whose own code is fully typed (rule 4 at `main`) and which uses only fully typed packages builds ahead with 0 errors, and no counted member meets a "no method".
+18. **The claim** (§1): a program whose own code is fully typed (rule 4 at `main`) and which uses only fully typed packages builds ahead with 0 errors, and no counted member meets a "no method" in code a fully typed package or the program owns (rule 15). A "no method" left in Base's code or a plain package's raises the same `MethodError` the session raises: the claim is that the binary behaves as the session does, not that Base raises nothing.
 19. **A check where behaviour is added, the second net:** a package's precompile checks, at its own types, the code of the packages it adds methods to. It widens what a membership's package compiles now *(exists for memberships, [traits §16](../reference/traits.md#16-compiling-ahead-closed-programs))*. It catches rule 14's residual and reports it to the type's owner.
 20. **The porting path:** a fully typed `TraitPkg`, and a slim `OldPkg` that keeps the plain API, forwards into `TraitPkg` and boxes values where they enter. `OldPkg` is outside the guarantee; a program that builds ahead uses `TraitPkg`. A caller sees which one it uses: the package is named where it is loaded.
 
