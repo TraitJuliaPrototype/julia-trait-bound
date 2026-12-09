@@ -201,7 +201,14 @@ Between G-6 (code over a numeric trait is checked once, at its definition) and G
 - **The proposals:**
   - (a) Traits whose operations are Base's multi-argument functions are declared in Base's image, as `Equatable` is, with the kept forms' forwarders there: the library's load then adds no such method.
   - (b) Keep `IntegerLike` to `+`, `-`, `one`, `zero` and `Int(a)`.
-  - The proposal is (a), under review ([the review of FT-6's findings](reviews/2026-12-09-ft6-findings.md)).
+  - (a) is taken for Base's traits ([traits §10.1](reference/traits.md#101-basetraits), T-179): `IntegerLike` and `HasTLength` are Base's, so no package's load adds those methods. What remains is a package's own numeric trait whose operations are Base's multi-argument functions: its kept forms' methods still end plain code at its load. **Proposal:** measure the remainder on a package's trait (TraitDifferentialEquations' state types) once T-179 is built; a declaration of the operations in Base, with forwarders a package's membership fills, would end nothing.
+
+### GT-38. An exception the runtime made prints reduced in a build
+
+Between G-6 (a program builds ahead with 0 errors) and G-1's "the binary prints what the session prints".
+- **The rule** ([compiler §7.6](reference/compiler.md#76-a-closed-build)): a place is a set by use only where every value at it comes from a flow the build follows. A `MethodError`'s candidates, an `Expr`'s arguments and a stack trace's frames are made by the runtime, so a call at them is not closed.
+- **What it costs:** an uncaught `MethodError` in a binary prints without its candidates; E-573 counts what else prints reduced.
+- **Proposal:** the runtime's own values typed where Base makes them (the candidates as `Vector{Method}`), so they are followed; what is left prints reduced, a deviation stated in compiler §7.6.
 
 ## 3. The agent's choices
 
@@ -326,6 +333,7 @@ Choices made while building. Each stands as recorded, in its reference and in [t
 - The closed check is kept per entry signature and build Base between calls, with its trees; the code that read the program's members is inferred again only where they changed, and at each further round of a call. [compiler §2.7](reference/compiler.md#27-fully-typed-mode); [decisions §12](record/decisions.md#12-concreteness-and-fully-typed-mode).
 - Code compiled while a member's check runs on another thread waits until no check is in progress; a failed check ends what rested on it in every world. [compiler §10.4](reference/compiler.md#104-the-member-hook); [decisions §15](record/decisions.md).
 - A member's check is kept as instances of its calls, each with the serving method's own instance as its edge; what a change ended is judged after it. [traits §5.10](reference/traits.md#510-checks); [decisions §3](record/decisions.md#3-joining-a-trait-the-forms-families-the-checks-overrides-taking-a-membership-back).
+- Base made fully typed, after the review of FT-6's findings: a place typed by an abstract type that is no set is a set by use in a build only where it is closed, and a place not closed is refused, for a set too; `IO`'s operations declared at the results Base's streams return; `IntegerLike` and `HasTLength` are Base's; a forwarding method's further `Self` argument typed by the trait; a set with inputs counts by flow. [compiler §7.5](reference/compiler.md#75-io), [§7.6](reference/compiler.md#76-a-closed-build); [traits §10.1](reference/traits.md#101-basetraits); [decisions](record/decisions.md).
 <a id="2-design"></a>
 - **A run-time site by intent in the library is a call in the latest world,** which a closed build resolves; a call at a function typed `Any` is one it cannot ([the decision log](record/decisions.md), the project: how the work is done).
 - **An answer about a set that inference does not fold is not consistent,** so the compiler does not evaluate it; a call given a set's type as a constant is not evaluated at compile time. Chosen for soundness over the folds lost; their cost is not measured ([compiler §4.8](reference/compiler.md#48-negatives-fold-with-an-edge-positives-through-entries); E-542).

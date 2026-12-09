@@ -53,6 +53,7 @@ The language puts most of the work in Julia: a trait is an abstract type, a memb
 - **No method for an operation without a default.** It is an entry of the contract (below) and nothing else: each member serves it by a method of its own type (§3, steps 2 and 6).
 - **`Dynamic{X}`'s forwarding methods:** for each operation without a default and each arity, a method at `Dynamic{<:X}` that calls the operation on its object, `getfield(d, :object)`, a value typed by the set: an operation's call ([compiler §7.1](compiler.md#71-the-rule)). A further argument keeps its declared type where that type names none of the trait's parameters, `Self` or the operation's own variables (`io::IO`, `i::Int`), so that the method is more specific than one of the function that types those arguments and takes any receiver (Base's `show(io::IO, x)`). The others are untyped, but where two declarations of the operation at one arity differ in them. An operation with a default reaches `Dynamic{X}` through the default's method, which forwards.
 - **The wrapper's forwarding methods:** the same at `Compiled{<:X}`, on `getfield(w, :object)`, whose type is the object's: a static call of the object's own method.
+- **A forwarding method's signature is the operation's declared signature,** `Self` replaced by the kept form at the receiver and by the trait at every further argument. So it lies within the operation's declaration and takes no call outside it: `isless(a::Dynamic{<:IntegerLike}, b::IntegerLike)`, not `isless(a::Dynamic{<:IntegerLike}, b)`. At a kept form, a further argument is any member, answered by the member's method when it runs.
 - **The kept forms' methods of each equation's function:** for an equation `P = f(Self)`, one method of `f` at each kept form's type, made by the first trait whose equation names `f` ([traits §7.4](traits.md#74-the-two-kept-forms-the-box-and-the-wrapper)): `eltype` of a box of `Iterable{Float64}` is `Float64`.
   - At the box's type, `f(::Type{Dynamic{Z}})` is the parameter's value at `Z`. Each trait answers at its own instance, then its supertraits answer; an intersection asks its components in order. Every step is a call at constant types, so the value is known where the code is compiled.
   - At the wrapper's type, `f(::Type{Compiled{W}})` is `f(W)`, the object's own answer.
@@ -75,7 +76,7 @@ The language puts most of the work in Julia: a trait is an abstract type, a memb
 
 A trait's declaration changes no compiled code: its methods are at a set with no members yet, and at `Dynamic{<:X}` and `Compiled{<:X}`, of which no value exists yet.
 
-**Status:** Implemented.
+**Status:** Implemented, but for L-69.
 
 ---
 
@@ -220,8 +221,9 @@ compiled_for(x) = Compiled(x)           # the library's
 - `@unbounded asvector(x::Indexable{T})` builds `IndexableVector{T, typeof(x)}(x)`, a struct `<: AbstractVector{T}` with linear indexing whose `getindex` calls `Indexable`'s operations with the member's own bounds checks.
 - `HasProperty{N, R}`'s operation is `getproperty` at the constant name `N`. A member's own `getproperty` serves it; on a value typed by the trait, the compiler's rule for operations gives `x.N` the declared type `R` ([compiler §7.1](compiler.md#71-the-rule)).
 - `retain!` is a method of the library at `All{MutableIndexable{T}, Resizable{T}}`.
+- `IntegerLike` and `HasTLength{L}` are Base's, declared in `base/declared.jl` with their kept forms' forwarding methods; BaseTraits exports them ([traits §10.1](traits.md#101-basetraits)).
 
-**Status:** Implemented.
+**Status:** Implemented, but for [traits T-179](traits.md#19-deviations).
 
 ---
 
@@ -318,5 +320,6 @@ The rows below are where the implementation falls short of this page; the heads 
 
 | ID | Section | The reference says | The implementation does | Where |
 |---|---|---|---|---|
+| L-69 | [§2](#2-trait) | A forwarding method's signature is the operation's declared signature, `Self` the kept form at the receiver and the trait at every further argument. | A further argument typed `Self` is left untyped: `isless(a::Dynamic{<:IntegerLike}, b)` ties with `isless(::Any, ::Missing)`. | TraitWorld `src/trait.jl` |
 
 **Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): L-1 to L-59, L-63, L-64, L-65, L-66, L-68, L-67.

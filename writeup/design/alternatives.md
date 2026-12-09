@@ -733,6 +733,18 @@ Decided on 2026-10-27 for the facts-keyed cache (W-66; [decisions](../record/dec
 - **The option:** a value read from a place with a trait's open parameter is opened once, and every use of it shares the type (`put3!(c, get3(c, 1))` passes).
 - **Not taken** ([the review of FT-2's findings](../reviews/2026-12-09-ft2-findings.md), item 3): the build splits per call and keeps no link between two calls on one value, so a check that passed it would disagree with the build; keeping the link would need the compiler to insert a barrier after every read, code per member. Opened at each use, a method at the trait opens it once (Julia's function barrier), as Java's capture conversion and Swift's existentials do.
 
+### A membership's parameter read at the member's first use, rejected (2026-12-09)
+
+- **The option:** `HasTLength{L}`'s `L` read from `lengthtype(T)` at each member's first use, so a membership at an abstract type (`AbstractArray`) gives each subtype its own length type, and `UnitRange{BigInt}` is a member at `BigInt`.
+- **Rejected** ([the review of FT-6's findings](../reviews/2026-12-09-ft6-findings.md), item 3): parameters are structural so that subtyping reads no method. A parameter computed at first use leaves `Vector{Int} <: HasTLength{Int}` unknown to inference before that use, and the common case loses its fold. The wide ranges break `AbstractArray`'s interface: they stay members at `Int` whose check fails at first use, as Rust leaves them out of `ExactSizeIterator`.
+- **Also not taken:** a membership chosen by specificity, the narrower `@implement` at `UnitRange{BigInt}` winning over the one at `AbstractArray`: two memberships of one type at two instances of a trait make the instance a value belongs to depend on which declarations are loaded.
+
+### A place typed by an abstract type, a set by use at every site, rejected (2026-12-09)
+
+- **The option:** in a closed build, every place typed by an abstract type that is no set (`Any`, `Exception`, `AbstractString`) is a set by use, its members the types stored at it, so `showerror(io, e)` builds.
+- **Rejected** (the review of FT-6's findings, item 1): a site that also receives a value the build does not follow (a builtin's result, a foreign call's, a value the runtime made) would count that value as every value of its type, as W-191's runaway did for `Column`. The rule taken counts only closed sites, and refuses the others.
+- **Also not taken:** `IO`'s `write` results joined in a build only, leaving the session's `Any` (item 2): the results are the same in both, and a declaration says so in both.
+
 ## 9. Changes to Julia, reverted or moot
 
 ### The invalidation filter and other Julia pieces, reverted or moot

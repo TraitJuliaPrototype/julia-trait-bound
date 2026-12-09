@@ -84,6 +84,7 @@ Where one goal presses on another, or on the design, the tension is recorded, no
 | GT-35 | [A member's check by the method's own code, against a port's function barrier](open-issues.md#gt-35-a-members-check-by-the-methods-own-code-against-a-ports-function-barrier) | G-5 against G-7 |
 | GT-36 | [A cell type the reader parses into needs a membership of the reader's trait](open-issues.md#gt-36-a-cell-type-the-reader-parses-into-needs-a-membership-of-the-readers-trait) | G-6 against G-7 |
 | GT-37 | [A numeric trait's multi-argument operations end plain code](open-issues.md#gt-37-a-numeric-traits-multi-argument-operations-end-plain-code) | G-6 against G-1 |
+| GT-38 | [An exception the runtime made prints reduced in a build](open-issues.md#gt-38-an-exception-the-runtime-made-prints-reduced-in-a-build) | G-6 against G-1 |
 
 ## 4. The synthesis
 
