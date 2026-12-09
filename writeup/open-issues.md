@@ -584,6 +584,15 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
   - (b) Inference keeps a tuple's partial field types through `iterate`'s `Union{Nothing, Tuple{…}}` (a partial struct inside a union), so a tuple built from a value typed `X` gives back `X`. Julia loses the partial information there for any value, so the change is useful without traits.
   - The proposal is (b), with (a) until it is built.
 
+**271. Base's `@sync` waits on its tasks as on any object, a call no trimmed program resolves.**
+- *The case* (W-191): `@sync` keeps what `@spawn` and `@async` hand it in a `Channel{Any}`, and `sync_end` waits on each: a `Task` through `_wait`, anything else through `wait(r)` with `r::Any`. A trimmed program that uses `@sync` (DataFrames' and CSV's threaded paths) has that call at `Any`, which the build cannot resolve; upstream's trimming tests use no `@sync`.
+- *The rule* ([compiler §7.6](reference/compiler.md#76-a-closed-build)): a build resolves a call at a value known only by its trait over the set's members; a value typed `Any` is no set, so its call stays dynamic.
+- *What it costs:* each package keeps its tasks typed. DataFrames and CSV define `@_sync`, which binds `@sync`'s variable to a list of `Task`s: Base's `@spawn` puts its task into whatever `@sync` variable is in scope, so it is unchanged, and the errors are `@sync`'s (a `CompositeException` of each failed task's `TaskFailedException`). Two copies of 30 lines.
+- *The proposals:*
+  - (a) Base keeps its tasks typed: `@sync`'s variable a value with a `Vector{Task}` for tasks and a `Vector{Any}` for other waitables (Distributed's `Future`), `sync_end` waiting on the first typed. The second list's `wait` stays a call at `Any`; a build resolves it only where it knows the list is never filled.
+  - (b) A typed `@sync` in TraitWorld, which the ports share.
+  - The proposal is (a), a change to Base flagged before it is built ([facts §2](reference/facts.md#2-the-guarantees)): it touches no plain code's result; (b) until then.
+
 <a id="4-runtime-and-measurements"></a>
 
 **269. A CSV and DataFrames program on the trait forks does not build as a trimmed binary.**

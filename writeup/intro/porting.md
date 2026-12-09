@@ -312,14 +312,14 @@ One line per rule; the evidence is in part B, the rule's home in the references.
 
 ### B1. Tables, DataFrames, CSV
 
-Forks of Tables 1.14.0, DataFrames 1.8.2 and CSV 1.1.0 (`forks`). Traits: `Column{T}`, `PooledColumn{T}`, `TableSource` in Tables' `ColumnCore`; `CSVSource`, `CSVColumn{T} <: Column{T}`, `TextColumn{T} <: Column{T}` in CSV's `ColumnParsers`.
+Forks of Tables 1.14.0, DataFrames 1.8.2 and CSV 1.1.0 (`forks`). Traits: `Column{T}`, `PooledColumn{T}`, `TableSource` in Tables' `ColumnCore`; `CSVSource`, `CSVColumn{T} <: Column{T}`, `TextColumn{T} <: Column{T}` and the traits over type values `ConvertedText`, `TextType`, `CellType` in CSV's `ColumnParsers` and `CellTypes`.
 
 **The architecture's principle: compile per cell type, not per column type.** The trait's parameter is the cell type. Layouts are a closed set, so they stay types. A capability is an operation with a default, or a trait of its own.
 
 1. **The package compiled by facts, the kernels bounded.** DataFrames and CSV are trait modules with `bounded` and `no_pirates` off; `ColumnKernels` and `ColumnParsers` have every option on (0.1).
 2. **A kernel reads through the operations,** and heavy code runs over gathered cells: `describe` gathers into `emptycells(c, n)::Vector{T}` and runs Statistics there, compiled once per `T` (A7).
 3. **A capability is a trait of its own:** `PooledColumn` beside `Column`, joined by PooledArrays' and CategoricalArrays' vectors in Tables' extensions (A4).
-4. **A type passed as a value:** `stringtype = String15` passes a type; the reader makes `S[]` and calls `TextColumn`'s operations on it, and CSV's InlineStrings extension declares memberships, with helper functions of its own, and adds no method to CSV's functions (`forks/CSV/ext/CSVInlineStringsExt.jl:87`).
+4. **A type passed as a value is a member of a trait over type values:** `stringtype = String15` passes a type, a member of `ConvertedText`, and the reader calls `ConvertedText`'s operations on it (`textcolumn(S, maxlen, n, withmissing)`), never on a stand-in value such as `S[]`. A closed build splits the call over the string types the program has. CSV's InlineStrings extension declares memberships, with helper functions of its own, and adds no method to CSV's functions (`forks/CSV/ext/CSVInlineStringsExt.jl`).
 5. **A function applied per row is unbounded on purpose** where it asks for its result type: `@unbounded function byrow(f::Callable{Tuple{T}}, c::Column{T}) where {T}` computes `Base.promote_op(f, T)`, as `map` does (`forks/Tables/src/ColumnCore.jl:105`; [traits §9](../reference/traits.md#9-functions-callable)).
 6. **Mixed columns in one vector:** `DataFrame`'s `columns::Vector{Column}` holds each vector itself; the kernels over it (`joinkeys`, `_group_rows!`) take `Vector{Column}`.
 7. **Upstream's tests decide** (A6). The forks' session gives upstream's digests at 26 steps. CSV's upstream suite passes. Tables' has one error: a type passed where a function is expected ([open issue 240](../open-issues.md#2-design)). DataFrames' has four errors: `@inferred` tests that see `Any` through run-time sites in facts code ([open issue 157](../open-issues.md#2-design); E-523).

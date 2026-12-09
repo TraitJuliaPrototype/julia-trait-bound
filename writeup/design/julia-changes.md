@@ -296,6 +296,8 @@ Oldest first. The last column names the commit of the earlier line (branch `trai
 | 263 | aab81cd3c7 | an `isa` test at a set narrows into the set only where the intersection leaves the set (gate `n31_isa_narrows`) (W-191) | traits | [compiler §4.10](../reference/compiler.md#410-type-values) |
 | 264 | ee1d87c7e4 | a build invokes the instance at a call's own types also at an abstract argument, where the static parameters are bound (W-191) | AOT | [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
 | 265 | 7313196285 | a build follows a method's named instances up to four depths of their signatures, not four instances (W-191) | AOT | [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
+| 266 | bcf9d2939c, 9e6b88d29a | a closed build infers its whole output by its own rules: a lookup in the build's cache takes only code the build inferred and ends any other code of Julia's own owner in the build's worlds; the compiler's `specialize_method` keeps a `@nospecializeinfer` method at the call's types under the closed rules; the verifier names the policies of an unresolved invoke (W-191) | AOT | [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
+| 267 | 7a6253a5a7 | a test at a set of type values narrows a variable typed by a kind to the set; a closed build branches over the members of a call no method match lists at the set (W-191) | AOT | [compiler §4.10](../reference/compiler.md#410-type-values), [§7.6](../reference/compiler.md#76-a-closed-build) |
 
 <a id="73-branch-next-s3-the-third-wave"></a>
 ## 4. The commits merged from branch `next-s3`
