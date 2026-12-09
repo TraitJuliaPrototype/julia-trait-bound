@@ -723,6 +723,11 @@ Decided on 2026-10-27 for the facts-keyed cache (W-66; [decisions](../record/dec
 - **What replaced it:** what is final is the one input ([facts §3](../reference/facts.md#3-fact-signatures)); the closed rules follow from it ([compiler §7.6](../reference/compiler.md#76-a-closed-build)); a trimmed build is the facts rule with everything final ([facts §13.3](../reference/facts.md#133-trimmed-binaries)); fully typed has the setting as its parameter ([traits §14](../reference/traits.md#14-concreteness-and-fully-typed-mode)).
 - **Not taken:** GT-17's proposal (b), a closed build that refuses what a session leaves to run time: one notion, but plain programs that build today under `--trim` would be refused.
 
+### The composing claim narrowed to the API bound by a trait or concrete, rejected (2026-12-09)
+
+- **The option:** a program builds ahead where it uses only the part of its packages' API that is concrete or bound by a trait, and the guarantee says nothing of the generic part.
+- **Rejected** (the user: "a caller cannot see which kind an API is"): a call `p.modulate(v::Vector{Float64})` does not say whether `modulate` is concrete or generic, so a guarantee that needs the caller to know is no guarantee. The rule is put on the packages instead ([open issue 273](../open-issues.md#4-design)).
+
 ## 9. Changes to Julia, reverted or moot
 
 ### The invalidation filter and other Julia pieces, reverted or moot
