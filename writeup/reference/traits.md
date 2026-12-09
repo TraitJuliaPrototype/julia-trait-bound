@@ -1259,13 +1259,9 @@ Two guarantees, asked for separately.
 
 **They differ.** Concrete parts do not make code fully typed (a `Vector{Any}` argument, an abstract declared result can each leave a call unresolved). Fully typed code is checked at the signatures it ran at; concrete parts are promised for every member.
 
-**A fully typed package** is one whose every call by another package is checked at its definition, so that packages compose: a program whose own code is fully typed, and which uses only fully typed packages, builds ahead with 0 errors (§16), whether the API it calls is concrete or generic.
-- Every method is checked at its declared signature when it is defined, not only at the instances compiled: also a method of another package's function for the package's own types (`show`, `iterate`), and a path that only throws.
-- A result that crosses the package's boundary is concrete or declared: no wide union, abstract type or `Any` handed to another package.
-- An exported method generic over a type variable that no set bounds is refused, or reported. The surface is then concrete or bound by a trait.
-- How the check at a signature above relates to the package's rule: Open ([open issue 273](../open-issues.md#4-design), Q-3).
+**A fully typed package** is one whose every entry is checked at its declaration, so that packages compose: a program whose own code is fully typed, and which uses only fully typed packages, builds ahead with 0 errors (§16), whether the API it calls is concrete or generic. Its rules are a proposal: [the proposed design](../plans/2026-12-09-fully-typed-packages.md) ([open issue 273](../open-issues.md#4-design)).
 
-**Status:** Implemented (gate `n9_fully_typed`; tests `fullytyped.jl`); a fully typed package: Planned ([open issue 273](../open-issues.md#4-design)).
+**Status:** Implemented (gate `n9_fully_typed`; tests `fullytyped.jl`); a fully typed package: Open, a proposal ([open issue 273](../open-issues.md#4-design)).
 
 ---
 

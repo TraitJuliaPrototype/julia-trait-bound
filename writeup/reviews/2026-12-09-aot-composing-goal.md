@@ -473,3 +473,19 @@ Fetched 2026-12-09. The quotations in §4 are from these pages.
 - Mojo: [the manual, traits](https://mojolang.org/docs/manual/traits); [the compiler walkthrough](https://github.com/modular/modular/blob/main/Mojo/docs/compiler/MojoCompilerWalkthrough.md).
 - Julia: [the manual's page on system images and `--trim`](https://docs.julialang.org/en/v1/devdocs/sysimg/).
 - The pages were read through a fetch tool that returns the passages asked for. A quotation taken into another document should be checked against its page.
+
+## Addendum (2026-12-09, the main session): where each finding went
+
+The question the review calls Q-3 is Q-4: the ID Q-3 was taken by an earlier, answered question. The user answered it and discussed the findings. The answer and the rules that came of it are [the proposed design](../plans/2026-12-09-fully-typed-packages.md), a proposal, not built.
+
+1. **The box, not the member:** open issue 273 now says the instance at the box avoids the five patterns, and names what breaks at a member. The design's rules 7 (each variable bounded or parametric), 13 (a call at a set's value only to an operation, a declared or an owner-only function; the review's rule (d)) and 17 (an ambiguity reported at load).
+2. **The vacuous check:** rule 16.
+3. **"0 errors" is not "runs":** rule 15, a "no method" a failure.
+4. **Rule (c):** replaced by rules 5 to 7, declared signatures on the public surface, a variable open where no function is called on it (the user). Refused under `@enforce_fully_typed`, reported under `@warn_not_fully_typed` (rules 1, 2). The port's cost is §3 of the design, and rule 20, `TraitPkg` beside `OldPkg`, is the path.
+5. **Base:** rules 21 and 23.
+6. **`Iterable`'s state:** rule 22, contracts that promise results to use.
+7. **Rule (b):** rules 6 and 8, parameters bound at every depth, exported types' fields included.
+8. **The closed build's rules still moving:** rule 25.
+9. **Further patterns:** rules 9 (every method checked at its signature), 14 and 19 (generic code over a parametric variable, the check where behaviour is added); the others are with Base (rule 21).
+10. **Q-3 (now Q-4):** answered as the review recommends, the check at a signature kept (rule 4); its two defects are rules 15 and 16.
+11. **Documents:** open issue 273's sentence corrected (finding 1). The 71 % of Base and the claim about Mojo are not yet corrected: they wait for the design to be taken up (its §4).
