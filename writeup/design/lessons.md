@@ -113,3 +113,4 @@ What the work taught, stated as it holds now. Each lesson is one sentence in bol
 - **Sort every open question into bins by what it blocks.** "Conceptually complete" then has a definition. (L99)
 - **Record a tension between the goals; do not resolve it at the case.** The synthesis reads them together.
 - **What the facts build finds wrong in plain Julia goes upstream as an improvement to plain Julia.** (L31)
+- **A claim that inference folds something needs a probe.** The amendment that made `_declared_fields` foldable code rested on a review's "verified" without one; at a set given as a constant the compiler evaluates nothing, by a guard that is right (W-192, [the review of FT-2's findings](../reviews/2026-12-09-ft2-findings.md)).

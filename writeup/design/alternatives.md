@@ -728,6 +728,11 @@ Decided on 2026-10-27 for the facts-keyed cache (W-66; [decisions](../record/dec
 - **The option:** a program builds ahead where it uses only the part of its packages' API that is concrete or bound by a trait, and the guarantee says nothing of the generic part.
 - **Rejected** (the user: "a caller cannot see which kind an API is"): a call `p.modulate(v::Vector{Float64})` does not say whether `modulate` is concrete or generic, so a guarantee that needs the caller to know is no guarantee. The rule is put on the packages instead ([open issue 273](../open-issues.md#4-design)).
 
+### An existential opened once per value read, not taken (2026-12-09)
+
+- **The option:** a value read from a place with a trait's open parameter is opened once, and every use of it shares the type (`put3!(c, get3(c, 1))` passes).
+- **Not taken** ([the review of FT-2's findings](../reviews/2026-12-09-ft2-findings.md), item 3): the build splits per call and keeps no link between two calls on one value, so a check that passed it would disagree with the build; keeping the link would need the compiler to insert a barrier after every read, code per member. Opened at each use, a method at the trait opens it once (Julia's function barrier), as Java's capture conversion and Swift's existentials do.
+
 ## 9. Changes to Julia, reverted or moot
 
 ### The invalidation filter and other Julia pieces, reverted or moot
