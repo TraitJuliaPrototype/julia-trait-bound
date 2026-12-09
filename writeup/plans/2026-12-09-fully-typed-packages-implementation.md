@@ -1,6 +1,6 @@
 # Fully typed packages: an implementation plan
 
-**Status:** proposal (2026-12-09). A plan for [the proposed design](2026-12-09-fully-typed-packages.md), itself a proposal. Not adopted: no work item, no code, no registry row until the user decides (the user, on the design: "Add no work item to `todo.md` and change no code for it until I decide."). Not normative.
+**Status:** adopted (2026-12-09), being implemented (W-192), the decisions of its §8.3 taken. A plan for [the design](2026-12-09-fully-typed-packages.md). Not normative: the references are, as each stage lands.
 
 **Asked by the user (2026-12-09):** "send out a Fable agent to make a detailed implementation plan for the design note of today."
 

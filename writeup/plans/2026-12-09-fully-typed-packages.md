@@ -1,6 +1,6 @@
 # Fully typed packages: the rules that make compiling ahead compose
 
-**Status:** proposal (2026-12-09). Its implementation plan, also a proposal: [2026-12-09-fully-typed-packages-implementation.md](2026-12-09-fully-typed-packages-implementation.md). Proposed by the user, drawn up with the main session after [the review of G-6's composing claim](../reviews/2026-12-09-aot-composing-goal.md). Not built: no work item, no code until the user decides (the user: "record this (possibly in a new place linked to from the goal) as a proposed design"). The goal it serves: [G-6](../goals.md#1-the-goals); the issue: [open issue 273](../open-issues.md#4-design).
+**Status:** adopted (2026-12-09), being implemented (W-192). Its implementation plan, also a proposal: [2026-12-09-fully-typed-packages-implementation.md](2026-12-09-fully-typed-packages-implementation.md). Proposed by the user, drawn up with the main session after [the review of G-6's composing claim](../reviews/2026-12-09-aot-composing-goal.md). Adopted for implementation (the user, 2026-12-09: "I want you to start implementing the plan we have for the fully typed design."); a rule may change where the work shows it must, reviewed by an Opus agent and recorded as mine. The goal it serves: [G-6](../goals.md#1-the-goals); the issue: [open issue 273](../open-issues.md#4-design).
 
 ## 1. What it is for
 
@@ -76,7 +76,19 @@ Items marked *(exists)* are in the design now; the rest are proposed.
 24. **Past the split's bounds** (1024 members per argument, 64 for the product, [compiler §7.6](../reference/compiler.md#76-a-closed-build)), **a build takes a table of the members by use,** as Rust's `dyn` does, instead of refusing.
 25. **The differences between a session's rules and a build's** (joins, `@nospecializeinfer`, the invoked code's policy) are the compiler's work, not the packages'.
 
-## 3. What it would mean for loading and caching (expected, not measured)
+## 3. What fully typed code allows for inference (expected, not built)
+
+- **Rust checks each function once, within its body.** Every signature is declared, so a call is typed by the callee's signature without inferring the callee; a generic function is checked once against its bounds. Rust's build time goes mostly to monomorphization and LLVM.
+- **Swift's type checker is the cautionary case** (the user, 2026-12-09: "swifts inference times not rusts"): it solves constraints over the whole expression, in both directions, with operators heavily overloaded and literals of many types, so `a + b * 2.0 + c` searches combinations of overloads, exponentially at worst ("expression too complex to type-check in reasonable time"). Mojo infers locally and forwards, without that search. (A recollection of Mojo's lesson, not checked against a primary source.)
+- **Julia's inference reaches across functions.** To type a call it infers the callee at the argument types, recursively, to a fixed point over cycles, again for every specialization, from the untyped code; and it propagates constants, computes effects and decides inlining. It does no search over overloads (a forward analysis, a literal of one type), so Swift's exponential case does not arise. Its cost has the same shape, though: combinations. A union-typed argument splits, several multiply (a closed build allows 64 combinations per call and 1024 members per argument); a closed build's rounds infer again what saw fewer members; each specialization is inferred anew. The city report's build ran past an hour (E-567): `_narrowcolumninto!` 14,295 instances, `_combine_tables_with_first!` 10,760.
+- **Fully typed code makes Rust's way possible.** Rules 5, 9 and 22 give every public function a declared signature and check each body once, at its stand-ins.
+  - **Modular checking:** a call of a declared function is typed by its declaration; inference need not enter the callee.
+  - **Instantiation, not inference again:** a specialization at concrete types can be made by putting the types into the checked, typed body, as Rust monomorphizes its typed intermediate code, with local refinements only (constants, inlining). It is valid because of rule 13: code at a set calls operations, declared and owner-only functions only, so at a concrete type no call can land on a method the checked body did not foresee. Plain Julia must infer again because there it can.
+  - It also replaces the closed build's rounds for fully typed code: the members a body can reach are fixed by its checked calls, not found by inferring again.
+- **The split bounds are a guard, as Swift's "too complex" is,** not a design: a call typed by its declaration does not choose among combinations; only code generation multiplies per member, as Rust's and Mojo's do.
+- **The order** (the user, 2026-12-09: "Any work we do on the performance of inference and compilation comes after we have that."): the rules first; inference by declarations and instantiation after them, as performance work led by profiles.
+
+## 4. What it would mean for loading and caching (expected, not measured)
 
 - **Unrelated loads end none of it** ([G-1](../goals.md#1-the-goals)). A call in fully typed code is settled: only an owner of a type in its signature, or a pirate, can change where it goes ([facts §3](../reference/facts.md#3-fact-signatures), Lemma O). A fully typed package runs under `no_pirates` (rule 12), so only an owner can. Its code at its own types stays valid whatever else loads. Today the nine unrelated loads end none of the code compiled by facts whose calls are all at fact signatures; the 10 of upstream's 3,476 instances by facts that they end (E-564) are among the 744 that are not: each holds a call at a signature that is no fact, or rests on a callee that does, such as Base's code, compiled plainly in the product setting. A fully typed package would have all its code in that state.
 - **What its image holds** ([G-3](../goals.md#1-the-goals)). Rule 9 infers every method at its declared signature while the package is precompiled, so that code can be in its own image, and a session compiles less at first use.
@@ -86,15 +98,15 @@ Items marked *(exists)* are in the design now; the rest are proposed.
 - **Keeping images valid across updates.** A caller's code would rest on a callee's declaration (rules 5, 10), not on the callee's inferred result. An update of a dependency that keeps its declarations need not end the caller's image. Today an image is keyed by the builds of every image in its closure ([facts F-27](../reference/facts.md#16-deviations)), so an update compiles the caller's image again. With declarations as what the caller rests on, an image could stay valid across such updates, as Swift's module interfaces keep a library's clients binary-compatible. It needs a change of how an image is keyed, which none of the 25 rules makes. A load would also have fewer edges to restore and check.
 - **What it costs:** precompile does more: rules 9, 15 and 19 check every method at its signature, rule 7 at opaque types, and an image may grow with the code compiled at declared signatures. Where it is large, it is a tension between G-6 and G-4, to record in [open issues §2](../open-issues.md#2-tensions-between-the-goals).
 
-## 4. What it costs a port, and what is open
+## 5. What it costs a port, and what is open
 
 - **A port's surface:** in the forks' DataFrames 525 of 805 surface methods have an untyped or abstract-typed argument; in the ODE port 120 of 155 (the review's static count, a heuristic lower bound). Rule 20 lets a port keep that API in `OldPkg`.
 - **Precompile time:** rules 9, 15 and 19 check every method at its signature, and rule 7 checks at opaque types. Not measured.
 - **Open:** rule 14's residual until Base declares its container functions (rule 22); a type in two packages' traits (rule 17 reports, the user resolves); the residual of rule 19, two packages that know nothing of each other, which only the program's check sees.
 
-## 5. The evidence to collect when it is taken up
+## 6. The evidence to collect when it is taken up
 
 - A gate: for each fully typed package, a program that calls its whole API, at its declared signatures and at member types defined only in the program, builds with 0 errors and meets no "no method".
 - An audit tool in `experiments/` with a README: per package, the public methods without declared signatures, the variables neither bounded nor parametric, the results crossing a boundary that are neither concrete nor declared, the methods its own tests never compile.
 - The review's smallest experiment ([its §5](../reviews/2026-12-09-aot-composing-goal.md#5-the-smallest-experiment)).
-- One fully typed package against its plain twin (§3): the instances the nine unrelated loads end, what its image holds against what a session compiles at first use, its load time, its precompile time; and whether its dependents' images stay valid across an update that keeps its declarations.
+- One fully typed package against its plain twin (§4): the instances the nine unrelated loads end, what its image holds against what a session compiles at first use, its load time, its precompile time; and whether its dependents' images stay valid across an update that keeps its declarations.
