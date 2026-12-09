@@ -488,4 +488,4 @@ The question the review calls Q-3 is Q-4: the ID Q-3 was taken by an earlier, an
 8. **The closed build's rules still moving:** rule 25.
 9. **Further patterns:** rules 9 (every method checked at its signature), 14 and 19 (generic code over a parametric variable, the check where behaviour is added); the others are with Base (rule 21).
 10. **Q-3 (now Q-4):** answered as the review recommends, the check at a signature kept (rule 4); its two defects are rules 15 and 16.
-11. **Documents:** open issue 273's sentence corrected (finding 1). The 71 % of Base and the claim about Mojo are not yet corrected: they wait for the design to be taken up (its §4).
+11. **Documents:** open issue 273's sentence corrected (finding 1). The 71 % of Base and the claim about Mojo are not yet corrected: they wait for the design to be taken up (its §5).
