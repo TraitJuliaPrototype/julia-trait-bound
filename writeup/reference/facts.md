@@ -344,6 +344,8 @@ An operation called on a value the code knows only by its trait ([traits §7.9](
 
 So the split takes the place of the speculation the facts mode removes (§4.2), from a declaration rather than from the methods that exist today.
 
+- **A declared function's call** ([traits §6.5](traits.md#65-results)) at a value known by its trait, in fully typed code, is a run-time site whose result is typed by the declaration and checked when it returns, as an operation's is. It records no edge: the declaration is on the function's TypeName, and a declared result is fixed once declared.
+
 **Status:** Implemented.
 
 ---

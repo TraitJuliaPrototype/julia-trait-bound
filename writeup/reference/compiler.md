@@ -660,7 +660,12 @@ An optional extension, with keys: [extensions §1.5](extensions.md#15-the-boxed-
 - Lowering records `f(…)::RT` as the method's declared result, where `RT` is a type when the method is defined: built from constant globals, a module's constant bindings (`M.T`), literals and the method's static parameters (`Vector{T}`, `Union{Int, Nothing}`, `Vector{<:Real}`, `DataFrames.DataFrame`). An `RT` computed from the arguments (`::typeof(x)`) or read from a global that is not constant records none. The record does not claim to cover every member. Inference may read it as an upper bound, since the body asserts it.
 - **An operation's declared result is no method's:** it is its entry's in the set's contract (§4.1), which covers every member, since each member's serving method is checked to infer within it ([traits §5.10](traits.md#510-checks)). §7 reads the entry. A default's method at the set carries its own declared result as any method's `f(…)::RT` does.
 
-**Status:** Implemented (gate `n16_declared_result`).
+- **A function's declared signatures** are entries on the TypeName of the function's type (`declared`), each `svec(sig, rt, kw, module, file, line)`: `sig` a tuple type of the function's type and its arguments in the declaration's variables, `rt` the result in the same variables, `kw` a `NamedTuple` type or `nothing`.
+  - `jl_declare_signature(f, entry)` adds an entry, or replaces the one with the same signature and keywords; entries are replaced copy-on-write and read with no lock and no edge (`jl_declared_signatures(f)`).
+  - Images keep them with the TypeName. While an image is written, a declaration on a function another image holds is refused.
+  - The runtime checks only an entry's shape; the library checks who declares, the nesting of entries, and each method against them (§10.1). The entries do not cover every method: a plain module's method may break one, so a call that reads them checks the result (§7.1).
+
+**Status:** Implemented (gates `n16_declared_result`, `n81_declared_signature`).
 
 ### 6.9 The kept forms in `Core`
 <a id="69-casts-and-keep"></a>
@@ -693,6 +698,13 @@ struct Compiled{T}; object::T; end      # the wrapper
 - **A declared result holds for the call at the set, not for a member's own instance.** A member's check reaches its own instance only at the further argument types it infers, and only in the worlds it was checked for: a member of a pattern is checked at its first use, and a method below a serving method's body is not judged by the check ([traits T-129](traits.md#19-deviations)). So a call that passes such a value on to code compiled for the member is checked as in §7.4, for every operation's result and every declared field read at a set. A result `Any` is not marked.
 - A declared field read at such a value works the same way, and so does `getproperty` at a constant name `N` where the set is a subtype of a `HasProperty{N, R}`: its result is `R`.
 - Under the facts mode, each branch of the split is a fact; the fallback is a run-time site.
+
+- **A call of a declared function** (§6.8) is inferred as the declared result where the frame's method is in a fully typed mode (§2.7), in a session, and an argument's type leaves the call unsettled (a value known by its set, not a concrete member).
+  - The result is that of the entries the call's types fall under; where several apply, their intersection. A call with keywords falls under an entry where its positional types do and each keyword is declared, its type within the declared one.
+  - The call is the dynamic call, then `Core._declared_result(r, RT, f, args…)`; its `TypeError` (`func` is `:declared`) names the call, the method that ran and the declaration. A declared `Nothing` is not used: the call is made, and its value is `nothing`.
+  - The result is trusted as an operation's (§7.4).
+  - None of these reads a declaration: plain code, code compiled by facts outside the modes, a call at concrete types, a closed build (which branches over the members and asserts nothing, §7.6). The frame's mode is asked only where the function's TypeName holds a declaration: plain code pays one `isdefined` per call.
+  - What the rule lets the compiler do less: such a call needs no inference of the callee's methods at the set.
 
 **Status:** Implemented.
 
@@ -940,6 +952,8 @@ void jl_set_method_expansion_hook(jl_value_t *hook);    // hook(argdata, code, m
 - In the image hook a method about to be activated is inferred as it is: a call it makes to another inactive method of the same image infers `Union{}` there.
 - Both hooks first bring the library's records up to the memberships images have activated (§9). The image hook runs before its image's own memberships are in force, which its build checked with its methods.
 
+- **A declared function's method** (§6.8) is checked in the definition hook, before it enters the table, against the entries it overlaps ([traits §6.8](traits.md#68-who-may-add-a-method)). Once visible, a public method written with its result, in a module in a fully typed mode, declares its signature; the module-end hook declares the methods whose function became public after their definition.
+
 **Status:** Implemented.
 
 ### 10.2 Hooks for strict mode
@@ -1064,5 +1078,8 @@ The rows below are where the implementation falls short of this page; the heads 
 | C-149 | [§4.9](#49-intersections) | Two instances of one set that may differ in an input meet as `All{X{A}, X{B}}`, also where both leave parameters free. | Where the two instances' variables unify, the answer is the unified instance alone: `Callable{Tuple{T}, T} where T` against `Callable{Tuple{Int}, S} where S` gives `Callable{Tuple{Int}, Int}`, without the members of both at other input values. The answer is exact where one side has no free variable. | `src/subtype.c` (`intersect`, the branch for two instances of one set) |
 | C-156 | [§7.6](#76-a-closed-build) | Past the product's bound, a call that a forwarder serves is the forwarder's, called once. | A forwarder whose source an image strips is not recognised: the product's rule applies, and past the bound the verifier refuses the call. | `closed_is_forwarder` in `Compiler/src/abstractinterpretation.jl` |
 | C-171 | [§7.6](#76-a-closed-build) | A trimmed program ends as Julia ends one: the `atexit` hooks, then the finalizers, which flush and close the streams. | The program flushes `stdout` and `stderr` when `main` returns or throws, and runs no `atexit` hook and no finalizer at its end: Base's `_atexit` keeps its hooks untyped and reports their errors at any exception, which no build resolves ([open issue 272](../open-issues.md#4-design)). | `_main` in `test/trimming/juliac-buildscript.jl` |
+
+| C-172 | [§7.1](#71-the-rule) | A declared result's check names the declaration wherever it fails. | Where a value is passed on to a method at the set (the §7.4 marks), the check is `typeassert`'s: a bare `TypeError`. | `handle_declared_result!` in `Compiler/src/ssair/inlining.jl` |
+| C-173 | [§7.1](#71-the-rule) | A value is known by its set where it is a set's value, a box's object or an opaque stand-in. | `declared_open_argument` does not take the opaque stand-in (stage FT-2), and the package check's hook `closed_package_check` has no method (stage FT-4). | `Compiler/src/abstractinterpretation.jl` |
 
 **Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): C-1 to C-30, C-32 to C-46, C-48, C-49, C-53 to C-76, C-78, C-80 to C-85, C-88 to C-93, C-100 to C-106, C-110, C-112 to C-114, C-116, C-130, C-147, C-148, C-150 to C-155, C-157 to C-170.

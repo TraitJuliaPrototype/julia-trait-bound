@@ -1,6 +1,6 @@
 # Fully typed packages: an implementation plan
 
-**Status:** adopted (2026-12-09), being implemented (W-192), the decisions of its §8.3 taken. A plan for [the design](2026-12-09-fully-typed-packages.md). Not normative: the references are, as each stage lands.
+**Status:** adopted (2026-12-09), being implemented (W-192), the decisions of its §8.3 taken. **Built:** FT-3 (declared signatures; julia `next` 15699b8f62, TraitWorld 1cf9f47; gate `n81_declared_signature`). **Under way:** FT-0, FT-1. A plan for [the design](2026-12-09-fully-typed-packages.md). Not normative: the references are, as each stage lands.
 
 **Asked by the user (2026-12-09):** "send out a Fable agent to make a detailed implementation plan for the design note of today."
 

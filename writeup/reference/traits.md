@@ -616,6 +616,24 @@ shifted(r::LRec{Vector{Float64}}) = withfields(r; u = r.u .+ 1.0)
 - So a method that rebuilds its argument with `like` or `withfields` is bounded ([§7.3](#73-bounded-methods)): at the box its result is a box.
 - **`like` and `withfields` are conveniences of the library,** outside the language's core: functions that rebuild a member from its declaration ([lowering §8](lowering.md#8-like-and-withfields)).
 
+**Declared signatures.** A function's owner declares the forms of call its function takes, each with its result:
+
+```julia
+@declare describe(s::Shape)::String
+@declare eq(a::A, b::B)::Bool where {A <: Eqt, B <: Eqt}
+@declare eq(a, b)::Union{Bool, Missing}
+@declare scale(s::Shape; by::Float64)::Float64
+```
+
+- At the top level of the function's own module, one per form of call; a function may have several. A name the module has not defined yet becomes a function of the module. Another module's function is refused.
+- A variable of the result occurs in an argument.
+- **Where two declared signatures overlap, the narrower one's result lies within the wider one's** at the arguments both take; otherwise `DeclarationError`. So the common case keeps a plain result and the general case stays possible, in one function.
+- **A declared result is fixed once declared;** the same declaration again is accepted. Compiled code that reads it asserts it and records no edge, so a declaration cannot change under it.
+- **The implicit form:** in a module in a fully typed mode (§14), a method of the module's exported or `public` function, written with its result, declares its signature where no declared signature contains it.
+- **In fully typed code, a call at a value known by its trait has the declared result** of the signatures it falls under (their intersection, where several). It is checked when it returns: its `TypeError` names the call, the method that ran and the declaration, and the hint gives the fix (§11.4). A declared `Nothing` is not used: the call's value is `nothing`, whatever method runs (T-171).
+- Plain code reads no declaration; nor does a call at concrete types, nor a closed build, which branches over the members and asserts nothing ([compiler §7.1](compiler.md#71-the-rule)).
+- `declared_signatures(f)` lists them; `operations(x)` lists the declared signatures that take the value at a typed argument.
+
 **Status:** Implemented.
 
 ### 6.6 Keywords, defaults, varargs
@@ -634,6 +652,13 @@ A type's constructor may have methods at traits: `NWState(int::All{IntegratorVie
 ### 6.8 Who may add a method
 
 As for any method (§12.2): a package may add a method to a function it owns, or to another package's function where a type in the signature is its own. A trait it owns counts. Another package's owner-only function takes methods from its owner only (§12.2).
+
+- **To a declared function** (§6.5), a method by another module lies within one of its declared signatures; a method outside every one is refused under `@enforce_fully_typed`, reported under `@warn_not_fully_typed`. Only the function's owner adds a form of call.
+  - Where the declaration fixes to a concrete type every argument at which the method names its definer's types, only the owner defines the method.
+  - The method's result is inferred where it meets each declared signature it overlaps, and judged against that declared result: **within**, accepted; **disjoint**, refused under `@enforce_fully_typed`, reported under `@warn_not_fully_typed`, and for a plain module reported while its package is precompiled or at the prompt, nowhere else; **wider**, refused or reported by the mode, silent for a plain module, where the fully typed caller's check is the net.
+  - The owner's own methods are checked for their result.
+  - At a declaration, the methods that exist are checked too: the owner's by its mode, another module's reported.
+  - `check_declared(M)` gives every method of `M` against the declarations, for any module.
 
 **Status:** Implemented.
 
@@ -1134,6 +1159,8 @@ The library adds hints to Julia's `MethodError` where a trait is involved:
 
 **No hint at an operation that is another owner's function.** `Indexable` declares Base's `getindex` as its operation. A failed call of `getindex` says nothing of `Indexable`: the hint is given at an operation whose function the trait's owner owns.
 
+- **A declared result that fails its check** names the call, the method that ran and the declaration, and gives the fix: end the method with its declared result, or write its result.
+
 **Status:** Implemented.
 
 ---
@@ -1168,6 +1195,8 @@ The library adds hints to Julia's `MethodError` where a trait is involved:
   - **refused**, in strict mode (§12.3), where it would win at a fact;
   - **silent** only by choice: `TraitWorld.report_pirates!(false)`, or `JULIA_TW_PIRATES=0` at start.
   - The report costs nothing where no such code ends: the invalidation that ends the code holds the method already. A pirate's membership is reported the same way, beside its warning at the declaration.
+
+- **A declared function's forms of call are its owner's** (§6.5): a method by another module outside every declared signature is refused in a module in enforce mode (§6.8).
 
 **Status:** Implemented.
 
@@ -1261,7 +1290,9 @@ Two guarantees, asked for separately.
 
 **A fully typed package** is one whose every entry is checked at its declaration, so that packages compose: a program whose own code is fully typed, and which uses only fully typed packages, builds ahead with 0 errors (§16), whether the API it calls is concrete or generic. Its rules are a proposal: [the proposed design](../plans/2026-12-09-fully-typed-packages.md) ([open issue 273](../open-issues.md#4-design)).
 
-**Status:** Implemented (gate `n9_fully_typed`; tests `fullytyped.jl`); a fully typed package: Open, a proposal ([open issue 273](../open-issues.md#4-design)).
+- **Fully typed code reads declared signatures** where a call's types do not settle it (§6.5): a declared function's call is no fault of the modes.
+
+**Status:** Implemented (gate `n9_fully_typed`; tests `fullytyped.jl`); declared signatures: Implemented (§6.5, gate `n81_declared_signature`); the rest of a fully typed package: Open ([open issue 273](../open-issues.md#4-design)).
 
 ---
 
@@ -1409,5 +1440,12 @@ The rows below are where the implementation falls short of this page; the heads 
 | T-129 | [§5.10](#510-checks), [§5.11](#511-overrides-and-redeclaration), [§12.3](#123-strict-mode) | A definition that would end a check instance is refused before it is visible, found by the walk strict mode runs. | Only an operation's own method is judged before it exists (`_check_membership_calls`, by the records). Every other change that ends a check instance (a method below the body, a deletion, a membership, a constant) is found after it by Julia's invalidation of the check instance and judged then (`_judge_check_endings!`): a refused method was visible for one world, and a refused redefinition of a method below the body does not restore the method it replaced. The walk before a definition, with a judge, is planned as a reporter first ([the plan](../plans/2026-12-06-member-check-definitions.md) R2). | TraitWorld `src/checkinstance.jl`, `src/implement.jl` (`_check_membership_calls`); julia `src/gf.c` (`jl_check_endings`, `jl_check_ended_callback`) |
 | T-156 | [§9](#9-functions-callable) | A function with no method at `A`, given where it is boxed, raises the `MethodError` a call at `A` would, with the hint naming the declaration. | At a forwarder the refusal is the `MethodError` of the method's own call (`colmap(::typeof(uppercase), ::Float64)`), with the hint naming the declaration and the function's methods; Julia's message adds its line "This error has been manually thrown, explicitly, so the method may exist but be intentionally marked as unimplemented", since a method matches the call's types. The box written out (`Dynamic{Callable{A, S}}(f)`) raises the call's own. | TraitWorld `src/callable.jl` (`_callable_box_check`) |
 | T-165 | [§5.10](#510-checks) | A member's check is the serving method's own instance, of its policy. | Where that instance infers outside the declared result and the plain frame is within (a run-time site in code compiled by facts, open issue 157), the plain frame's verdict holds: 1 checked call of 422 on the ports and the forks (E-559). Its check instance is the own one, so a later change to that call is not judged after it. The tension GT-35. | TraitWorld `src/check.jl` (`_PLAIN_FALLBACK`) |
+
+| T-166 | [§6.5](#65-results) | A struct's definition declares its default constructors: the field types, the result the type. | It declares none: `jl_declare_signature` refuses a kind (`Type{S}`) as the function's type. | `jl_declare_signature` in `src/datatype.c`; `TraitWorld/src/declared.jl` |
+| T-167 | [§6.5](#65-results) | The implicit form declares a keyword method's signature too. | A keyword method records no implicit declaration: its result is on the keyword body. `@declare` with keywords works. | `_implicit_declare` in `TraitWorld/src/declared.jl` |
+| T-168 | [§6.8](#68-who-may-add-a-method) | A keyword method is checked against the declared keywords. | A keyword call's method is checked for its positional signature, its result through its positional method. | `TraitWorld/src/declared.jl` |
+| T-169 | [§6.5](#65-results) | A declared type is built from concrete types, traits and variables (the design, rule 6). | Not checked at `@declare` (stage FT-2). | `TraitWorld/src/declared.jl` |
+| T-170 | [§15.1](#151-what-a-value-offers) | `operations(x)` lists every declared signature that takes the value. | It leaves out those whose argument is untyped (`eq(a, b)`). | `TraitWorld/src/operations.jl` |
+| T-171 | [§6.5](#65-results) | A declared `Nothing` is not used: in fully typed code the call's value is `nothing`, whatever method runs, so a member and its kept forms give the same result. | `nothing` at a value known by its trait; the method's own value at a member's instance (concrete types), so a method that breaks the declaration gives the member and its box different values. | `handle_declared_result!` in `Compiler/src/ssair/inlining.jl` |
 
 **Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-1 to T-114, T-120 to T-124, T-126 to T-128, T-130, T-157 to T-164.
