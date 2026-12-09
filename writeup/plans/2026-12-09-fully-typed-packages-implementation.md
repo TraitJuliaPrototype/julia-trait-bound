@@ -1,6 +1,6 @@
 # Fully typed packages: an implementation plan
 
-**Status:** adopted (2026-12-09), being implemented (W-192), the decisions of its §8.3 taken. **Built:** FT-0 (the audit tool, `experiments/implementation/ft-audit/`; E-569, E-570); FT-1 (the check's two defects; julia `next` 149c716950, TraitWorld 7ab1a4b; gates `n79`, `n80`; rule 15's severity under review); FT-3 (declared signatures; julia `next` 15699b8f62, TraitWorld 1cf9f47; gate `n81_declared_signature`). **Next:** FT-2, FT-4. A plan for [the design](2026-12-09-fully-typed-packages.md). Not normative: the references are, as each stage lands.
+**Status:** adopted (2026-12-09), being implemented (W-192), the decisions of its §8.3 taken. **Built:** FT-0 (the audit tool, `experiments/implementation/ft-audit/`; E-569, E-570); FT-1 (the check's two defects; julia `next` 149c716950, TraitWorld 7ab1a4b; gates `n79`, `n80`; rule 15's severity under review); FT-2 (the opaque stand-in and the surface report; julia `next` 579db69f00, TraitWorld 01be0c8; gate `n82_opaque_stand_in`); FT-3 (declared signatures; julia `next` 15699b8f62, TraitWorld 1cf9f47; gate `n81_declared_signature`). **Under way:** FT-1b (rule 15 by owner). **Next:** FT-4. A plan for [the design](2026-12-09-fully-typed-packages.md). Not normative: the references are, as each stage lands.
 
 **Asked by the user (2026-12-09):** "send out a Fable agent to make a detailed implementation plan for the design note of today."
 

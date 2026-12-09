@@ -703,6 +703,7 @@ struct Compiled{T}; object::T; end      # the wrapper
 - A declared field read at such a value works the same way, and so does `getproperty` at a constant name `N` where the set is a subtype of a `HasProperty{N, R}`: its result is `R`.
 - Under the facts mode, each branch of the split is a fact; the fallback is a run-time site.
 
+- **An opaque stand-in is a value known by its set** ([traits §14.1](traits.md#141-the-opaque-stand-in)): the library marks its type (`jl_set_standin`, a bit of its TypeName), and a call whose argument type holds a stand-in at any depth reads the declarations as at a set's value.
 - **A call of a declared function** (§6.8) is inferred as the declared result where the frame's method is in a fully typed mode (§2.7), in a session, and an argument's type leaves the call unsettled (a value known by its set, not a concrete member).
   - The result is that of the entries the call's types fall under; where several apply, their intersection. A call with keywords falls under an entry where its positional types do and each keyword is declared, its type within the declared one.
   - The call is the dynamic call, then `Core._declared_result(r, RT, f, args…)`; its `TypeError` (`func` is `:declared`) names the call, the method that ran and the declaration. A declared `Nothing` is not used: the call is made, and its value is `nothing`.
@@ -1085,6 +1086,6 @@ The rows below are where the implementation falls short of this page; the heads 
 | C-171 | [§7.6](#76-a-closed-build) | A trimmed program ends as Julia ends one: the `atexit` hooks, then the finalizers, which flush and close the streams. | The program flushes `stdout` and `stderr` when `main` returns or throws, and runs no `atexit` hook and no finalizer at its end: Base's `_atexit` keeps its hooks untyped and reports their errors at any exception, which no build resolves ([open issue 272](../open-issues.md#4-design)). | `_main` in `test/trimming/juliac-buildscript.jl` |
 
 | C-172 | [§7.1](#71-the-rule) | A declared result's check names the declaration wherever it fails. | Where a value is passed on to a method at the set (the §7.4 marks), the check is `typeassert`'s: a bare `TypeError`. | `handle_declared_result!` in `Compiler/src/ssair/inlining.jl` |
-| C-173 | [§7.1](#71-the-rule) | A value is known by its set where it is a set's value, a box's object or an opaque stand-in. | `declared_open_argument` does not take the opaque stand-in (stage FT-2), and the package check's hook `closed_package_check` has no method (stage FT-4). | `Compiler/src/abstractinterpretation.jl` |
+| C-173 | [§7.1](#71-the-rule) | The package check reads declarations through its own hook. | The package check's hook `closed_package_check` has no method (stage FT-4). | `Compiler/src/abstractinterpretation.jl` |
 
 **Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): C-1 to C-30, C-32 to C-46, C-48, C-49, C-53 to C-76, C-78, C-80 to C-85, C-88 to C-93, C-100 to C-106, C-110, C-112 to C-114, C-116, C-130, C-147, C-148, C-150 to C-155, C-157 to C-170.

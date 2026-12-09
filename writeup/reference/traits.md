@@ -1296,6 +1296,27 @@ Two guarantees, asked for separately.
 
 **Status:** Implemented (gate `n9_fully_typed`; tests `fullytyped.jl`); declared signatures: Implemented (§6.5, gate `n81_declared_signature`); the rest of a fully typed package: Open ([open issue 273](../open-issues.md#4-design)).
 
+### 14.1 The opaque stand-in
+
+- **A method of a fully typed module is checked at its check signature** (`check_signature(m)`): the box `Dynamic{X}` at an argument at a trait `X`, its open parameters at stand-ins; an opaque stand-in at each open variable (a `where` variable with no bound, an untyped argument, a family's parameter written bare, a trait's parameter left open); a fresh `mutable struct <: S` for a variable bounded by an abstract type `S` that is no trait; a type with a contract (`IO`) as written, read at its contract; concrete types as written.
+- **The stand-in** `Opaque{k}` is a concrete type with no method but those at `Any`, one per variable. It is mutable, so `x === y` at two of its values does not fold. A second stand-in, `OpaqueBits{k}`, immutable with a field, stands where code the check lists tests a value's layout.
+- **A variable is parametric** where the code calls nothing that needs a method at its stand-in. Faults: a call no method takes, or a closed build refuses, at a type that holds the stand-in; in the module's own code, a call at an open value that only raises; a test by methods (`hasmethod`, `applicable`); a generated function at an open value.
+- **A type test narrows, branch by branch.** A branch whose condition folds at the stand-in, and not where nothing is known of the variable, is decided by the variable's type. `isa`, `<:`, `===` against a singleton or a typed value, `typeof(x) === S`, a function whose result is one of these (`isnothing`, `ismissing`) and a type assertion narrow: the method is checked again with the variable at a fresh stand-in under the tested type (the type itself where it is concrete, its box where it is a trait). Any other such branch is a fault in the module's own code. An assertion that leaves the rest of the method to one type is reported: the signature is wider than the body.
+- **The owner of the code decides what is asked.** The checked module's own code is narrowed; a fully typed dependency's code is covered by its own check; in Base's and a plain package's code the tests met are listed ("rests on …").
+- **A trait's parameter left open at a place** (`Table.cols::Vector{Column}`) is an existential: each value read from the place has a type of its own. An operation's call whose types lie in none of its declared signatures is a fault; a method at the trait with its parameter (`f(c::Column{T}) where {T}`) opens one value. The check also reads the place at two members at fresh stand-ins.
+- **Status:** Implemented as a report, refusing nothing (gate `n82_opaque_stand_in`), but for T-172 to T-175.
+
+### 14.2 A fully typed module's surface
+
+- **`check_fully_typed(M)`** returns a report and refuses nothing:
+  - each method of a public function or type lies in a declared signature (§6.5: `@declare`, a trait's contract, the struct's typed default constructor, or a written result over a declared type); Julia's untyped default constructor is exempt and checked at its callers;
+  - each declared type (`is_declared_type`) is built from concrete types, traits, types with a contract and `where` variables, each parameter bound at every depth, or is a union of at most four such;
+  - the fields of exported types and of the package's types they hold are declared types; an exported abstract type that is no trait is reported;
+  - a module in a fully typed mode runs under `no_pirates`: `@enforce_fully_typed @trait_module no_pirates = false` is an error of the macro, a warning in warn mode;
+  - each entry at its check signature (§14.1).
+- **`propose_declaration(m)`** proposes the implicit declaration from the result at the check signature: stand-ins mapped back to variables, boxes to traits; never `Any`, an abstract type that is no trait, a wide union or `Union{}`. It never applies it.
+- **Status:** Implemented as a report; the modes act on it with the package check.
+
 ---
 
 ## 15. Printing
@@ -1447,8 +1468,13 @@ The rows below are where the implementation falls short of this page; the heads 
 | T-166 | [§6.5](#65-results) | A struct's definition declares its default constructors: the field types, the result the type. | It declares none: `jl_declare_signature` refuses a kind (`Type{S}`) as the function's type. | `jl_declare_signature` in `src/datatype.c`; `TraitWorld/src/declared.jl` |
 | T-167 | [§6.5](#65-results) | The implicit form declares a keyword method's signature too. | A keyword method records no implicit declaration: its result is on the keyword body. `@declare` with keywords works. | `_implicit_declare` in `TraitWorld/src/declared.jl` |
 | T-168 | [§6.8](#68-who-may-add-a-method) | A keyword method is checked against the declared keywords. | A keyword call's method is checked for its positional signature, its result through its positional method. | `TraitWorld/src/declared.jl` |
-| T-169 | [§6.5](#65-results) | A declared type is built from concrete types, traits and variables (the design, rule 6). | Not checked at `@declare` (stage FT-2). | `TraitWorld/src/declared.jl` |
+| T-169 | [§6.5](#65-results) | A declared type is built from concrete types, traits, types with a contract and variables, checked where it is declared. | Reported by `check_fully_typed` (§14.2), not checked at `@declare`. | `TraitWorld/src/declared.jl` |
 | T-170 | [§15.1](#151-what-a-value-offers) | `operations(x)` lists every declared signature that takes the value. | It leaves out those whose argument is untyped (`eq(a, b)`). | `TraitWorld/src/operations.jl` |
 | T-171 | [§6.5](#65-results) | A declared `Nothing` is not used: in fully typed code the call's value is `nothing`, whatever method runs, so a member and its kept forms give the same result. | `nothing` at a value known by its trait; the method's own value at a member's instance (concrete types), so a method that breaks the declaration gives the member and its box different values. | `handle_declared_result!` in `Compiler/src/ssair/inlining.jl` |
+
+| T-172 | [§7.3](#73-bounded-methods) | A bounded method is checked at the opaque stand-in (§14.1). | The bounded check samples at `Float64`, `Int`, `Symbol`, `String` (`box_signature`), until the package check replaces it. | `TraitWorld/src/atbox.jl` |
+| T-173 | [§14.1](#141-the-opaque-stand-in) | The library's machinery reaches no generated function at an open value. | `_declared_fields` is a generated function, listed as "rests on": as foldable code it is not evaluated at a set given as a constant, and a box's field reads lose their types. | `TraitWorld/src/dynamic.jl` |
+| T-174 | [§14.1](#141-the-opaque-stand-in) | Each value read from a place with a trait's open parameter has a type of its own. | One value read once and used twice in one method is reported too; the compiler does not open an existential at each read. | `_outside_operation!` in `TraitWorld/src/standin.jl` |
+| T-175 | [§14.1](#141-the-opaque-stand-in) | A fresh stand-in is made at any time. | It is made by `Core.eval` into `TraitWorld.StandIns`, which fails while another package is precompiled. | `opaque_under` in `TraitWorld/src/standin.jl` |
 
 **Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-1 to T-114, T-120 to T-124, T-126 to T-128, T-130, T-157 to T-164.
