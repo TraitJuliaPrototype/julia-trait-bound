@@ -711,7 +711,7 @@ struct Compiled{T}; object::T; end      # the wrapper
   - None of these reads a declaration: plain code, code compiled by facts outside the modes, a call at concrete types, a closed build (which branches over the members and asserts nothing, §7.6). The frame's mode is asked only where the function's TypeName holds a declaration: plain code pays one `isdefined` per call.
   - What the rule lets the compiler do less: such a call needs no inference of the callee's methods at the set.
 
-**Status:** Implemented.
+**Status:** Implemented; a declared function's call: Implemented, but for C-172 and C-173.
 
 ### 7.2 The split
 
