@@ -57,9 +57,17 @@ Items marked *(exists)* are in the design now; the rest are proposed.
 
 ### G. Beyond the packages: parts of the goal
 
-21. **The part of Base that fully typed code reaches is fully typed:** `println` to `stdout` ([open issue 272](../open-issues.md#4-design), built), `@sync` (open issue 271), `show`, `repr`, Base's terminfo lookup, an exception caught and printed.
-22. **Contracts promise results to use:** `IO`'s operations return `Any` ([compiler §7.5](../reference/compiler.md#75-io)).
-23. **Base declares its generic container functions' signatures** in terms of their variables (rule 14).
+21. **The part of Base that fully typed code reaches is fully typed, by declarations on Base's own functions, not by a wrapper.** A package can keep its plain API in a slim `OldPkg` (rule 20), because its functions are its own. Base's functions (`show`, `iterate`, `getindex`, `length`, `==`) are the extension points of every package: a `TraitBase` with functions of its own would split the ecosystem, a type needing its methods in both. So Base is made fully typed in place, in three parts (rules 22, 23, and the fixes here):
+    - **Fixes where Base's own code is untyped,** each found by a build's verifier: `println` to `stdout` ([open issue 272](../open-issues.md#4-design), built), Base's terminfo lookup (built), `@sync`'s `Channel{Any}` (open issue 271), `repr` in error messages, an exception caught and printed.
+    - **Base's internals are owner-only** *(exists, [facts §3](../reference/facts.md#3-fact-signatures))*: Base can rewrite them fully typed behind its public functions, and no package notices.
+    - A tool that counts the calls left to dispatch in Base that fully typed code reaches sizes the work (E-368 counted 71 % of Base's exported signatures at broad types fully typed, in a session, on an earlier head).
+22. **Base's public functions get declared signatures** (rule 5): the main tool, where anyone adds methods for their own types, the result follows from the arguments, and every value has a method (a fallback covers every type). Among them: `show(io::IO, x)::Nothing`, `print`, `showerror(io::IO, e::Exception)::Nothing`, `string(x)::String`, `repr(x)::String`, `hash(x, h::UInt)::UInt`, `==(a, b)::Bool`, `isequal`, `convert(::Type{T}, x)::T where T`, `length(x)::Int`, `ndims(x)::Int`, `displaysize(io::IO)::Tuple{Int, Int}`; the generic container functions (`similar`, `map`, `push!`) in terms of their variables (rules 7, 14).
+    - **A method is checked against the declaration where it is defined** (rule 10). A method of a plain package that breaks it is reported to that package's author (rule 3); in a fully typed module it is refused.
+    - **A fully typed caller checks the declared result where not every method is checked:** one type assertion at the call, which raises where a plain package's method breaks the declaration. The answer is Julia's or an error, as for `Callable`'s declared result ([compiler §7.4](../reference/compiler.md#74-callables-call)). In a program whose packages are all fully typed, every method was checked at its definition, and the assertion folds away.
+    - So code at a set may call them (rule 13), and `show(stdout, x)`, `showerror(io, e)` in a `catch` and `println(x)` are fully typed with no trait.
+23. **Traits only where several functions must agree,** with contracts that promise results to use:
+    - **existence:** code that calls `length`, `getindex` and `eltype` on one value needs the value to have all of them; a membership says so, a declared function does not;
+    - **types that relate calls:** the iteration protocol (the state `iterate(x)` returns is the one `iterate(x, s)` takes; the element type agrees with `eltype`; today `Iterable`'s state is `Any`), indexing with `eltype`, arithmetic closed over a numeric type, `IO`'s operations that relate (today each returns `Any`, [compiler §7.5](../reference/compiler.md#75-io)). A trait's parameters carry these types.
 24. **Past the split's bounds** (1024 members per argument, 64 for the product, [compiler §7.6](../reference/compiler.md#76-a-closed-build)), **a build takes a table of the members by use,** as Rust's `dyn` does, instead of refusing.
 25. **The differences between a session's rules and a build's** (joins, `@nospecializeinfer`, the invoked code's policy) are the compiler's work, not the packages'.
 
@@ -77,7 +85,7 @@ Items marked *(exists)* are in the design now; the rest are proposed.
 
 - **A port's surface:** in the forks' DataFrames 525 of 805 surface methods have an untyped or abstract-typed argument; in the ODE port 120 of 155 (the review's static count, a heuristic lower bound). Rule 20 lets a port keep that API in `OldPkg`.
 - **Precompile time:** rules 9, 15 and 19 check every method at its signature, and rule 7 checks at opaque types. Not measured.
-- **Open:** rule 14's residual until Base declares its container functions; a type in two packages' traits (rule 17 reports, the user resolves); the residual of rule 19, two packages that know nothing of each other, which only the program's check sees.
+- **Open:** rule 14's residual until Base declares its container functions (rule 22); a type in two packages' traits (rule 17 reports, the user resolves); the residual of rule 19, two packages that know nothing of each other, which only the program's check sees.
 
 ## 5. The evidence to collect when it is taken up
 

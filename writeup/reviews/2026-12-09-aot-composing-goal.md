@@ -482,8 +482,8 @@ The question the review calls Q-3 is Q-4: the ID Q-3 was taken by an earlier, an
 2. **The vacuous check:** rule 16.
 3. **"0 errors" is not "runs":** rule 15, a "no method" a failure.
 4. **Rule (c):** replaced by rules 5 to 7, declared signatures on the public surface, a variable open where no function is called on it (the user). Refused under `@enforce_fully_typed`, reported under `@warn_not_fully_typed` (rules 1, 2). The port's cost is §3 of the design, and rule 20, `TraitPkg` beside `OldPkg`, is the path.
-5. **Base:** rules 21 and 23.
-6. **`Iterable`'s state:** rule 22, contracts that promise results to use.
+5. **Base:** rules 21 to 23: declarations on Base's own functions, traits only where several functions must agree, fixes in Base's untyped code.
+6. **`Iterable`'s state:** rule 23, a trait whose parameters relate the protocol's calls.
 7. **Rule (b):** rules 6 and 8, parameters bound at every depth, exported types' fields included.
 8. **The closed build's rules still moving:** rule 25.
 9. **Further patterns:** rules 9 (every method checked at its signature), 14 and 19 (generic code over a parametric variable, the check where behaviour is added); the others are with Base (rule 21).
