@@ -135,4 +135,6 @@ In this order, each a few minutes at most:
 - Commit with paths. Push when a piece of work is done, in every repository.
 - **Where an agent works in the same repository, commit with a pathspec** (`git commit -m … -- <paths>`): a plain `git commit` after `git add <paths>` also takes what the other has staged.
 - A worktree of the julia repository per line of work; the baseline's tree is changed by nobody.
+- **Seeding a new julia worktree from a built tree** (copying `usr/`, `deps/scratch` and `deps/srccache`, so that the build is incremental): `usr/share/julia/{base,Compiler,test}` and the standard libraries under it are absolute symlinks into the source tree. Repoint each at the new tree, or the new tree's build compiles the old tree's Base and compiler without a word (W-192, both agents). The compute nodes have no network: copy `stdlib/srccache`, the external standard libraries' directories and each `stdlib/*_jll/StdlibArtifacts.toml` as well.
+- **A script that `include`s a program file ends before the program's `@main` runs,** or Julia runs `main` with the script's own arguments: one such run wrote a PNG over `experiments/implementation/w135/apps/plot.jl` (W-192 FT-1; restored from git).
 - Before deleting a branch or a worktree: `git branch --merged`, `git log <branch> --not --remotes`.
