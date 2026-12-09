@@ -1353,6 +1353,15 @@ Two guarantees, asked for separately.
 
 **Status:** Implemented (gates `n83_package_check`, `n84_package_composes`), but for T-180, T-182 and T-183.
 
+### 14.4 Packages loaded together
+
+- **The second net:** a package's precompile checks, at its own types, the code of the checked packages it adds behaviour to: a method of a function another package's checked code calls, or a membership of another package's trait. What a package's check lists as resting on a function it does not own (rule 14's residual: the entry, the function, the call at the entry's variables) is kept in its image and read by every later precompile.
+  - At each module's end during a precompile, the entries that a method of the module answers at the module's own types are checked again (`fully_typed_by_type(sig; package = true)`), and the methods at a checked package's trait at each member the module declares.
+  - A fault is reported to the type's owner, naming both methods; in `@enforce_fully_typed` it is refused (`AddedBehaviourError`). `check_added_behaviour(M)` runs the net in a session.
+- **An ambiguity between two packages is reported when they are loaded together,** once per pair, never refused: the user of the two packages can act on it. A membership's ambiguity is the runtime's warning at the image's load; a method's is checked for each method the loaded package brings, where its function has a method at a trait or in a fully typed module. Ambiguities among plain packages stay Julia's.
+
+**Status:** Implemented (gates `n93_added_behaviour_checked`, `n94_ambiguity_loaded_together`), but for T-184.
+
 ---
 
 ## 15. Printing
@@ -1519,5 +1528,6 @@ The rows below are where the implementation falls short of this page; the heads 
 | T-181 | [§14.1](#141-the-opaque-stand-in) | An internal callee is checked at the stand-in. | An internal callee reached through a function barrier is checked at the call's abstract types. | `TraitWorld/src/package.jl` |
 | T-182 | [§14.3](#143-the-package-check) | A fault names the entries whose code reaches it. | It is attributed to every entry whose code reaches it by the check's edges; where none does, to every entry. | `TraitWorld/src/package.jl` |
 | T-183 | [§14.3](#143-the-package-check) | A value of an abstract type that is no set is checked at the boundary as a stand-in under that type. | It passes the boundary unchecked. | `TraitWorld/src/package.jl` |
+| T-184 | [§14.4](#144-packages-loaded-together) | The second net checks the code of the checked packages a package adds behaviour to. | It checks the residuals their checks kept and the methods at a trait the package joins, not every caller of the function in them; one check per item, not one per checked package. Whether rule 19 is meant this narrowly: [open issue 278](../open-issues.md#4-design). | TraitWorld `src/composing.jl` |
 
 **Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-173 to T-176; T-1 to T-114, T-120 to T-124, T-126 to T-128, T-130, T-157 to T-164.

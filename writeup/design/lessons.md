@@ -55,6 +55,7 @@ What the work taught, stated as it holds now. Each lesson is one sentence in bol
 - **Once compiled code is kept, the load is what remains,** and it follows the dependency tree and Julia's validation of edges. (L67)
 - **Say what is trait-specific and what is packaging.** Lean trees, loading stubs, normalization and erasure of the user's function are open to plain code. (L68)
 - **A process's state decided while an image is written is kept in the image.** The store's switch, decided in Julia's own build where it is off, came back off in every session until `init` reset it (E-555, W-178); state that depends on the session is set at the session's start, never at first use in code an image holds.
+- **Code the runtime calls at each load is compiled at each load unless the library's image holds it.** A new load callback needs its precompile statement, and a closure that captures a type is compiled once per type: rule 17's and rule 19's callbacks failed the gate that bounds what a load compiles (`n75_load_compiles`, W-192 FT-5) until both were fixed.
 - **A store of learned lists pays where images cannot hold the session's types.** A REPL session over upstream packages under `all` took 2.9–3.1 s once its lists were compiled, against 8.4 s (E-555).
 
 ## 5. The ports

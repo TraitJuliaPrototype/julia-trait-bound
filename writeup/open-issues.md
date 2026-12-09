@@ -221,6 +221,13 @@ Between G-6 (fully typed packages compose, checked at their definition) and G-4 
   - (c) failing both, the check runs in the package's tests, not at its precompile.
 - (a) is the principled one: one inference answers both questions.
 
+### GT-40. `IO`'s declared results change plain code's inferred results
+
+Between G-6 (`print(stdout, x)` of a struct builds ahead) and G-1's plain code as plain Julia compiles it.
+- **The rule** ([compiler §7.5](reference/compiler.md#75-io)): `IO`'s operations have declared signatures, and a call at a receiver typed `IO` is typed by them.
+- **What it costs** (julia `ft6b` 4842d675fd, FT-6b's control (a), `experiments/implementation/ft6b/`): 17 of plain code's inferred results narrow, all `read`, `write`, `unsafe_read`, `unsafe_write` at a receiver typed `IO` (`Any` to `Int`). The flag (B8) expected none. Not merged into `next`.
+- **Proposal:** accept: the narrowed results are those every stream of Base returns, so no answer changes and plain code's callers are inferred more precisely; state it in the flag row and measure the late load's ends with it.
+
 ## 3. The agent's choices
 
 Choices made while building. Each stands as recorded, in its reference and in [the decision log](record/decisions.md) marked "mine", and is input to the next synthesis.
@@ -345,6 +352,7 @@ Choices made while building. Each stands as recorded, in its reference and in [t
 - Code compiled while a member's check runs on another thread waits until no check is in progress; a failed check ends what rested on it in every world. [compiler §10.4](reference/compiler.md#104-the-member-hook); [decisions §15](record/decisions.md).
 - A member's check is kept as instances of its calls, each with the serving method's own instance as its edge; what a change ended is judged after it. [traits §5.10](reference/traits.md#510-checks); [decisions §3](record/decisions.md#3-joining-a-trait-the-forms-families-the-checks-overrides-taking-a-membership-back).
 - The package check: the compiler's rules without a program's; the function barrier resolved and asserted; the boundary pass; `bounded` inside a fully typed module is the package check; each module at its own end; a raise on purpose where it also raises at the bound; the check leaves nothing. [traits §14.3](reference/traits.md#143-the-package-check), [compiler §2.7](reference/compiler.md#27-fully-typed-mode); [decisions](record/decisions.md).
+- Packages loaded together: the second net reaches the residuals the checked packages kept and the methods at a trait a package joins, kept in the package's image; it reports, and refuses only in enforce mode; an ambiguity is reported where one method of the pair names a trait or is in a fully typed module. [traits §14.4](reference/traits.md#144-packages-loaded-together); [decisions](record/decisions.md).
 - Base made fully typed, after the review of FT-6's findings: a place typed by an abstract type that is no set is a set by use in a build only where it is closed, and a place not closed is refused, for a set too; `IO`'s operations declared at the results Base's streams return; `IntegerLike` and `HasTLength` are Base's; a forwarding method's further `Self` argument typed by the trait; a set with inputs counts by flow. [compiler §7.5](reference/compiler.md#75-io), [§7.6](reference/compiler.md#76-a-closed-build); [traits §10.1](reference/traits.md#101-basetraits); [decisions](record/decisions.md).
 <a id="2-design"></a>
 - **A run-time site by intent in the library is a call in the latest world,** which a closed build resolves; a call at a function typed `Any` is one it cannot ([the decision log](record/decisions.md), the project: how the work is done).
@@ -662,6 +670,10 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
 **277. How the package check reads a closed type with a contract (`IO`).**
 - *The case* (W-192 FT-4): an entry `show(io::IO, t::Table)` is read at `IO` as written ([traits §14.1](reference/traits.md#141-the-opaque-stand-in)), and its calls of `IO`'s operations at their declared results ([compiler §7.5](reference/compiler.md#75-io)); no gate tests it.
 - *The proposal:* a gate with an entry that prints to `io::IO`, once FT-6b has declared `IO`'s operations (C-178); a call outside them (a stream's own method) is rule 14's fault, as at a trait.
+
+**278. Rule 19's reach: the residuals, or every caller.**
+- *The case* (W-192 FT-5, gate `n93_added_behaviour_checked`): the second net checks what a checked package's own check left resting on a function it does not own, and the methods at a trait a package joins. The design's rule 19 says "the code of the packages it adds methods to", which reads as every caller of the function there.
+- *The proposal* (FT-5): rule 19 as built, "the code of checked packages that rests on a function the package adds a method to, or on a trait it joins". A caller whose call is settled by a declared signature is already covered by rule 10's check at the definition. To be reviewed by an Opus agent before the design note changes; [traits T-184](reference/traits.md#19-deviations) until then.
 
 <a id="4-runtime-and-measurements"></a>
 
