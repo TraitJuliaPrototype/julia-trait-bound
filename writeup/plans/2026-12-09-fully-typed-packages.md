@@ -1,6 +1,6 @@
 # Fully typed packages: the rules that make compiling ahead compose
 
-**Status:** proposal (2026-12-09). Proposed by the user, drawn up with the main session after [the review of G-6's composing claim](../reviews/2026-12-09-aot-composing-goal.md). Not built: no work item, no code until the user decides (the user: "record this (possibly in a new place linked to from the goal) as a proposed design"). The goal it serves: [G-6](../goals.md#1-the-goals); the issue: [open issue 273](../open-issues.md#4-design).
+**Status:** proposal (2026-12-09). Its implementation plan, also a proposal: [2026-12-09-fully-typed-packages-implementation.md](2026-12-09-fully-typed-packages-implementation.md). Proposed by the user, drawn up with the main session after [the review of G-6's composing claim](../reviews/2026-12-09-aot-composing-goal.md). Not built: no work item, no code until the user decides (the user: "record this (possibly in a new place linked to from the goal) as a proposed design"). The goal it serves: [G-6](../goals.md#1-the-goals); the issue: [open issue 273](../open-issues.md#4-design).
 
 ## 1. What it is for
 
