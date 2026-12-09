@@ -1038,12 +1038,14 @@ BaseTraits is the library's standard set of traits for the concepts Base defines
 
 | Trait | Operations | Associated types | Base's members |
 |---|---|---|---|
-| `HasLength` | `length(c)::Int`, expected in constant time | — | `AbstractArray`, `AbstractDict`, `AbstractSet` |
+| `IntegerLike` | `a + b`, `a - b` with `b::Self`, `::Self`; with an `Int`, `::IntegerLike`; `one(a)`, `zero(a)`, `::Self`; `Int(a)::Int` | — | `Signed`, `Unsigned` |
+| `HasTLength{L}` | `length(c)::L`, expected in constant time | `L = lengthtype(Self)`, `Int` unless the member's owner defines it | `AbstractArray`, `AbstractDict`, `AbstractSet` at `HasTLength{Int}` |
+| `HasLength` | `HasTLength{L} where {L <: IntegerLike}`, an alias | — | every member at an `IntegerLike` length type |
 | `Iterable{T}` | `iterate(c)`, `iterate(c, state)`, each `::Union{Nothing, Tuple{T, Any}}`; iteration repeats and leaves `c` unchanged | `T = eltype(Self)` | `AbstractArray`, `AbstractDict` (items `Pair{K, V}`), `AbstractSet`, `AbstractString` (items `Char`) |
-| `Indexable{T} <: HasLength` | `c[i::Int]::T`, `firstindex(c)::Int`; positions `firstindex(c)` to `firstindex(c) + length(c) - 1` | `T = eltype(Self)` | `AbstractVector` |
+| `Indexable{T} <: HasTLength{Int}` | `c[i::Int]::T`, `firstindex(c)::Int`; positions `firstindex(c)` to `firstindex(c) + length(c) - 1` | `T = eltype(Self)` | `AbstractVector` |
 | `MutableIndexable{T} <: Indexable{T}` | `setindex!(c, x::T, i::Int)::Any`, written `c[i] = x`, which keeps the length and reads back `x` at `i` | `T = eltype(Self)` | `Vector`, `BitVector`, a view of a member (`SubArray{T, 1, P} where {P <: MutableIndexable{T}}`) |
-| `Resizable{T} <: HasLength` | `push!(c, x::T)::Any`, an item at the end; `resize!(c, n::Int)::Any` for `n ≤ length(c)`, the first `n` kept | `T = eltype(Self)` | `Vector`, `BitVector` |
-| `Keyed{K, V} <: HasLength` | `d[k::K]::V`, `haskey(d, k::K)::Bool`, `get(d, k::K, default::D)::Union{V, D} where {D}` | `K = keytype(Self)`, `V = valtype(Self)` | `AbstractDict` |
+| `Resizable{T} <: HasTLength{Int}` | `push!(c, x::T)::Any`, an item at the end; `resize!(c, n::Int)::Any` for `n ≤ length(c)`, the first `n` kept | `T = eltype(Self)` | `Vector`, `BitVector` |
+| `Keyed{K, V} <: HasTLength{Int}` | `d[k::K]::V`, `haskey(d, k::K)::Bool`, `get(d, k::K, default::D)::Union{V, D} where {D}` | `K = keytype(Self)`, `V = valtype(Self)` | `AbstractDict` |
 | `HasProperty{N, R}` (`N` an input) | `x.N`, of type `R`: `getproperty` at the constant name `N`, served by a stored field or the member's own `getproperty`; on a value known only by its trait, `x.N` has the declared type, as a declared field's read (§7.9). Declared as a field named by its input, `@const N::R` (§4.3) | — | none; a type joins at each name |
 | `Solvable{T}` | `ldiv!(x::AbstractVector{T}, F, b::AbstractVector{T})::AbstractVector{T}`: `x` solves `F x = b` | `T = eltype(Self)` | LinearAlgebra's factorizations that solve (`LU`, `Cholesky`, `CholeskyPivoted`, the `QR`s, `LQ`, `BunchKaufman`, `LDLt`, `SVD`), and `Diagonal`, `UpperTriangular`, `LowerTriangular`, `Bidiagonal` |
 | `LinearOp{T}` | `size(A)::Tuple{Int, Int}`, `apply!(y::AbstractVector{T}, A, x::AbstractVector{T})::AbstractVector{T}`: `y` becomes `A x` | `T = eltype(Self)` | `AbstractMatrix`, by `mul!` |
@@ -1055,6 +1057,7 @@ BaseTraits is the library's standard set of traits for the concepts Base defines
 - **The operations use Base's and LinearAlgebra's functions** (`length`, `iterate`, `getindex`, `ldiv!`) where a member's own methods serve them and no untyped method of the function would be hidden (§5.10). `LinearOp`'s `apply!` is BaseTraits' own: a method of `mul!` at the trait would hide `mul!`'s untyped fallback for every matrix. A member with its own `mul!` joins with a block: `apply!(y, A, x) = mul!(y, A, x)`. A matrix-free member defines `eltype`.
 - **`BoundedText` is a constant per type where the width is fixed** (machine integers, `Bool`, the IEEE floats, characters, dates, `Rational` and `Complex` of those) and a value's own bound otherwise (a `BigInt`, a string's code units, a `Symbol`'s bytes; four bytes a character for a string other than `String`). `textbound(T)` lets a writer size a column without visiting its cells.
 - `asvector(x::Indexable{T})` is the collection as a read-only `AbstractVector{T}` for plain code, positions `1:length(x)`, without a copy, each read's bounds checked by the member: `IndexableVector{T, C}`. It is an unbounded method (§7.3).
+- **A method at `HasLength` is checked with `L` known by `IntegerLike`'s contract:** `length(x) + one(length(x))` passes, `length(x) * 2` is refused; compiled for a member, `L` is concrete. `IntegerLike` has no multiplication, comparison or conversion from an `Int`: each would be a method of Base's function at the kept forms with a second argument, which ends plain code ([GT-37](../open-issues.md#gt-37-a-numeric-traits-multi-argument-operations-end-plain-code)). Base's collections join at `Int` (T-178).
 - `HasLength` is not `Base.HasLength`, the value of `Base.IteratorSize`.
 - A module that uses BaseTraits and another module exporting the same name gets Julia's usual ambiguity of names.
 
@@ -1086,6 +1089,15 @@ total(Shape[Circle(1.0), Square(2.0)])    # a Vector{Shape}
 **Status:** Implemented.
 
 ---
+
+### 10.4 Base's declared signatures
+
+- **Base declares, in `base/declared.jl`:** `show(io::IO, x)::Nothing`, `show(io::IO, m::MIME, x)::Nothing`; `print(io::IO, xs...)::Nothing`, `println(io::IO, xs...)::Nothing`; `showerror(io::IO, e)::Nothing`; `repr(x)::String`, `sprint(f, args...)::String`; `isequal(a, b)::Bool`, `isless(a, b)::Bool`; `hash(x)::UInt`, `hash(x, h::UInt)::UInt`; `==(a::A, b::B)::Bool where {A <: Equatable, B <: Equatable}` and `==(a, b)::BoolLike`; `!(x::BoolLike)::BoolLike`, `&` and `|` at two `BoolLike`s; `ndims(x)::Int`, `eltype(x)::Type`, `displaysize(io::IO)::Tuple{Int, Int}`, `displaysize()::Tuple{Int, Int}`.
+- **`Base.Equatable` and `Base.BoolLike` are public sets** whose contract is the declared signatures that name them. Members of `Equatable`: `Number`, `AbstractChar`, `AbstractString`, `Symbol`, `Nothing` (arrays and tuples are out: `[missing] == [missing]` is `missing`); of `BoolLike`: `Bool`, `Missing`. A type joins by its owner's `@implement Base.Equatable T`; the check infers each declared function that names the set at the member and refuses a result outside the declared one (`ImplementError`).
+- `string` is not declared (Open: whether `string(::AbstractString)` should return a `String`); `convert` is not declared ([open issue 274](../open-issues.md#4-design)); `length` is `HasTLength`'s operation (§10.1).
+- Base's own methods are checked by a gate, not at definition: each is within its declaration at its own signature, or listed.
+
+**Status:** Implemented (gate `n86_base_declared`).
 
 ## 11. Checks and errors
 
@@ -1481,5 +1493,7 @@ The rows below are where the implementation falls short of this page; the heads 
 | T-176 | [§14.1](#141-the-opaque-stand-in) | A call that only raises at the stand-in is a fault where it may return at the variable's bound. | Deliberate raises are told apart by a list of names, which misses Base's own (`sametype_error`, `no_op_err`). | `TraitWorld/src/standin.jl` |
 
 | T-177 | [§14](#14-concreteness-and-fully-typed-mode) | `sum` over a type with `+` and no `zero`, called by a program, is the program's fault. | It is counted as Base's until Base declares `sum` (the design, rule 22). | `base/reduce.jl` |
+
+| T-178 | [§10.1](#101-basetraits) | A range whose length is a wide integer type is a member of `HasTLength` at its length type. | `AbstractArray` joins at `Int`, and a membership at an abstract type cannot state a parameter its subtypes fix differently; `OneTo{Int128} isa HasTLength{Int}` is `true`, since the check is not run at `isa`. | `TraitWorld/src/BaseTraits.jl` |
 
 **Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-174; T-1 to T-114, T-120 to T-124, T-126 to T-128, T-130, T-157 to T-164.

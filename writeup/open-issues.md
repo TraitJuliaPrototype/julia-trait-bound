@@ -193,6 +193,16 @@ Between G-6 (a CSV program builds as a trimmed binary) and G-7 (a port keeps its
   - (b) A family of type values as a membership (`@implement CellType Type{T} where T <: AbstractDecimal`), its members by use in a build, as a family of types is: it would serve the parametric cell types.
   - The proposal is (a), with (b) for the parametric types.
 
+### GT-37. A numeric trait's multi-argument operations end plain code
+
+Between G-6 (code over a numeric trait is checked once, at its definition) and G-1 (unrelated loads end no plain code).
+- **The rule** ([traits §10.1](reference/traits.md#101-basetraits), [compiler §6.3](reference/compiler.md#63-the-forwarders)): an operation that is Base's function gets a method at the trait's kept forms when the library declares the trait.
+- **What it costs** (W-192 FT-6, `experiments/implementation/ft6/`): `IntegerLike` with `oftype`, `<=`, `*` and `isless` made the library's late load end 373 plain instances (447 invalidation-log entries from `oftype`), since a kept form's method of a multi-argument function intersects plain calls at an abstract first argument. Without them, 0; and code bounded by `HasLength` cannot multiply or compare lengths.
+- **The proposals:**
+  - (a) Traits whose operations are Base's multi-argument functions are declared in Base's image, as `Equatable` is, with the kept forms' forwarders there: the library's load then adds no such method.
+  - (b) Keep `IntegerLike` to `+`, `-`, `one`, `zero` and `Int(a)`.
+  - The proposal is (a), under review ([the review of FT-6's findings](reviews/2026-12-09-ft6-findings.md)).
+
 ## 3. The agent's choices
 
 Choices made while building. Each stands as recorded, in its reference and in [the decision log](record/decisions.md) marked "mine", and is input to the next synthesis.
@@ -584,15 +594,6 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
   - (b) Inference keeps a tuple's partial field types through `iterate`'s `Union{Nothing, Tuple{…}}` (a partial struct inside a union), so a tuple built from a value typed `X` gives back `X`. Julia loses the partial information there for any value, so the change is useful without traits.
   - The proposal is (b), with (a) until it is built.
 
-**271. Base's `@sync` waits on its tasks as on any object, a call no trimmed program resolves.**
-- *The case* (W-191): `@sync` keeps what `@spawn` and `@async` hand it in a `Channel{Any}`, and `sync_end` waits on each: a `Task` through `_wait`, anything else through `wait(r)` with `r::Any`. A trimmed program that uses `@sync` (DataFrames' and CSV's threaded paths) has that call at `Any`, which the build cannot resolve; upstream's trimming tests use no `@sync`.
-- *The rule* ([compiler §7.6](reference/compiler.md#76-a-closed-build)): a build resolves a call at a value known only by its trait over the set's members; a value typed `Any` is no set, so its call stays dynamic.
-- *What it costs:* each package keeps its tasks typed. DataFrames and CSV define `@_sync`, which binds `@sync`'s variable to a list of `Task`s: Base's `@spawn` puts its task into whatever `@sync` variable is in scope, so it is unchanged, and the errors are `@sync`'s (a `CompositeException` of each failed task's `TaskFailedException`). Two copies of 30 lines.
-- *The proposals:*
-  - (a) Base keeps its tasks typed: `@sync`'s variable a value with a `Vector{Task}` for tasks and a `Vector{Any}` for other waitables (Distributed's `Future`), `sync_end` waiting on the first typed. The second list's `wait` stays a call at `Any`; a build resolves it only where it knows the list is never filled.
-  - (b) A typed `@sync` in TraitWorld, which the ports share.
-  - The proposal is (a), a change to Base flagged before it is built ([facts §2](reference/facts.md#2-the-guarantees)): it touches no plain code's result; (b) until then.
-
 **272. A plain `println(x)` in a trimmed program: the standard streams are made when the program starts, and their types are a place's.**
 - *The case* (E-568): a trimmed program must write `println(Core.stdout, …)`. A plain `println(x)` prints to `Base.stdout`, a global typed `IO`, so `print(::IO, …)` is compiled at `IO`, and `lock`, `unlock` and `unsafe_write` there are left to the table past `IO`'s four candidates, which `--trim=safe` refuses: 10 errors for `println("x"); println(stderr, "e")`. And the program never makes its streams: the trimming driver makes `reinit_stdio()` do nothing, so the binary keeps the build process's `stdout`. Built with `--trim=unsafe-warn`, it writes through the build's `IOStream`, whose buffer is gone, and dies at its first `println` (signal 11), at a terminal, a file and a pipe alike; its `stdout` is an `IOStream` even at a terminal, because the build's own output went to a file.
 - *The model:* a Julia script is the build script. It loads packages, sets up state, defines `main` and builds the program. The binary keeps two kinds of state:
@@ -607,7 +608,6 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
 - *The program's end:* a trimmed program's `main` returns to libc's `exit`, so Julia's exit path (`jl_atexit_hook`: the `atexit` hooks, then the finalizers, which close and flush the streams) never runs there. Once the program makes its streams, a file at `stdout` is an `IOStream`, which buffers, and the program printed nothing at a file. It now flushes `stdout` and `stderr` when `main` returns or throws, as Julia's exit does.
 - *Still open:*
   - (3), which no case asks for yet.
-  - A trimmed program runs no `atexit` hook and no finalizer at its end, as upstream's do not. Ending by Julia's `exit` would compile Base's `_atexit`: its hooks are kept untyped (`Union{Function, Type}`) and its error report takes any exception, 628 errors for a program of two lines. The proposal: the hooks kept as `Callable`s, so a build splits over the hooks the program registers, and the report through `showerror_nostdio`.
   - A global assigned on some paths of an `__init__` only: the image's value is not counted, so a program that keeps it raises `MethodError` at the split (the answer is Julia's or an error).
   - The warning does not see a global of a package the script itself loads, assigned by the script after that package's `__init__`.
 
