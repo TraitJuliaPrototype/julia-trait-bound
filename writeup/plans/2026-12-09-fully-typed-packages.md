@@ -45,7 +45,7 @@ Items marked *(exists)* are in the design now; the rest are proposed.
 
 ### E. The check itself
 
-15. **A "no method" is a failure,** at an opaque stand-in and at a counted member: not a warning about a call that can only throw. A path that raises an error on purpose stays fine.
+15. **A "no method" is a failure:** every call that has no method at the types it knows, in code reached from a checked entry, not only one at an opaque stand-in or a counted member; not a warning about a call that can only throw. A path that raises an error on purpose stays fine. Under `@enforce_fully_typed` it is refused, under `@warn_not_fully_typed` reported. So `sum` over a type with `+` and no `zero` is refused, as in Rust, though it runs on every vector that is not empty: the remedy is the contract (a numeric trait that asks for `zero`).
 16. **A trait with no member yet does not pass code vacuously:** in a method at the set, an operation's call is typed by its declared result, so the code after it is checked.
 17. **An ambiguity between two packages' memberships or methods is reported when they are loaded together** (rule 3).
 

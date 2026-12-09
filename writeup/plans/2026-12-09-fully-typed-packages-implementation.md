@@ -481,7 +481,7 @@ Rows for [the registry](../record/experiments.md), each before its run. They tak
 
 Only what the work cannot settle by a principle. Each would be a row of [the open issues §1](../open-issues.md#1-questions-for-the-user) when the design is taken up.
 - **A.** Base's own breaks of three declarations (8.1, item 6): widen the declaration, change Base's result, or leave the methods outside?
-- **B.** Rule 15's scope (item 10): every call with no method at the types known, or only where a stand-in or a member's type is in the call? The first is what the probes support; it refuses a type with `+` and no `zero` at `sum`.
+- **B.** Rule 15's scope (item 10): every call with no method at the types known, or only where a stand-in or a member's type is in the call? The first is what the probes support; it refuses a type with `+` and no `zero` at `sum`. **Answered** (the user, 2026-12-09: "B go with your recommendation."): every such call, refused under `@enforce_fully_typed` and reported under `@warn_not_fully_typed`; the remedy is the contract (the design note, rule 15).
 - **C.** A type test on an open variable (item 2): a fault, as proposed, or allowed as the design's rule 7 says?
 - The other thirteen items of §8.1 are choices this plan makes; they would stand as "mine".
 
