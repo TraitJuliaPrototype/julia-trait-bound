@@ -293,6 +293,9 @@ Oldest first. The last column names the commit of the earlier line (branch `trai
 | 260 | 4beda4c125, d7afd6a3fb | narrowing to a set never leaves the set: `tmeet` and the branch of an `isa` test at a set give the set where the intersection cannot say the part inside it (a kind and a set of type values) (W-191) | traits | [compiler §4.10](../reference/compiler.md#410-type-values) |
 | 261 | 5c9b15ee58 | a build queues the code instance an invoke names also where an image keeps it without source, inferred again under its own policy (W-191) | AOT | [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
 | 262 | d7afd6a3fb | in a closed build every signature is a fact: the facts matcher leaves no call to dispatch for want of a fact signature (W-191) | AOT | [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
+| 263 | aab81cd3c7 | an `isa` test at a set narrows into the set only where the intersection leaves the set (gate `n31_isa_narrows`) (W-191) | traits | [compiler §4.10](../reference/compiler.md#410-type-values) |
+| 264 | ee1d87c7e4 | a build invokes the instance at a call's own types also at an abstract argument, where the static parameters are bound (W-191) | AOT | [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
+| 265 | 7313196285 | a build follows a method's named instances up to four depths of their signatures, not four instances (W-191) | AOT | [compiler §7.6](../reference/compiler.md#76-a-closed-build) |
 
 <a id="73-branch-next-s3-the-third-wave"></a>
 ## 4. The commits merged from branch `next-s3`
