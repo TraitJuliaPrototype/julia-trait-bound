@@ -120,4 +120,6 @@ What the work taught, stated as it holds now. Each lesson is one sentence in bol
 - **Sort every open question into bins by what it blocks.** "Conceptually complete" then has a definition. (L99)
 - **Record a tension between the goals; do not resolve it at the case.** The synthesis reads them together.
 - **What the facts build finds wrong in plain Julia goes upstream as an improvement to plain Julia.** (L31)
+- **A check's state belongs to the task that checks, in every table that keeps it.** The runtime kept it per task; the library's table kept one mark for all tasks, and two threads checking one member read each other as a recursion (W-192 FT-6d, gate n98).
+- **Where the code departs from a rule the reference already states, the departure is fixed, not read as the rule.** The member hook ran under the typeinf lock though compiler §10.4 said no lock is held; gate n95's refusal was C-180's, not the design's (W-192, [the review of FT-6c's choices](../reviews/2026-12-11-ft6c-choices.md)).
 - **A claim that inference folds something needs a probe.** The amendment that made `_declared_fields` foldable code rested on a review's "verified" without one; at a set given as a constant the compiler evaluates nothing, by a guard that is right (W-192, [the review of FT-2's findings](../reviews/2026-12-09-ft2-findings.md)).
