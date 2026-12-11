@@ -277,6 +277,10 @@ The plan of W-190 went through three versions, each reviewed ([the first review]
 - **A check by the plain top frame rather than the method's own instance.** Not taken: the method's own instance is the code that runs, and gave the same verdict at every checked call of the three ports (E-559); the plain frame's proof fails at values decided by inference (the second review, P9).
 - **A runtime that restores a method a refused redefinition replaced.** Not built: Julia's method table activates a method once. With it, a refusal after the definition would leave the session as before, and a refusal before the method exists would gain one world only.
 
+### A member's failure that ends the instance's cached code, replaced (2026-12-11)
+
+A failed check ended the code that the user's MethodInstance held in its cache. A second task's inference of the same instance during the check lost the cache's insertion and was called by a closure inlined through it, so gate n70 failed (compiler C-179, its trace in `experiments/implementation/ft6b/README.md`). Three fixes from a reading did not close it: a task that waited ends code resting on ended code; a check that leaves after its answer and endings; promotion ending such code under the world counter's lock (the last two are kept). The use is now noted with the code that rests on it ([compiler §10.4](../reference/compiler.md#104-the-member-hook)).
+
 ### Further options not taken
 
 - **A set's candidates ordered by their declarations' file and line** (2026-12-06): a declaration evaluated without a location (`@eval` of a bare call, any generated declaration) carries `none:1`, and sorts against located ones by an accident of the path's first character (gate `n22_declared_assert`). Taken: the declarer's package by name, then declaration order ([compiler §7.2](../reference/compiler.md#72-the-split)).
@@ -388,6 +392,10 @@ Decided by the user on principled choices set against Rust, Swift and Mojo.
   - *A wrapper's calls rewritten to assert `S`,* as for an argument's calls before: the check followed the argument's name, not the value (182); a wrapper is the caller's choice of the function itself.
   - *A wrapper unchecked at `S`* (GT-24 (a); mine, W-161): the entry's inference of the function's result at `A` folds where the function's type is known, and refuses at the line that passes it a function whose every result lies outside `S` (E-500, E-501).
   - *The wrapper's test written into the method as written* (mine, W-161): the expansion hook answers methods and does not rewrite a body; an entry method at the wrapper's form that tests and invokes the method as written puts the same test at the same place ([compiler C-146](../reference/compiler.md#deviations) for where it is not made).
+
+### `IO`'s declared results on its contract, replaced (2026-12-11)
+
+FT-6b put Base's declared results of `write`, `read`, `unsafe_write` and `unsafe_read` on `IO`'s contract, which plain inference reads at a receiver typed `IO`: 17 plain results narrowed and the split asserted them, so a package's stream returning another type would raise where plain Julia returns its value (GT-40). The contract keeps `Any` (open issue 171), and the declarations are read where declarations are read and in a closed build ([compiler §7.5](../reference/compiler.md#75-io)). Not taken either: a check of a new method against its declaration that reads declarations (rule 10), which would also stop reporting a package's forwarding stream as wider.
 
 ### Further options not taken
 

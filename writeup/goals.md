@@ -64,7 +64,7 @@ Each standing rests on the rows of [the evidence](design/evidence.md) for its go
 Where one goal presses on another, or on the design, the tension is recorded, not resolved at the case.
 
 - **The home of an entry** is [the open issues §2](open-issues.md#2-tensions-between-the-goals): the rule, what it costs with its experiment, and a proposal.
-- **This table is the index** of the tensions that stand: each with the axes it sets against each other. A tension takes the next free `GT-n`: **GT-38**.
+- **This table is the index** of the tensions that stand: each with the axes it sets against each other. A tension takes the next free `GT-n`: **GT-41**.
 - **A tension that is decided and built** leaves this table. It is in [the open issues' ledger](../attic/writeup/record/issues-closed.md), with how it was decided.
 - **What each costs:** [the evidence](design/evidence.md#what-each-tension-costs).
 
@@ -86,7 +86,6 @@ Where one goal presses on another, or on the design, the tension is recorded, no
 | GT-37 | [A numeric trait's multi-argument operations end plain code](open-issues.md#gt-37-a-numeric-traits-multi-argument-operations-end-plain-code) | G-6 against G-1 |
 | GT-38 | [An exception the runtime made prints reduced in a build](open-issues.md#gt-38-an-exception-the-runtime-made-prints-reduced-in-a-build) | G-6 against G-1 |
 | GT-39 | [The package check multiplies a package's precompile time](open-issues.md#gt-39-the-package-check-multiplies-a-packages-precompile-time) | G-6 against G-4, G-1 |
-| GT-40 | [`IO`'s declared results change plain code's inferred results](open-issues.md#gt-40-ios-declared-results-change-plain-codes-inferred-results) | G-6 against G-1 |
 
 ## 4. The synthesis
 

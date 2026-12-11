@@ -102,6 +102,10 @@ What the work taught, stated as it holds now. Each lesson is one sentence in bol
 
 ## 8. The method
 
+- **A race is found by a trace of the window, not by a fix from a reading.** Three fixes of gate n70's race, each from a plausible reading, changed nothing; a trace of one failing run showed the code that ran was an instance no cache held (W-192, C-179, `experiments/implementation/ft6b/README.md`).
+- **What a check ends is the code that rests on it, not an instance's cached code.** Inference on two threads makes two CodeInstances of one instance, and only one is cached; a closure inlined through the other (C-179).
+- **A hook that runs Julia code runs only where the runtime may wait.** Draining the compile queue at the end of a generator's inference ran a member's check where reflection is refused, and kept its failure (gate n84, compiler §10.4).
+
 - **Evidence before the build.** Unification passed its first gate on quick runs of minutes. (L85)
 - **A timing that varies by build is measured over several builds.** Method matching's time follows the method cache's hash collisions, and a type's hash mixes its module's build id: three builds of one source gave 198, 208 and 235 ns (E-546).
 - **A merge runs every check its change concerns.** The audit's merges into `next` skipped the static check of GC roots and brought four findings (inventory row 209).

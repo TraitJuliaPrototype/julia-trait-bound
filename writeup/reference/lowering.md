@@ -76,7 +76,7 @@ The language puts most of the work in Julia: a trait is an abstract type, a memb
 
 A trait's declaration changes no compiled code: its methods are at a set with no members yet, and at `Dynamic{<:X}` and `Compiled{<:X}`, of which no value exists yet.
 
-**Status:** Implemented, but for L-69.
+**Status:** Implemented.
 
 ---
 
@@ -223,7 +223,7 @@ compiled_for(x) = Compiled(x)           # the library's
 - `retain!` is a method of the library at `All{MutableIndexable{T}, Resizable{T}}`.
 - `IntegerLike` and `HasTLength{L}` are Base's, declared in `base/declared.jl` with their kept forms' forwarding methods; BaseTraits exports them ([traits §10.1](traits.md#101-basetraits)).
 
-**Status:** Implemented, but for [traits T-179](traits.md#19-deviations).
+**Status:** Implemented.
 
 ---
 
@@ -320,6 +320,5 @@ The rows below are where the implementation falls short of this page; the heads 
 
 | ID | Section | The reference says | The implementation does | Where |
 |---|---|---|---|---|
-| L-69 | [§2](#2-trait) | A forwarding method's signature is the operation's declared signature, `Self` the kept form at the receiver and the trait at every further argument. | A further argument typed `Self` is left untyped: `isless(a::Dynamic{<:IntegerLike}, b)` ties with `isless(::Any, ::Missing)`. | TraitWorld `src/trait.jl` |
 
-**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): L-1 to L-59, L-63, L-64, L-65, L-66, L-68, L-67.
+**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): L-1 to L-59, L-63, L-64, L-65, L-66, L-68, L-67, L-69.

@@ -11,8 +11,8 @@ What is built, on which heads, which suites pass, and what is next. For core dev
 
 | Tree | Repository, branch | Head | What it is |
 |---|---|---|---|
-| `julia-next` | julia, `next` | 58898c30b2 | Julia v1.13.2 with the design's changes: the tree the work is done in ([the inventory](design/julia-changes.md)); the branch `e547` merged into it |
-| `TraitWorld` | TraitWorld, `unified` | a588ea8 | the library: `@trait`, `@implement`, the checks, BaseTraits |
+| `julia-next` | julia, `next` | 09dac375bd | Julia v1.13.2 with the design's changes: the tree the work is done in ([the inventory](design/julia-changes.md)); the branch `e547` merged into it |
+| `TraitWorld` | TraitWorld, `unified` | 455c975 | the library: `@trait`, `@implement`, the checks, BaseTraits |
 | `TraitDifferentialEquations` | `unified` | 21a5aa5 | the ODE library |
 | `TraitMakie` | `unified` | 1888698 | the plotting library |
 | `TraitTables`, `TraitCSV`, `TraitReport` | `unified` | e1ec1f4, 094dcb2, ec34d12 | the table library, the CSV reader, the report against pandas |
@@ -46,23 +46,23 @@ The gates ran on these heads. The suites below ran on earlier heads of `next`, b
 
 | What | On | Result |
 |---|---|---|
-| the gates: 125 in force and the 9 stage gates, by one command (`experiments/implementation/gates/run_all.sh <tree>`) | `next` 58898c30b2, TraitWorld a588ea8 | all pass (`experiments/implementation/gates/logs/final-2026-12-09-gates.log`); none carries an expected-failure check. Gate `n70_member_threads` fails intermittently (C-179): once in four runs on `next` 58898c30b2 today |
-| the library's suite | `next` | passes (141 testsets) |
-| TraitDifferentialEquations, TraitMakie | `next` | their suites pass (35 and 8 testsets; E-523); their REPL sessions' checks pass: the ODE port's 14, its results equal the plain session's; TraitMakie's 10 of 10 (E-523) |
+| the gates: 125 in force and the 9 stage gates, by one command (`experiments/implementation/gates/run_all.sh <tree>`) | `next` 09dac375bd, TraitWorld 455c975 | all pass (`experiments/implementation/ft6b/logs/gates-m4.log`; `next` 1b4b0a01bd with TraitWorld bb030cc: `gates-m3.log`); none carries an expected-failure check. Gate `n70_member_threads` passes 8 of 8, and its closures case at three threads 8 of 8 (`n70-m4.log`, `n70-m3.log`) |
+| the library's suite | `next` 09dac375bd, TraitWorld 455c975 | its 26 files pass, each run apart (`experiments/implementation/ft6b/logs/libeach-m4.log`) |
+| TraitDifferentialEquations, TraitMakie | `next` (the ODE port's suite on `next` 1b4b0a01bd, `experiments/implementation/ft6b/logs/tde-m3.log`) | their suites pass (35 and 8 testsets; E-523); their REPL sessions' checks pass: the ODE port's 14, its results equal the plain session's; TraitMakie's 10 of 10 (E-523) |
 | NetworkDynamics | `next` | its test subset of six files passes but for its known failures (`diffusion_test`, `inhomogeneous_test`) |
-| the forks | `next` (E-523) | the session's digests equal upstream's at 26 steps; upstream CSV's suite passes, 330,549 of 330,549; upstream DataFrames' has the four `@inferred` errors of [open issue 157](open-issues.md#2-design) (a); upstream Tables' has one error, `ByRow(Dict)` ([open issue 240](open-issues.md#2-design)) |
+| the forks | `next` (E-523; the session's check on `next` 1b4b0a01bd, `experiments/implementation/ft6b/logs/forks-m3.log`) | the session's digests equal upstream's at 26 steps, 20 of 20 marks; upstream CSV's suite passes, 330,549 of 330,549; upstream DataFrames' has the four `@inferred` errors of [open issue 157](open-issues.md#2-design) (a); upstream Tables' has one error, `ByRow(Dict)` ([open issue 240](open-issues.md#2-design)) |
 | TraitTables, TraitCSV, TraitReport | `next` (E-523) | pass: 3 and 2 testsets; the report's check 3 of 3 and its REPL session 8 of 8 |
 | the examples of `intro/` (`experiments/docs-examples/`) | `next` | pass (33, 129 and 10 checks); the tutorial's script ten times without a fault |
-| Julia's static check of GC roots over the changed runtime files (`experiments/implementation/w163/sagc.sh`) | `next` | 0 findings, as on vanilla (E-502) |
+| Julia's static check of GC roots over the changed runtime files (`experiments/implementation/w163/sagc.sh`) | `next` (`gf.c` on 09dac375bd: `experiments/implementation/ft6b/logs/sagc-gf-m3b.log`) | 0 findings, as on vanilla (E-502) |
 | the set-folds report in five modes and the negative-sites report (`experiments/implementation/audit/`) | `next` | 0 mismatches in every mode; 3 sites open, none about a set a session can join (E-545) |
 | Base's `subtype`, `core`, `ambiguous`, `worlds`, `Compiler/inline`, `Compiler/inference`; `detect_ambiguities(Base)` | `next` | pass, as on vanilla; 0 (E-508) |
-| the four demonstrators' programs as trimmed binaries (`experiments/implementation/w159/rows/g6_builds.sh`) | `next` | each builds with 0 errors, runs, and prints the session's output: the table 2.9 MB, the plot 5.1 MB, the report 5.5 MB, the ODE program 4.8 MB, an ODE program with callbacks it knows 4.6 MB (E-565); the plot's and the report's PNGs equal a session's byte for byte (E-519). Their plain twins on the same build count 6 to 86 errors. The thirteen small programs build or are refused as the session's check says (E-520) |
+| the four demonstrators' programs as trimmed binaries (`experiments/implementation/w159/rows/g6_builds.sh`; the four on `next` 1b4b0a01bd with `w158/m-builds.sh`, `experiments/implementation/w158/logs/m-builds-m3.log`) | `next` | each builds with 0 errors, runs, and prints the session's output: the table 2.9 MB, the plot 5.1 MB, the report 5.5 MB, the ODE program 4.8 MB, an ODE program with callbacks it knows 4.6 MB (E-565); the plot's and the report's PNGs equal a session's byte for byte (E-519). Their plain twins on the same build count 6 to 86 errors. The thirteen small programs build or are refused as the session's check says (E-520) |
 
 Base's own test files against the vanilla control, and the acceptance cases of the facts mode, are gates of a change to the type system, dispatch or inference ([the playbook](record/playbook.md) §3).
 
 ## 4. What is next
 
-The work is W-192, fully typed packages ([the design](plans/2026-12-09-fully-typed-packages.md), [the implementation plan](plans/2026-12-09-fully-typed-packages-implementation.md)); the performance of inference and compilation, and W-191 (the DataFrames and CSV binary), come after it (the user, 2026-12-09). Built and merged: stages FT-0 to FT-6 and FT-5. FT-6b is built on julia `ft6b` and TraitWorld `ft6b`, not merged (C-179's window first). Next: FT-6b's merge, C-180 and E-573, FT-7 (the porting path), FT-8 (the claim's gate). The order and the branches: [the work queue](record/todo.md), W-192; the handover of 2026-12-09 in `session-notes/`.
+The work is W-192, fully typed packages ([the design](plans/2026-12-09-fully-typed-packages.md), [the implementation plan](plans/2026-12-09-fully-typed-packages-implementation.md)); the performance of inference and compilation, and W-191 (the DataFrames and CSV binary), come after it (the user, 2026-12-09). Built and merged: stages FT-0 to FT-6, FT-5 and FT-6b (with C-179's fix and GT-40 decided). Next: C-180 and E-573, C-190, FT-7 (the porting path), FT-8 (the claim's gate). The order and the branches: [the work queue](record/todo.md), W-192; the handover of 2026-12-09 and the latest note in `session-notes/`.
 
 The round at the freeze `round-2026-11-c` and the work after it are in [the evidence](design/evidence.md) and [the synthesis](plans/2026-11-14-synthesis.md) §8.
 

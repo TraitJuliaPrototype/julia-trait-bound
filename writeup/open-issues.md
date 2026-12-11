@@ -52,6 +52,7 @@ Between G-8 and G-7, against G-2.
 - **The rule** ([compiler §7.1](reference/compiler.md#71-the-rule), [traits §3.4](reference/traits.md#34-open-and-closed), [§9b](reference/traits.md#9b-streams-io)): the members of a closed type with a contract are unchecked, so each operation's result is `Any`. This is correct for every stream, and it is Julia's own answer at a receiver typed `IO`.
 - **What it costs today** (E-340, `unified`): through the eraser `IOContext{IO}`, `write(io, ::Char)` takes 4.99 times the time with the stream's type known, `print` of `"ab"` 2.63 times, the display of a vector 1.09 times. Base's `write(io, ::Char)` adds the counts of its byte writes, a dynamic `+` when each count is `Any`.
 - **The proposal:** (a) leave it. Byte-level writes reach the eraser only from code that erased a stream on purpose, and [traits §9b](reference/traits.md#9b-streams-io) keeps such kernels per type.
+- **Where declarations are read** (fully typed code, the package check, a closed build), Base's declarations of `write`, `read`, `unsafe_write` and `unsafe_read` bound the result ([compiler §7.5](reference/compiler.md#75-io); GT-40's decision, in the ledger): the cost above is plain code's.
 - **Also considered:**
   - (b) Base's counting writes (`write(io, ::Char)`, `write(io, ::String)`) annotate each count `::Int` where the stream is erased; a stream whose count is another integer type raises there.
   - (c) The eraser's forwarders infer the result from the candidates' joined results. It needs the fallback's result too, and gains nothing while that is `Any`.
@@ -201,7 +202,7 @@ Between G-6 (code over a numeric trait is checked once, at its definition) and G
 - **The proposals:**
   - (a) Traits whose operations are Base's multi-argument functions are declared in Base's image, as `Equatable` is, with the kept forms' forwarders there: the library's load then adds no such method.
   - (b) Keep `IntegerLike` to `+`, `-`, `one`, `zero` and `Int(a)`.
-  - (a) is taken for Base's traits ([traits §10.1](reference/traits.md#101-basetraits), T-179): `IntegerLike` and `HasTLength` are Base's, so no package's load adds those methods. What remains is a package's own numeric trait whose operations are Base's multi-argument functions: its kept forms' methods still end plain code at its load. **Proposal:** measure the remainder on a package's trait (TraitDifferentialEquations' state types) once T-179 is built; a declaration of the operations in Base, with forwarders a package's membership fills, would end nothing.
+  - (a) is taken for Base's traits ([traits §10.1](reference/traits.md#101-basetraits), T-179): `IntegerLike` and `HasTLength` are Base's, so no package's load adds those methods. What remains is a package's own numeric trait whose operations are Base's multi-argument functions: its kept forms' methods still end plain code at its load. **Proposal:** measure the remainder on a package's trait (TraitDifferentialEquations' state types) now that Base declares its two traits (built, julia `next` 09dac375bd); a declaration of the operations in Base, with forwarders a package's membership fills, would end nothing.
 
 ### GT-38. An exception the runtime made prints reduced in a build
 
@@ -220,13 +221,6 @@ Between G-6 (fully typed packages compose, checked at their definition) and G-4 
   - (b) a cache shared by a module's readings, each reading's top frame kept unoptimized (PE-38: `ODECore` 76 s to 24 s; as built, it lost 3 of `TableCore`'s 4 narrowed tests);
   - (c) failing both, the check runs in the package's tests, not at its precompile.
 - (a) is the principled one: one inference answers both questions.
-
-### GT-40. `IO`'s declared results change plain code's inferred results
-
-Between G-6 (`print(stdout, x)` of a struct builds ahead) and G-1's plain code as plain Julia compiles it.
-- **The rule** ([compiler §7.5](reference/compiler.md#75-io)): `IO`'s operations have declared signatures, and a call at a receiver typed `IO` is typed by them.
-- **What it costs** (julia `ft6b` 4842d675fd, FT-6b's control (a), `experiments/implementation/ft6b/`): 17 of plain code's inferred results narrow, all `read`, `write`, `unsafe_read`, `unsafe_write` at a receiver typed `IO` (`Any` to `Int`). The flag (B8) expected none. Not merged into `next`.
-- **Proposal:** accept: the narrowed results are those every stream of Base returns, so no answer changes and plain code's callers are inferred more precisely; state it in the flag row and measure the late load's ends with it.
 
 ## 3. The agent's choices
 
@@ -255,6 +249,7 @@ Choices made while building. Each stands as recorded, in its reference and in [t
 - `withfields` on a box rebuilds the object it holds and boxes the result at the same trait; on a wrapper it gives the wrapper of the rebuilt object; at a box only the fields the trait declares are named. [traits §6.5](reference/traits.md#65-results), [lowering §8](reference/lowering.md#8-like-and-withfields); [decisions §4](record/decisions.md).
 
 **Operations and contracts**
+- `IO`'s contract promises plain code no result; Base's declarations of `write`, `read`, `unsafe_write`, `unsafe_read` bound a call at a receiver typed `IO` in fully typed code, the package check and a closed build, read from the function's declaration (GT-40; in the ledger). Base's methods that forward an operation to a value typed `IO` are listed in gate `n86_base_declared`; rule 10's check, which infers a new method as plain code does, reports such a package method as wider, where a check reading declarations would not. [compiler §7.5](reference/compiler.md#75-io), [traits §3.4](reference/traits.md#34-open-and-closed); [decisions §7](record/decisions.md#7-callable-and-io).
 - A required operation is written as `(function, declared signature as a tuple type, declared result, the default's method or nothing)` in a `TypeName` slot of its own, by `jl_set_contract_operations`; a default's method keeps the rule for its further arguments; the contract's hint is given where an argument at the receiver position is a member, and not at another owner's function; `Method.declared_covers` is kept with no reader; the kept forms' forwarding methods read their object through `_fwd`; an untyped method serves an operation without a default. [compiler §4.1](reference/compiler.md#41-sets), [lowering §2](reference/lowering.md#2-trait); [decisions §1](record/decisions.md).
 - A forwarding member serves each required operation by a method of its own; `Dynamic{X}` has forwarding methods of its own. [traits §5.5](reference/traits.md#55-forwarding-with-by), [lowering §2](reference/lowering.md#2-trait); [decisions](record/decisions.md).
 - An operation whose result names a parameter no equation of `Self` defines states each input in its receiver's type or names it in another argument; `@trait` refuses it otherwise. [traits §3.2](reference/traits.md#32-parameters); [decisions §2](record/decisions.md).
@@ -297,6 +292,7 @@ Choices made while building. Each stands as recorded, in its reference and in [t
 - A binding's definition belongs to the module it is evaluated in, as a method does: strict mode does not refuse `Core.eval(M, …)` from elsewhere (it narrows strict mode's table). [traits §12.3](reference/traits.md#123-strict-mode)
 
 **Memberships, worlds and dispatch**
+- A member's use is noted with the code that rests on it (the frame's CodeInstance, or the nearest enclosing frame's), which a failure ends in every world whether or not a cache holds it; the ending is under the world counter's lock, and a promotion ends code resting on code ended in every world; the compile queue is not drained inside a generated function's expansion or a finalizer (C-179). [compiler §10.4](reference/compiler.md#104-the-member-hook); [decisions §15](record/decisions.md).
 - A call records no cell; a membership replays the trait's methods at its member and invalidates the callers whose selection changes. [compiler §5.5](reference/compiler.md#55-a-membership-invalidates-as-a-method-does); [decisions §4](record/decisions.md).
 - The membership walk substitutes the member below a position's top: under a union, in a tuple's component, in an intersection, in a type's declared bound. [compiler §5.5](reference/compiler.md#55-a-membership-invalidates-as-a-method-does); [decisions §5](record/decisions.md).
 - An image's memberships run the walk and the ambiguity report at load, as a declaration does. [compiler §9](reference/compiler.md#9-images-and-the-machine-code-cache); [decisions §9](record/decisions.md).
@@ -669,7 +665,7 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
 
 **277. How the package check reads a closed type with a contract (`IO`).**
 - *The case* (W-192 FT-4): an entry `show(io::IO, t::Table)` is read at `IO` as written ([traits §14.1](reference/traits.md#141-the-opaque-stand-in)), and its calls of `IO`'s operations at their declared results ([compiler §7.5](reference/compiler.md#75-io)); no gate tests it.
-- *The proposal:* a gate with an entry that prints to `io::IO`, once FT-6b has declared `IO`'s operations (C-178); a call outside them (a stream's own method) is rule 14's fault, as at a trait.
+- *The proposal:* a gate with an entry that prints to `io::IO`, now that Base declares `IO`'s operations and the package check reads them (compiler §7.5); a call outside them (a stream's own method) is rule 14's fault, as at a trait.
 
 **278. Rule 19's reach: the residuals, or every caller.**
 - *The case* (W-192 FT-5, gate `n93_added_behaviour_checked`): the second net checks what a checked package's own check left resting on a function it does not own, and the methods at a trait a package joins. The design's rule 19 says "the code of the packages it adds methods to", which reads as every caller of the function there.
