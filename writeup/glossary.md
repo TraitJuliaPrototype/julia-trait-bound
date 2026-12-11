@@ -401,7 +401,7 @@ The precedents come from the research in [`record/other-languages-research-2026-
 
 ### Final and settled
 
-- **Here:** an answer is **final** where no later definition can change it. A call is **settled** where only a stakeholder or a pirate can change where it goes, or nothing can. In a session what is final is what Julia fixes (a closed type's members, the types that are never members), so a settled call is a call at a fact signature. In a closed build every set's members and every function's methods are final, so every call the build can list is settled. This one input is what a session and a closed build differ in.
+- **Here:** an answer is **final** where no later definition can change it. A call is **settled** where only a stakeholder or a pirate can change where it goes, or nothing can. In a session what is final is what Julia fixes (a closed type's members, the types that are never members), so a settled call is a call at a fact signature. In a closed build every set's members and every function's methods are final, so every call the build can list is settled. This input, and Base's declared signatures, which a closed build reads in plain code too ([compiler §7.6](reference/compiler.md#76-a-closed-build)), are what a session and a closed build differ in.
 - **Origin:** the project's terms. Java's and C#'s `final` and `sealed` close a class or a method to later definitions; a closed build makes everything so.
 - **Defined in:** [facts §1](reference/facts.md#term-final), [§3](reference/facts.md#3-fact-signatures); [compiler §7.6](reference/compiler.md#76-a-closed-build).
 

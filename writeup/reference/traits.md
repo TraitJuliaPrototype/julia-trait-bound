@@ -660,7 +660,7 @@ As for any method (§12.2): a package may add a method to a function it owns, or
   - At a declaration, the methods that exist are checked too: the owner's by its mode, another module's reported.
   - `check_declared(M)` gives every method of `M` against the declarations, for any module.
 
-**Status:** Implemented.
+**Status:** Implemented, but for T-185.
 
 ---
 
@@ -987,7 +987,7 @@ colmap(uppercase, m, 1)                   # MethodError where the function is bo
 - **A wrapper is the function:** passed with `compiled_for(f)`, it is checked at entry: a method at `A`, and a result inferred at `A` that can be an `S` (else the `TypeError` a call would raise). Its calls are the function's own, compiled for its type; their results are not asserted to `S` ([GT-24](../goals.md#3-tensions-between-the-goals)).
 - **Neither `A` nor `S` selects a method.** Two methods at `Callable` instances that differ only there are ambiguous for every function: dispatch does not pick by a function's signature. A method that branches on it tests `hasmethod(f, A)` in its body.
 - **A struct parameter bounded by `Callable{A, S}` holds every function:** the bound checks no signature. The constructor with a `Callable` argument checks it, by its box or its entry (§8.2).
-- **A `where` variable that only `A` or `S` names is not bound by a call,** as Julia's `detect_unbound_args` reports. Another argument binds it (`retain!`, `byrow` above), or code computes the result type as a value, `Base.promote_op(f, T)`, as `map` does ([facts §7](facts.md#7-return_type-and-reflection)).
+- **A `where` variable that only `A` or `S` names is not bound by a call:** every function is a member of every `Callable{A, S}`. A method that uses such a variable as a value (`Vector{S}(undef, n)`, a result written `::Vector{S}`) is reported where it is defined, and refused in `@enforce_fully_typed`; Julia's `detect_unbound_args` does not report it, since the argument's type names the variable. Another argument binds it (`retain!`, `byrow` above; `::Type{S}`; a destination `Vector{S}`, as `map!` takes), or a box at a stated signature (`f::Dynamic{Callable{Tuple{T}, S}}`), whose parameter is invariant; or code computes the result type as a value, `Base.promote_op(f, T)`, as `map` does ([facts §7](facts.md#7-return_type-and-reflection)).
 - **Its default erases:** a plain function is boxed, so code is compiled once per signature, not per function, Julia's own functions included (§7.8). `compiled_for(f)` compiles it for the function.
   - Where the method leaves `A` or `S` open (`byrow` above, `f::Callable` written bare), there is no signature to box at: the function is taken as it is, and the method is compiled per function (§7.8). A method that should be compiled once writes both.
 - **Several signatures** are an intersection: a box of `All{Callable{A, S}, Callable{B, R}}` is made for a function with methods at both, and a call picks the signature its argument types match.
@@ -997,7 +997,7 @@ colmap(uppercase, m, 1)                   # MethodError where the function is bo
 - A closure with a trait argument, `(u::ColTable) -> …`, is a method at the trait.
 - **Passing `f` on to a higher-order function,** `map(f, xs)`, passes the box: a call at a concrete signature, whose code is compiled once for the box. `colmap` above is bounded (§7.3).
 
-**Status:** Implemented, but for T-156 and [compiler C-146](compiler.md#deviations); keywords (`Callable{A, S, K}`): Planned.
+**Status:** Implemented (the report of an unbound variable: the library's `test/callable.jl`), but for T-156, T-185 and [compiler C-146](compiler.md#deviations); keywords (`Callable{A, S, K}`): Planned.
 
 ---
 
@@ -1348,19 +1348,21 @@ Two guarantees, asked for separately.
   - the library's box API (`unwrap`, `like`, `withfields`, `compiled_for`, `Dynamic`);
   - or a store into a slot typed by its trait.
 - **Otherwise it is a fault:** where the value is known by its trait (a box is a concrete type, no such value); where its type holds an open variable and the function is another package's. Where the function is Julia's, the call is listed ("rests on Base's `f`"); `strict_base = true` makes it a fault.
+- **No method of a function the module does not own is final in the check,** as no set's members are: other packages add both in the programs that use the module. A call in the module's own code that the check resolves at an abstract type that is no set (a field typed `S`, an assertion `x::S`, an undeclared function's abstract result) goes to the boundary pass too: where the function is Julia's it is listed ("rests on Base's `f` at …"); where it is another package's undeclared function it is a fault. The module's own function, a declared one (rule 10 holds a method to the declaration where it is defined, §6.8) and an owner-only one are settled.
 - **When:** at each module's end, for the module's own methods; a module's mode does not cover its submodules. A method defined after the end is checked with the module's entries. `check_fully_typed(M)` gives the report for any module.
 - **What it costs** (E-577): a package's precompile with the check takes 7 to 13 times as long, its image about 50 % more ([GT-39](../open-issues.md#gt-39-the-package-check-multiplies-a-packages-precompile-time)).
 
-**Status:** Implemented (gates `n83_package_check`, `n84_package_composes`), but for T-180, T-182 and T-183.
+**Status:** Implemented (gates `n83_package_check`, `n84_package_composes`, `n95_abstract_residual`), but for T-180, T-182 and T-183.
 
 ### 14.4 Packages loaded together
 
-- **The second net:** a package's precompile checks, at its own types, the code of the checked packages it adds behaviour to: a method of a function another package's checked code calls, or a membership of another package's trait. What a package's check lists as resting on a function it does not own (rule 14's residual: the entry, the function, the call at the entry's variables) is kept in its image and read by every later precompile.
-  - At each module's end during a precompile, the entries that a method of the module answers at the module's own types are checked again (`fully_typed_by_type(sig; package = true)`), and the methods at a checked package's trait at each member the module declares.
+- **The second net:** a package's precompile checks, at its own types, the code of the checked packages it adds behaviour to: a method of a function another package's checked code calls, or a membership of another package's trait. What a package's check lists as resting on a function it does not own (rule 14's residual: the entry, the function, and the call at the entry's variables or at an abstract type that is no set) is kept in its image and read by every later precompile.
+  - **Its reach is the residuals and the trait's methods, not every caller of the function.** Every other point another package can change is settled where it is changed or refused in the checked package's own check: a declared function's method is held to the declaration where it is defined (§6.8), a member's answers by its membership's check (§5.10), an owner-only function by its owner; another package's undeclared function at an open value or at an abstract type is a fault of the check (§14.3). One check per item, not one per checked package.
+  - At each module's end during a precompile, the entries that a method of the module answers at the module's own types are checked again (`fully_typed_by_type(sig; package = true)`): at the signature the module's types give the entry's variables, or at the entry's own signature for a residual at an abstract type; and the methods at a checked package's trait at each member the module declares.
   - A fault is reported to the type's owner, naming both methods; in `@enforce_fully_typed` it is refused (`AddedBehaviourError`). `check_added_behaviour(M)` runs the net in a session.
 - **An ambiguity between two packages is reported when they are loaded together,** once per pair, never refused: the user of the two packages can act on it. A membership's ambiguity is the runtime's warning at the image's load; a method's is checked for each method the loaded package brings, where its function has a method at a trait or in a fully typed module. Ambiguities among plain packages stay Julia's.
 
-**Status:** Implemented (gates `n93_added_behaviour_checked`, `n94_ambiguity_loaded_together`), but for T-184.
+**Status:** Implemented (gates `n93_added_behaviour_checked`, `n94_ambiguity_loaded_together`, `n95_abstract_residual`).
 
 ---
 
@@ -1525,7 +1527,7 @@ The rows below are where the implementation falls short of this page; the heads 
 | T-180 | [§14.3](#143-the-package-check) | A method defined after the module's end is checked with the module's entries. | It is checked alone, in a fresh check. | `TraitWorld/src/package.jl` |
 | T-181 | [§14.1](#141-the-opaque-stand-in) | An internal callee is checked at the stand-in. | An internal callee reached through a function barrier is checked at the call's abstract types. | `TraitWorld/src/package.jl` |
 | T-182 | [§14.3](#143-the-package-check) | A fault names the entries whose code reaches it. | It is attributed to every entry whose code reaches it by the check's edges; where none does, to every entry. | `TraitWorld/src/package.jl` |
-| T-183 | [§14.3](#143-the-package-check) | A value of an abstract type that is no set is checked at the boundary as a stand-in under that type. | It passes the boundary unchecked. | `TraitWorld/src/package.jl` |
-| T-184 | [§14.4](#144-packages-loaded-together) | The second net checks the code of the checked packages a package adds behaviour to. | It checks the residuals their checks kept and the methods at a trait the package joins, not every caller of the function in them; one check per item, not one per checked package. Whether rule 19 is meant this narrowly: [open issue 278](../open-issues.md#4-design). | TraitWorld `src/composing.jl` |
+| T-185 | [§6.8](#68-who-may-add-a-method), [§9](#9-functions-callable) | A method is held to its declared signature where it is defined (rule 10); a method whose `Callable`'s `S` another argument binds (`::Type{S}`, a destination `Vector{S}`) is within its own implicit declaration. | Where such a method erases (its forwarders at the kept forms), the check of its implicit declaration, at a definition in a script or a package, reports it and its forwarders as inferring `Any` at the declaration's signature (the kept forms' union), wider than `Vector{S}`; in `@enforce_fully_typed` the form is refused. A box at a stated signature (`f::Dynamic{Callable{Tuple{T}, S}}`) passes. Expected-failure check: `experiments/implementation/ft6c/diag/t185.jl` (prints the reports; `ft6c/logs/diag3.log`). | `TraitWorld/src/declared.jl` (the implicit declaration's verdict) |
+| T-183 | [§14.3](#143-the-package-check) | A value of an abstract type that is no set is checked at the boundary as a stand-in under that type. | It is read as written, at the abstract type: a call of another owner's function at it goes to the boundary pass (listed, or a fault), and a call of the module's own function or of a declared one is inferred there, not checked again at a stand-in under the type. | `TraitWorld/src/package.jl` |
 
-**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-178, T-179; T-173 to T-176; T-1 to T-114, T-120 to T-124, T-126 to T-128, T-130, T-157 to T-164.
+**Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-184; T-178, T-179; T-173 to T-176; T-1 to T-114, T-120 to T-124, T-126 to T-128, T-130, T-157 to T-164.

@@ -281,6 +281,14 @@ The plan of W-190 went through three versions, each reviewed ([the first review]
 
 A failed check ended the code that the user's MethodInstance held in its cache. A second task's inference of the same instance during the check lost the cache's insertion and was called by a closure inlined through it, so gate n70 failed (compiler C-179, its trace in `experiments/implementation/ft6b/README.md`). Three fixes from a reading did not close it: a task that waited ends code resting on ended code; a check that leaves after its answer and endings; promotion ending such code under the world counter's lock (the last two are kept). The use is now noted with the code that rests on it ([compiler §10.4](../reference/compiler.md#104-the-member-hook)).
 
+### The member hook not asked inside a generated function's expansion, replaced (2026-12-11)
+
+The compile queue was not drained inside a pure callback, where reflection is refused, so a check there could fail for where it ran (gate n84 on FT-6b's merge). It left two holes (the Opus review of 2026-12-11, item 2 (c)): dispatch at an unchecked member inside a generator's expansion still ran the hook there and kept its failure, and code compiled in the expansion could run before its uses were checked. Replaced: the hook runs as inference runs, with the pure callback's restriction lifted for its call, and its answer is kept per (member type, set), independent of the generator's world ([compiler §10.4](../reference/compiler.md#104-the-member-hook); gate `n92_member_generator`). Not taken, the minimum: a failure in a pure callback kept as no answer; the check would then never run in the expansion, and the generator's code would still run before its uses were checked.
+
+### An ending applied to code not yet filled, lost (2026-12-11)
+
+An ending of a CodeInstance another task was still inferring found the placeholder's worlds and was lost at the fill (the review's item 2 (b)). Not taken: each note acted on only by the task that noted it, once its inference returned, which changes who drains the queue. Taken: the ending is kept on the code and applied when its worlds are set, at its fill and its update ([compiler §10.4](../reference/compiler.md#104-the-member-hook); gate `n91_member_unfilled`).
+
 ### Further options not taken
 
 - **A set's candidates ordered by their declarations' file and line** (2026-12-06): a declaration evaluated without a location (`@eval` of a bare call, any generated declaration) carries `none:1`, and sorts against located ones by an accident of the path's first character (gate `n22_declared_assert`). Taken: the declarer's package by name, then declaration order ([compiler §7.2](../reference/compiler.md#72-the-split)).
@@ -379,6 +387,14 @@ Decided by the user on principled choices set against Rust, Swift and Mojo.
 
 **Terms retired:** *attribute* (of an argument at a call), *cast*, `keep`, `Kept{X}`, `kept_call`, *fallback by scope*, `first_seen`, the module option `dynamic`, `@default_compiled`.
 
+### `Callable`'s result bound by an equation, rejected (2026-12-11)
+
+Open issue 275 proposed binding `Callable{A, S}`'s `S` by an equation, `S = return_type(Self, A)`, as `eltype` binds a family's `T`, so that `mymap(f::Callable{Tuple{T}, S}, v::Vector{T})::Vector{S}` could be called with a plain closure. Rejected (the Opus review of 2026-12-11, item 3):
+- a run-time value's type (`Vector{S}`) would follow inference's precision and limits, the world (a later method of a callee) and the setting (a session's limits and a build's differ), where Julia keeps its semantics free of inference (`map` widens from the values);
+- it is a membership's parameter computed by the compiler, which [the review of FT-6's findings](../reviews/2026-12-09-ft6-findings.md) rejected (item 3);
+- dispatch binds at each call, so it needs an inference per dispatch, or a cache that a later method must invalidate.
+The case was wrong Julia (`UndefVarError` in a plain session too). The rule is [traits §9](../reference/traits.md#9-functions-callable)'s: another argument binds `S`, and a method that uses an unbound one as a value is reported where it is defined. Kept in mind, not proposed: `S` from a function's declared signature (rule 5), which is data, not inference, but needs an edge, since a narrower declaration added later would change the binding.
+
 ### `Callable` by its methods, replaced (2026-11-15)
 
 - **What it was:** a function was a member of `Callable{A, S}` where it had a method at `A` (`hasmethod`). Subtyping read the function's methods as its memberships, with a fixed point for a question that reached itself; a method definition began or ended a membership, and a call that matched no method at `Callable` held an absence edge to the function's dispatch. So dispatch picked among methods by a function argument's signature. A call of an argument declared `Callable{A, S}` was rewritten to check `A` and `S`, in every instance (C-90).
@@ -395,7 +411,8 @@ Decided by the user on principled choices set against Rust, Swift and Mojo.
 
 ### `IO`'s declared results on its contract, replaced (2026-12-11)
 
-FT-6b put Base's declared results of `write`, `read`, `unsafe_write` and `unsafe_read` on `IO`'s contract, which plain inference reads at a receiver typed `IO`: 17 plain results narrowed and the split asserted them, so a package's stream returning another type would raise where plain Julia returns its value (GT-40). The contract keeps `Any` (open issue 171), and the declarations are read where declarations are read and in a closed build ([compiler §7.5](../reference/compiler.md#75-io)). Not taken either: a check of a new method against its declaration that reads declarations (rule 10), which would also stop reporting a package's forwarding stream as wider.
+FT-6b put Base's declared results of `write`, `read`, `unsafe_write` and `unsafe_read` on `IO`'s contract, which plain inference reads at a receiver typed `IO`: 17 plain results narrowed and the split asserted them, so a package's stream returning another type would raise where plain Julia returns its value (GT-40). The contract keeps `Any` (open issue 171), and the declarations are read where declarations are read and in a closed build ([compiler §7.5](../reference/compiler.md#75-io)). Rule 10's check already reads the declarations in a method of either fully typed mode, so a package's forwarding stream is within there; in a plain module it is wider, which is silent (the Opus review of 2026-12-11, probe A).
+- **A closed build that asserts a member's result disjoint from the declaration** (2026-12-11), an assertion that always fails at run time. Replaced: the build's members by use are final, so the branch is known when the program is built, and the build refuses it and names it ([compiler §7.6](../reference/compiler.md#76-a-closed-build); gate `n89_declared_disjoint`). A branch that is only wider keeps the assertion.
 
 ### Further options not taken
 
