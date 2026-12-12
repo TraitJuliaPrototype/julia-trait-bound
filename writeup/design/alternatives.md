@@ -426,6 +426,10 @@ FT-6b put Base's declared results of `write`, `read`, `unsafe_write` and `unsafe
 
 FT-6 made `Number`, `AbstractChar` and `AbstractString` members of `Equatable`, so that `x == y` at any number or string is a `Bool` in fully typed code. A membership at an open abstract type takes every type anyone declares under it: Symbolics' `Num <: Real`, whose `==` returns an expression, could not comply with either of `==`'s declarations, and could leave neither set (the Fable review of 2026-12-11, finding 7). Replaced: the members are Base's concrete types and closed families, a package's type joins by `@implement`, and a concept such as "a number" that combines properties is a trait of its own ([traits §10.4](../reference/traits.md#104-bases-declared-signatures)). `Number` promises nothing code can rely on, which is why generic numeric code did not compose; the design does not restore that promise by fiat.
 
+### A `TraitBase` with functions of its own, rejected
+
+A wrapper of Base for fully typed code, with its own `show`, `iterate`, `getindex`, `==`, would let the wrapper be typed without touching Base. It splits the ecosystem: Base's functions are every package's extension points, so a type would need its methods in both, and plain code and fully typed code would no longer share them (the design note, rule 21). Taken instead: Base's own functions get declared signatures, and the surface is a namespace that re-exports them, so seeing only the surface costs no method twice ([traits §10.5](../reference/traits.md#105-the-fully-typed-surface-traitbase)).
+
 ### Further options not taken
 
 - **A cache in place of the `Dynamic` split:** not an option. The split is the only path that inlines and types each branch's result; a cache can only make the fallback cheaper.
