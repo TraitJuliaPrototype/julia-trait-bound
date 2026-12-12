@@ -220,7 +220,7 @@ Between G-6 (fully typed packages compose, checked at their definition) and G-4 
   - (a) read the narrowing tests from the closed check's own inference, one inference per entry instead of a second plain reading per entry and branch;
   - (b) a cache shared by a module's readings, each reading's top frame kept unoptimized (PE-38: `ODECore` 76 s to 24 s; as built, it lost 3 of `TableCore`'s 4 narrowed tests);
   - (c) failing both, the check runs in the package's tests, not at its precompile.
-- (a) is the principled one: one inference answers both questions.
+- (a) is the principled one: one inference answers both questions. It is implemented on the branches of W-192's stage FT-S1, with the fixes of the Fable review's findings 1 to 4, not merged (E-578): `ODECore`'s check at its precompile ×13.6 (the control on the same node ×12.6) with 59 narrowed branches, where the fixes add 27; `TableCore` ×3.1 (control ×4.5). Each narrowed branch is a closed check of its own: one check for all of a depth's branches is the next proposal, after a profile ([the stage's README](../experiments/implementation/fts1/README.md)).
 
 ## 3. The agent's choices
 
