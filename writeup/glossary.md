@@ -77,6 +77,7 @@ The precedents come from the research in [`record/other-languages-research-2026-
 [Trait](#trait) ·
 [Trait code and plain code](#trait-module) ·
 [Trait module](#trait-module) ·
+[`TraitBase`, the fully typed surface](#traitbase-the-fully-typed-surface) ·
 [Type value as a member](#type-value-as-a-member) ·
 [World and world age](#world-and-world-age) ·
 [Wrapper: `compiled_for(x)`](#wrapper-compiled_forx)
@@ -340,6 +341,12 @@ The precedents come from the research in [`record/other-languages-research-2026-
 - **Here:** a module declared `@trait_module`: its methods are compiled by facts (`facts`), it refuses unbounded methods at traits (`bounded`) and pirates of its own (`no_pirates`), and the functions it neither exports nor declares `public` are [owner-only](#owner-only-function) (`owner_only`). Its code is **trait code**; code compiled under Julia's own rules is **plain code**.
 - **Origin:** the project's term, on Julia's per-module compiler options (`Base.Experimental.@compiler_options`), which exist for settings such as `optimize` and `infer`.
 - **Defined in:** [traits §13](reference/traits.md#13-scopes-trait-modules); the module option: [compiler §2.1](reference/compiler.md#21-the-module-option).
+
+### `TraitBase`, the fully typed surface
+
+- **Here:** the module that exports what fully typed code may call of Base and the standard libraries: Base's functions with declared signatures, Base's traits and BaseTraits' traits, each the same object as in Base. A trait module declared `surface = TraitBase` sees only it, and the package check stops at each call into it.
+- **Origin:** the project's.
+- **Defined in:** [traits §10.5](reference/traits.md#105-the-fully-typed-surface-traitbase), [§13](reference/traits.md#13-scopes-trait-modules), [§14.3](reference/traits.md#143-the-package-check).
 
 ### Package extension
 

@@ -1109,6 +1109,33 @@ total(Shape[Circle(1.0), Square(2.0)])    # a Vector{Shape}
 
 **Status:** Implemented (gates `n86_base_declared`, `n19_io_trait`), but for T-188.
 
+### 10.5 The fully typed surface: `TraitBase`
+
+```julia
+module Shapes
+using TraitWorld, TraitBase
+@enforce_fully_typed @trait_module surface = TraitBase
+@trait Shape begin
+    area(s::Shape)::Float64
+end
+total(xs::Iterable{<:Shape}) = sum(area, xs)      # every call in the surface
+end
+```
+
+- **`TraitBase` is the surface of Base and the standard libraries for fully typed code.** It exports Base's functions that have declared signatures (§10.4), Base's traits (`Equatable`, `BoolLike`, `IntegerLike`, `HasTLength`, `HasLength`) and BaseTraits' traits (§10.1).
+- **It defines no function of its own.** Each name is the same object as in Base, so a package's method of `show`, `iterate` or `==` is Base's, and plain code and fully typed code share it.
+- **A standard library joins by a submodule on the same terms:** `TraitBase.LinearAlgebra` (`Solvable`, `LinearOp`, the declared functions of LinearAlgebra), `TraitBase.Dates`.
+- **What enters the surface:** a declared signature whose methods in Base and the standard library are within it (§6.8), checked by Base's gate. A declaration Base breaks stays out until Base is fixed or the declaration is widened.
+- **What it holds grows in tiers:**
+  - iteration, with its state typed by the trait, and Base's trait functions (`IteratorSize`, `IteratorEltype`, `IndexStyle`);
+  - indexing and containers (`getindex`, `setindex!`, `similar`, `map`, `reduce`, `push!`);
+  - a numeric trait, whose members join by `@implement` (§10.4: an open abstract type is no member);
+  - `string` and `convert`;
+  - the standard libraries the ports use: LinearAlgebra, Dates, Random, Printf, Statistics.
+- **A trait module may see only the surface:** `@trait_module surface = TraitBase` (§13). The package check then stops at each call into it (§14.3).
+
+**Status:** Planned. Base's declared signatures and the traits it would export exist (§10.1, §10.4); the module, the option and the tiers do not.
+
 ## 11. Checks and errors
 
 ### 11.1 When checks run
@@ -1260,7 +1287,8 @@ end
   - **`bounded`:** an unbounded method at a trait argument is refused (§7.3);
   - **`no_pirates`:** a pirate is refused (§12.2);
   - **`owner_only`:** each function of the module that it neither exports nor declares `public` is owner-only, but for its traits' operations (§12.2).
-- Each is on unless written otherwise (`@trait_module bounded = false`).
+  - **`surface = M`** (off unless written): the module sees of Base, Core and the standard libraries only what the surface `M` exports, `TraitBase` (§10.5). A name the module uses that is bound there and not in the surface is a fault at the module's end, named at its line: "`Base.similar` is not in the fully typed surface". A qualified `Base.f` is one too, and so is a syntax whose lowering calls a function outside the surface (indexing, iteration, `a == b`).
+- The first four are on unless written otherwise (`@trait_module bounded = false`).
 - **No option decides how a trait argument is compiled:** the value's type does (§7.5).
 - A method may set an option for itself: `@bounded f(…) = …`, `@facts f(…) = …`; `@unbounded f(…) = …` exempts it from `bounded` (§7.3).
 - The module's statements are Julia's; nothing is rewritten. Revise and other tools that read a module by its statements see an ordinary module.
@@ -1268,7 +1296,7 @@ end
 - Concreteness and fully typed mode (§14) take the same places: before `@trait_module`, for the module; before a method, for it.
 - Traits, memberships and methods at traits work in any module; a scope decides only these options.
 
-**Status:** Implemented.
+**Status:** Implemented; the option `surface`: Planned (§10.5).
 
 ---
 
@@ -1360,10 +1388,14 @@ Two guarantees, asked for separately.
   - or a store into a slot typed by its trait.
 - **Otherwise it is a fault:** where the value is known by its trait (a box is a concrete type, no such value); where its type holds an open variable and the function is another package's. Where the function is Julia's, the call is listed ("rests on Base's `f`"); `strict_base = true` makes it a fault.
 - **No method of a function the module does not own is final in the check,** as no set's members are: other packages add both in the programs that use the module. Another package's method at such a call can change whether the call resolves, past the methods inference splits, and its result, which the code after it reads. In a program's build a call at a value read from a closed site branches over the types counted there ([compiler §7.6](compiler.md#76-a-closed-build)), and only a site the build cannot close leaves the call to the function's methods. The check lists every such call until a site's closure is known to it ([compiler C-180](compiler.md#deviations)). A call in the module's own code that the check resolves at an abstract type that is no set (a field typed `S`, an assertion `x::S`, an undeclared function's abstract result) goes to the boundary pass too: where the function is Julia's it is listed ("rests on Base's `f` at …"); where it is another package's undeclared function it is a fault. The module's own function, a declared one (rule 10 holds a method to the declaration where it is defined, §6.8) and an owner-only one are settled.
+- **The check stops at a declaration.** A call whose argument types lie within one declared signature is settled by it: the check takes the declared result and does not infer the callee. This holds for a declared function (§6.5), a call into the surface (§10.5) among them, and for an entry of a fully typed module whose package check passed with the same versions of its dependencies.
+  - The callee's residuals carry up to the caller's check as its own: the calls it rests on Base for, and the points another package can change (§14.4).
+  - A call outside every declared signature of its function is a fault, as in the boundary pass.
+  - So a module that sees only the surface is checked in its own code and at the types it passes at each call; Base's generic code is not inferred at its stand-ins.
 - **When:** at each module's end, for the module's own methods; a module's mode does not cover its submodules. A method defined after the end, by the module or by any other (a pirate, §12.2), is checked with the entries of the function's owner whose check reached its function. The owner's own method is refused under `@enforce_fully_typed`; another module's method is refused where that module is in `@enforce_fully_typed`, and reported to it otherwise, naming both methods: the owner is not named at fault. `check_fully_typed(M)` gives the report for any module.
 - **What it costs** (E-577): a package's precompile with the check takes 7 to 13 times as long, its image about 50 % more ([GT-39](../open-issues.md#gt-39-the-package-check-multiplies-a-packages-precompile-time)).
 
-**Status:** Implemented (gates `n83_package_check`, `n84_package_composes`, `n95_abstract_residual`), but for T-180, T-182 and T-183.
+**Status:** Implemented (gates `n83_package_check`, `n84_package_composes`, `n95_abstract_residual`), but for T-180, T-182 and T-183; the check that stops at a declaration: Planned (§10.5). Today a declared function's call is followed into its method where one method takes it, and is otherwise settled by its declaration.
 
 ### 14.4 Packages loaded together
 
