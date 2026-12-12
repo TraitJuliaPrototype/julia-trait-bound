@@ -1133,6 +1133,11 @@ end
   - `string` and `convert`;
   - the standard libraries the ports use: LinearAlgebra, Dates, Random, Printf, Statistics.
 - **A trait module may see only the surface:** `@trait_module surface = TraitBase` (§13). The package check then stops at each call into it (§14.3).
+- **A package's own surface covers what `TraitBase` does not yet hold:** a fully typed module whose functions are its own, each with a declared signature, each calling Base.
+  - Its package check reaches into Base once, at those signatures. A module restricted to `TraitBase` may import it, and the check stops at its declarations as at the surface's.
+  - It settles the calls into Base inside it at concrete types, or under a trait whose members it controls. At an open abstract type the inner call stays a residual (§14.3), named at that one place.
+  - Its functions are its own, not Base's extension points: a type that wants its own behaviour still adds a method to Base's function. Its traits take no multi-argument function of Base's as an operation (§10.4).
+  - Each such package names a declaration the surface lacks; the surface takes it in a later tier, and the package is then no longer needed.
 
 **Status:** Planned. Base's declared signatures and the traits it would export exist (§10.1, §10.4); the module, the option and the tiers do not.
 
