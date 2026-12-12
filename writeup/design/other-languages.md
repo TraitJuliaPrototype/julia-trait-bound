@@ -4,7 +4,7 @@ A chapter of the [rationale](../design.md): how the design's main choices compar
 
 **Sources.**
 - The research behind it is [`../record/other-languages-research-2026-10-16.md`](../record/other-languages-research-2026-10-16.md), from primary sources: Stroustrup's HOPL papers and WG21 papers, Rust RFCs, Swift Evolution proposals, Mojo's changelogs and proposals. A claim about another language points there or carries a link. This chapter does not repeat that research.
-- Sections 10, 11 and 13 cite primary sources directly (section 13: the documentation and source of the Rust crates `csv`, `arrow` and `polars`, read 2026-12-08): the Swift repository's documents and standard library, the Rust reference and the Rust book. Section 12 rests on [`../record/incremental-precedents-research-2026-10-27.md`](../record/incremental-precedents-research-2026-10-27.md).
+- Sections 10, 11 and 13 cite primary sources directly (section 13: the documentation and source of the Rust crates `csv`, `arrow` and `polars`, read 2026-12-08): the Swift repository's documents and standard library, the Rust reference and the Rust book. Section 12 rests on [`../record/incremental-precedents-research-2026-10-27.md`](../record/incremental-precedents-research-2026-10-27.md). Section 14 cites the standard libraries' documentation and source, Swift Evolution proposals, Rust RFCs and WG21 papers directly; its quotes are in [`../record/other-languages-research-2026-12-12.md`](../record/other-languages-research-2026-12-12.md).
 - The research's "Ours" column describes the design of its own date. This chapter's column is the design of the references ([`alternatives.md`](alternatives.md#claims-withdrawn)).
 - A number about this design is from [the evidence](evidence.md), cited by its experiment (E-n).
 
@@ -29,6 +29,7 @@ A chapter of the [rationale](../design.md): how the design's main choices compar
 11. Heterogeneous collections
 12. Compiled code kept across sessions: what a stored entry rests on
 13. A table read from a file: types the data decides
+14. The standard library's traits: equality, hashing and order; iteration; numbers; conversion and printing
 - What the choices cost
 - Other options considered (on the alternatives page)
 - Predictions from other languages, and their status
@@ -449,6 +450,198 @@ How other compilers decide that code compiled earlier is still valid, against th
 - **A transformation is a function, not a tree:** DataFrames' API passes functions, so a function is a `Callable` erased where it enters the library, Polars' path for a user's function.
 - **Where it stands:** the forks' program does not build yet (E-566, [open issue 269](../open-issues.md#the-ports)); the work is W-191.
 
+## 14. The standard library's traits
+
+**The question:** which traits a standard library defines for equality, order, iteration, numbers, conversion and printing; what each promises; and what the languages repaired later. It comes before the tiers of the fully typed surface `TraitBase` are designed ([traits §10.5](../reference/traits.md#105-the-fully-typed-surface-traitbase)).
+- Each sub-section gives what the others do, what went wrong or was repaired, and **proposals for traits §10**, numbered through the section. A proposal names the tier it affects and what it would change in §10.1 (BaseTraits), §10.4 (Base's declared signatures) or §10.5 (the surface).
+- The proposals are not in force: the references and the decision log decide them. Section 14.5 ranks them by tier.
+- The quotes and the full list of sources are in [`../record/other-languages-research-2026-12-12.md`](../record/other-languages-research-2026-12-12.md). A claim marked *(from memory)* was not checked against a source.
+
+### 14.1 Equality, hashing and order
+
+**What the others define.**
+
+| Concept | Rust | Swift | C++20 | Haskell | Mojo | Julia's Base |
+|---|---|---|---|---|---|---|
+| Equality with no law at floats | `PartialEq<Rhs>`: symmetric, transitive, "a partial equivalence relation" | — | `==`, its result `boolean-testable` | — | — | `==`: IEEE (`0.0 == -0.0`, `NaN != NaN`); `missing` with `missing` |
+| An equivalence relation | `Eq`, a marker on `PartialEq`; floats are no members | `Equatable`: reflexive, symmetric, transitive, "equality implies substitutability"; floats are members, NaN documented apart | `equality_comparable`: modeled "only if" `==` is equality; `double` satisfies it | `Eq`: laws in the documentation, none in the Report | `Equatable`: no laws stated | `isequal`: "an equivalence relation"; NaN equals NaN, `-0.0` differs from `0.0`; falls back to `==` |
+| Hashing | `Hash`, no supertrait; the law "`k1 == k2 -> hash(k1) == hash(k2)`" stated in `Hash` and `HashMap` | `Hashable: Equatable`; equal values "must feed the same values to `Hasher`" | not studied | not studied | `Hashable`, no supertrait; the law a note | `hash`: "`isequal(x,y)` must imply that `hash(x) == hash(y)`" |
+| A total order | `Ord: Eq + PartialOrd`; floats are no members; `f64::total_cmp`, IEEE totalOrder, a method | `Comparable: Equatable`, a strict total order; "exceptional values need not take part"; `isTotallyOrdered(belowOrEqualTo:)` | `totally_ordered`; `std::strong_order`, IEEE totalOrder for floats | `Ord`: comparability, transitivity, reflexivity, antisymmetry | `Comparable: Equatable`, `__lt__` required | `isless`: "a fixed total order (defined together with `isequal`)"; NaN after every number, `missing` last |
+| A partial order | `PartialOrd`; `partial_cmp` returns `None` at NaN | — | `<=>` gives `partial_ordering` for floats, with `unordered` | — | — | `<`: "a partial order" at floats; falls back to `isless` |
+| Derived | `#[derive]`, per trait | synthesized on opt-in, in the type's declaration | defaulted `==` and `<=>` | `deriving` | `__eq__` by reflection over the fields | `==` falls back to `===` |
+
+Sources: Rust's [`PartialEq`](https://doc.rust-lang.org/std/cmp/trait.PartialEq.html), [`Hash`](https://doc.rust-lang.org/std/hash/trait.Hash.html), [`HashMap`](https://doc.rust-lang.org/std/collections/struct.HashMap.html), [`PartialOrd`](https://doc.rust-lang.org/std/cmp/trait.PartialOrd.html), [`Ord`](https://doc.rust-lang.org/std/cmp/trait.Ord.html), [`f64::total_cmp`](https://doc.rust-lang.org/std/primitive.f64.html#method.total_cmp); Swift's [`Equatable.swift`](https://github.com/swiftlang/swift/blob/main/stdlib/public/core/Equatable.swift), [`Hashable.swift`](https://github.com/swiftlang/swift/blob/main/stdlib/public/core/Hashable.swift), [`Comparable.swift`](https://github.com/swiftlang/swift/blob/main/stdlib/public/core/Comparable.swift), [`FloatingPoint.swift`](https://github.com/swiftlang/swift/blob/main/stdlib/public/core/FloatingPoint.swift), [SE-0185](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0185-synthesize-equatable-hashable.md); C++'s [`equality_comparable`](https://en.cppreference.com/w/cpp/concepts/equality_comparable), [`totally_ordered`](https://en.cppreference.com/w/cpp/concepts/totally_ordered), [`partial_ordering`](https://en.cppreference.com/w/cpp/utility/compare/partial_ordering), [`std::strong_order`](https://en.cppreference.com/w/cpp/utility/compare/strong_order); Haskell's [`Data.Eq`](https://hackage-content.haskell.org/package/base-4.22.1.0/docs/Data-Eq.html), [`Data.Ord`](https://hackage-content.haskell.org/package/base-4.22.1.0/docs/Data-Ord.html); Mojo's [`Equatable`](https://mojolang.org/docs/std/builtin/comparable/Equatable), [`Hashable`](https://mojolang.org/docs/std/hashlib/hash/Hashable), [`Comparable`](https://mojolang.org/docs/std/builtin/comparable/Comparable); Julia's [`isequal`, `isless`, `hash`](https://docs.julialang.org/en/v1/base/base/), [`==`, `<`](https://docs.julialang.org/en/v1/base/math/).
+
+**Julia has both relations as functions; the others need two traits for them.**
+- `==` is Rust's `PartialEq`, with a third value for `missing`. `isequal` with `hash` is Rust's `Eq` with `Hash`. `isless` is `Ord`, `<` is `PartialOrd`.
+- **Floats:** Rust keeps them out of `Eq`, `Hash` and `Ord`: an `f64` is no `HashMap` key, and a sort of floats passes `total_cmp` by hand. Swift and Haskell make floats members of their equivalence and order, and the law fails at NaN. Julia's `isequal` and `isless` are total at `Float64`, with the law.
+- So a trait of Julia's for keys or for sorting can admit `Float64` and keep its law. Rust's cannot admit it, and Swift's and Haskell's cannot keep the law.
+
+**What went wrong, or was repaired.**
+- **A law across functions breaks at a wrapper that forwards some of them.** Rust's `Borrow<T>` promises that "`Eq`, `Ord` and `Hash` must be equivalent for borrowed and owned values": `HashMap::get` finds a `String` key from a `&str` on that promise. A case-insensitive string "must not, in fact, implement `Borrow<str>`"; it offers `AsRef<str>`, "which doesn't carry any extra requirements" ([`Borrow`](https://doc.rust-lang.org/std/borrow/trait.Borrow.html)). This design met the same case: the Opus review of FT-S2 (finding U3) found that `Equatable`'s box opened `==` to its object but not `isequal` and `hash`. So `isequal(box(2), 2)` held while the hashes differed, and a `Dict` missed its key. The kept forms forward all three ([traits §10.4](../reference/traits.md#104-bases-declared-signatures)).
+- **Hashing by hand is weak.** With Swift's `hashValue` each type had to "distill these components down into a single integer value", which gave clustered values and hash flooding. In `hash(into:)` a type names only "the parts of a type that should contribute to the hash value", and the library's `Hasher` mixes them ([SE-0206](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0206-hashable-enhancements.md)). Julia's `hash(x, h::UInt)` has this shape.
+- **Equality derived from an order is slow.** C++20 first generated `==` from `<=>`. [P1185](http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2019/p1185r2.html) ("<=> != ==") separated them, because a `<=>`-based `==` on vectors cannot "short-circuit early on size differences", and tests do not notice. Mojo's documentation warns that the comparisons derived from `__lt__` "can be potentially inefficient".
+- **A result other than `Bool` in a branch.** C++ admits any `boolean-testable` result, and needed [P1964](http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2020/p1964r2.html) to forbid a type that brings its own `&&` or `||` ([`boolean-testable`](https://en.cppreference.com/w/cpp/concepts/boolean-testable)). Rust, Swift and Mojo fix `==`'s result to `Bool`.
+- **Equality by fields, by default or on request.** Julia's default `==` is `===`; a request to compare an immutable's fields by `==` has been open for years ([julia#4648](https://github.com/JuliaLang/julia/issues/4648)). Swift synthesizes `==` and `hash(into:)` only on opt-in in the type's declaration, so that types "cannot accidentally 'fall into' conformances" (SE-0185). Rust derives on request; "you won't need to worry about upholding this property when deriving both `Eq` and `Hash`". Mojo's reflection default warns about NaN fields.
+- **A law no compiler checks is a logic error with a bounded effect.** Rust: the behaviour "is not specified, but ... must ensure that such logic errors do _not_ result in undefined behavior", and for `HashMap` it "will be encapsulated to the `HashMap` that observed the logic error". C++: a type "satisfies but does not model" a concept ([\[concepts.equality\]](https://eel.is/c++draft/concepts.equality)). Haskell tests laws by property: [`quickcheck-classes`](https://hackage-content.haskell.org/package/quickcheck-classes) offers "QuickCheck properties to ensure that typeclass instances adhere to the set of laws".
+- **A container is a member where its elements are.** Swift's conditional conformance `extension Array: Equatable where Element: Equatable` lets `[[Int]] == [[Int]]` compile ([SE-0143](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0143-conditional-conformances.md)). Haskell writes `instance Eq a => Eq [a]` *(from memory)*.
+
+**Proposals for traits §10.**
+1. **The equality family is one unit at a kept form, read from the contract.** A kept form either is a value of its own for `==`, `isequal`, `hash` and `isless` alike (§8.3), or stands for its object in all four: Rust's `AsRef` against `Borrow`. It stands for its object exactly at a trait whose contract names one of the family. Then the forwarders of the whole family follow from the contract, not from a list kept beside it. Gate `n100_equality_family` becomes the law test of proposal 7. *Tier:* every tier with a trait over the family (proposals 2, 4). *Changes:* §10.4's paragraph on `Equatable`'s kept forms states the rule for every such trait; §8.3 refers to it.
+2. **A hashing trait on `isequal` and `hash`, its law in the contract** (the name is open; `Hashable` would do, since `Keyed` is BaseTraits' dictionary trait). The operations are `isequal(a, b::Self)::Bool` and `hash(a, h::UInt)::UInt`. The contract: `isequal` is an equivalence relation, `isequal(a, b)` implies `hash(a) == hash(b)`, and neither changes while a value is a key. Its members are Base's types whose `isequal` and `hash` are Base's, `Float64` and `Missing` included. It does not refine `Equatable`: Julia's law is on `isequal`, not on `==` as Swift's is. `Dict` and `Set` bound their keys by it in fully typed code. A declared signature types `isequal` already. What the trait adds is that the two functions agree: rule 23's case of "several functions must agree". *Tier:* containers. *Changes:* a row in §10.1, or in §10.4 if Base owns it as it owns `Equatable`; §10.5's container tier names it as the key bound.
+3. **`Equatable`'s contract says it promises a `Bool` and no law.** As defined, `Equatable` is Rust's `PartialEq` with a `Bool` result, not Swift's `Equatable`: `==` at `Float64` is not reflexive, and equates values `isequal` tells apart (`0.0 == -0.0`). Its members stay. Its contract states that code needing an equivalence (removing duplicates, memoizing, a key) uses `isequal` or the trait of proposal 2. *Tier:* none (the trait is built). *Changes:* a sentence in §10.4. The porting guidance for GT-41 names `isequal` for this reason.
+4. **An order trait on `isless`, consistent with `isequal`.** The contract: for members, exactly one of `isless(a, b)`, `isless(b, a)` and `isequal(a, b)` holds, and `isless` is transitive: Julia's own documentation of `isless`. Its members include `Float64` (NaN last, `-0.0` before `0.0`), which Rust's `Ord` excludes. Equality is not derived from the order (P1185), and `<` stays IEEE and outside the trait: sorting code calls `isless`, as Base's `sort` does. Rule 22 already notes that `isless` has no method at every type and needs a trait before generic code calls it at an unbounded variable. *Tier:* sorting (the containers and sorting tier). *Changes:* a row in §10.1, or §10.4 if Base's; §10.5 names it in the sorting tier.
+5. **Containers are members where their elements are,** declared as families with a bounded variable (§5.8): `Equatable` for `Array{T, N} where {T <: Equatable}`, `Tuple`s and `Pair`s of members; likewise for the traits of proposals 2 and 4. §10.4 leaves arrays and tuples out because `[missing] == [missing]` is `missing`; the bound on the element keeps `Missing` out, as Swift's conditional conformance does. Each member is checked at its first use, by inferring Base's `==` at it. *Tier:* containers. *Changes:* §10.4's list of `Equatable`'s members.
+6. **The equality family derived by fields, as one unit, on the owner's opt-in.** A membership option of the library defines `==`, `isequal` and `hash` together from the fields, so the law holds by construction: Rust's derive, Swift's synthesis in the type's declaration. It answers julia#4648 for trait code without changing plain Julia's default. *Tier:* none; a convenience of the library, as `by field` is. *Changes:* a line in §10.4, and a form in §5.
+7. **A trait's laws are contract text with a test, and code does not rely on them for memory safety.** Each trait of §10.1 and §10.4 lists its laws: equivalence, the hash law, the order, `length`'s count, the repeat clause. A law broken is a member's fault with a bounded effect, never memory unsafety: trait code does not elide a bounds check on a law alone, as §10.1 already says for `length` and Rust says for `ExactSizeIterator`. The library offers a law test per trait over sample values (Haskell's property tests; U3's recommended gate). A gate runs it over Base's members. *Tier:* every tier. *Changes:* §10.1's bullet "A contract states what a membership's check cannot verify" grows into the rule; a test function in the library.
+
+### 14.2 Iteration and collections
+
+**What the others define.**
+- **Rust** ([`Iterator`](https://doc.rust-lang.org/std/iter/trait.Iterator.html), [`IntoIterator`](https://doc.rust-lang.org/std/iter/trait.IntoIterator.html), [`ExactSizeIterator`](https://doc.rust-lang.org/std/iter/trait.ExactSizeIterator.html), [`TrustedLen`](https://doc.rust-lang.org/std/iter/trait.TrustedLen.html), [`FusedIterator`](https://doc.rust-lang.org/std/iter/trait.FusedIterator.html)):
+  - The iterator is the state, and is used up. `type Item` is an associated type. A `for` loop takes `IntoIterator`, whose `type IntoIter` names the state's type. A collection iterates again by `IntoIterator` for `&Vec<T>` (items `&T`).
+  - After `None`, `next` "may or may not eventually start returning `Some(Item)` again". The marker `FusedIterator` promises it does not, and the documentation advises calling `fuse()` rather than bounding by the marker.
+  - Length: `size_hint` "must not be trusted to e.g., omit bounds checks in unsafe code". `ExactSizeIterator` is "a safe trait and as such does _not_ and _cannot_ guarantee that the returned length is correct". The promise unsafe code may rely on is `TrustedLen`, an `unsafe trait`, nightly only. `ExactSizeIterator` leaves out the ranges of `u64` and `i64`.
+- **Swift** ([`Sequence.swift`](https://github.com/swiftlang/swift/blob/main/stdlib/public/core/Sequence.swift), [`Collection.swift`](https://github.com/swiftlang/swift/blob/main/stdlib/public/core/Collection.swift), [`RandomAccessCollection.swift`](https://github.com/swiftlang/swift/blob/main/stdlib/public/core/RandomAccessCollection.swift)):
+  - `Sequence` "makes no requirement on conforming types regarding whether they will be destructively consumed by iteration". For a second pass the documentation says to "add conformance to the `Collection` protocol", which "is guaranteed to be *multipass*".
+  - Associated types: `Element`, `Iterator` (which "encapsulates its iteration state"), `Index`, `SubSequence`, `Indices`.
+  - Length: `underestimatedCount` on a sequence. `count` is O(n) on a `Collection` and O(1) on a `RandomAccessCollection`.
+  - A `String`'s index is its own type, not an integer *(from memory)*.
+- **C++20 ranges** ([`input_iterator`](https://en.cppreference.com/w/cpp/iterator/input_iterator), [`forward_iterator`](https://en.cppreference.com/w/cpp/iterator/forward_iterator), [`sized_range`](https://en.cppreference.com/w/cpp/ranges/sized_range)):
+  - `input_range` is single pass. `forward_range` adds "the multi-pass guarantee".
+  - Each concept also needs a tag, `derived_from<ITER_CONCEPT<I>, forward_iterator_tag>`: a declared category beside the structural check.
+  - `sized_range` promises `ranges::size` in "amortized constant-time". `disable_sized_range` opts out a type whose `size` does not meet that promise. A single-pass sized range "may support a call to size only before the first call to begin".
+- **Julia** ([the manual, interfaces](https://docs.julialang.org/en/v1/manual/interfaces/)):
+  - `iterate(c)` and `iterate(c, state)`, the state "generally considered an implementation detail".
+  - Base's trait functions (Holy traits) `IteratorSize` (`HasLength`, `HasShape{N}`, `IsInfinite`, `SizeUnknown`), `IteratorEltype` and `IndexStyle` describe a type by a value.
+  - Stateful iterators exist (`Channel`, `eachline`, `Iterators.Stateful`); they "must" define `isdone`, or `isempty` and `zip` "may mutate the iterator". The manual does not say whether iteration repeats.
+
+**What went wrong, or was repaired.**
+- **Swift and C++ put single pass at the base and multi pass above it.** Swift's documentation warns not to assume that two loops over a sequence restart. C++20 drops `equality_comparable` from input iterators, "since input iterators are typically compared with sentinels". That C++20 lets them be move-only (P1207) is *(from memory)*.
+- **A length promise that memory safety rests on needs an opt-in of its own.** Rust keeps three levels (`size_hint`, `ExactSizeIterator`, `unsafe TrustedLen`). C++ needs `disable_sized_range` for types whose `size` is not cheap. Julia's `IteratorSize` says `HasLength` for a `String`, whose `length` is O(n).
+- **Associated types are declared, not left untyped.** All three type the state: Rust's `IntoIter`, Swift's `Iterator`, C++'s `iterator_t<R>`.
+
+**Against the design.** `Iterable{T}`'s contract says iteration repeats and leaves `c` unchanged, and types the state `Any`. `HasTLength{L}` promises `length` in constant time. `Indexable{T}` has `Int` positions from `firstindex` (§10.1). Base's trait functions are not declared, which T-193 records.
+
+**Proposals for traits §10.**
+
+8. **`Iterable{T}` is single pass; the repeat clause is a refinement.**
+   - `Iterable{T}`: `iterate(c)`, `iterate(c, s)`, the lowering's `for`. Its contract promises one pass.
+   - A refinement (the name is open: `Reiterable{T}`) adds "iteration repeats and leaves `c` unchanged".
+   - Base's collections join the refinement. `Indexable{T}` refines it. `Channel`, `EachLine`, `Iterators.Stateful` and a reader's rows join `Iterable{T}` only.
+   - As §10.1 stands, a `for` over a `Channel` in fully typed code has no trait to bound it, since the repeat clause excludes the channel. That is Swift's and C++'s reason for the order.
+   - Code that iterates once bounds by `Iterable`; code that iterates twice (a two-pass variance) bounds by the refinement.
+   - *Tier:* iteration, the first for soundness.
+   - *Changes:* §10.1's `Iterable` row loses the repeat clause, a new row gets it, and the members are split. **This contradicts the current repeat clause.**
+9. **The state is an associated type the member's owner declares,** as `lengthtype` is for `HasTLength`.
+   - The state's type is a parameter defined by an equation, `S = iterstate(Self)`. The member's check compares it with the result `iterate(c)` infers. `iterate(c, s::S)` is then typed by the trait, as §10.5 and rule 23 ask.
+   - Bounds leave it open, as `HasLength` leaves `L` open: code still writes `Iterable{<:Shape}`.
+   - Declared rather than inferred, as Rust's `IntoIter` is. That Swift's inference of associated types costs its type checker is *(from memory)*.
+   - *Tier:* iteration.
+   - *Changes:* §10.1's `Iterable` row (its state `S` in place of `Any`), and the families that declare `iterstate` for Base's types.
+10. **Base's trait functions are declared signatures with small unions of results, and a membership's check reads them.**
+    - The declarations: `IteratorSize(::Type)::Union{HasLength, HasShape, IsInfinite, SizeUnknown}`, `IteratorEltype(::Type)::Union{HasEltype, EltypeUnknown}`, `IndexStyle(::Type)::Union{IndexLinear, IndexCartesian}`. Each has a fallback at every type, so rule 22 applies.
+    - At an opaque stand-in a branch on the result is a case analysis over a few singletons, not a call that may find no method: the residual T-193 names, made finite.
+    - The checks: a member of `HasTLength` whose `IteratorSize` is `SizeUnknown` or `IsInfinite` is refused at its check.
+    - `HasTLength` keeps its constant-time promise, which Julia's `IteratorSize` does not make. That confirms §10.1, where a string is no `HasLength`: Swift's `count` and C++'s `sized_range` draw the same line.
+    - Like C++'s `ITER_CONCEPT` tag, the membership is the declaration of a category, and the trait function is read beside it.
+    - *Tier:* iteration with Base's trait functions.
+    - *Changes:* §10.4 lists the three declarations; §10.1 adds the consistency checks. It would retire the Holy-trait part of T-193.
+
+**What the others confirm.**
+- `Indexable`'s integer positions and a string outside `Indexable` match Swift's choice of an opaque `String` index.
+- `HasTLength{L}` with its bound written where it is needed is Rust's associated type (rule 22 already cites it).
+- Rust's `FusedIterator` has no counterpart to propose: the caller of `iterate` holds the state, and a call after `nothing` is outside the contract.
+- A generator's element type stays `Any` where Base's `IteratorEltype` says `EltypeUnknown`. None of the other languages has the case, since their element type is static. It belongs to the values Julia decides by inference (facts §2.1), and is no proposal here.
+
+### 14.3 Numbers
+
+**What the others define.**
+- **Swift** ([SE-0104](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0104-improved-integers.md), [SE-0233](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0233-additive-arithmetic-protocol.md), [SE-0067](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0067-floating-point-protocols.md), [SE-0246](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0246-mathable.md)):
+  - The hierarchy: `AdditiveArithmetic` (`zero`, `+`, `-`) under `Numeric` (`*`; `: Equatable, ExpressibleByIntegerLiteral`), then `SignedNumeric`, `BinaryInteger`, `FixedWidthInteger`, `SignedInteger`, `UnsignedInteger`.
+  - Floats: `FloatingPoint: SignedNumeric, Strideable, Hashable` and `BinaryFloatingPoint`.
+  - The associated type `Magnitude` holds the absolute value of any value of `Self`.
+  - `BinaryInteger` compares and shifts across integer types, with operators generic over `Other : BinaryInteger`.
+- **Rust** ([RFC 369](https://rust-lang.github.io/rfcs/0369-num-reform.html), [`num-traits`](https://docs.rs/num-traits/latest/num_traits/)):
+  - RFC 369 cut `std::num`'s hierarchy (`Num`, `Int`, `Float`, `Bounded`, `NumCast`, …). The rest "can and should be provided separately through the Cargo ecosystem". That `std` keeps no numeric trait, the operations being inherent methods, is *(from memory)*.
+  - Outside `std`, `num-traits` defines [`Num: PartialEq + Zero + One + NumOps`](https://docs.rs/num-traits/latest/num_traits/trait.Num.html), `Signed`, `Float`, `PrimInt`, `Bounded`, `NumCast`, and checked, wrapping and saturating operations.
+- **Haskell** ([`GHC.Num`](https://hackage-content.haskell.org/package/base-4.22.1.0/docs/GHC-Num.html)):
+  - `Num` bundles `+`, `-`, `*`, `negate`, `abs`, `signum` and `fromInteger`. "The Haskell Report defines no laws for Num".
+  - `Fractional`, `Floating`, `Integral` and `RealFrac` stand above it.
+- **C++:**
+  - `std::integral` and `std::floating_point` are the built-in types *(from memory)*.
+  - The library's integer-like types are "a set of implementation-defined types that behave as integer types do", and about twelve paragraphs specify them ([\[iterator.concept.winc\]](https://eel.is/c++draft/iterator.concept.winc)).
+
+**What went wrong, or was repaired.**
+- **A bundle excludes types that have part of it.** GHC 7.4.1 took `Eq` and `Show` out of `Num`'s superclasses ([its release notes](https://downloads.haskell.org/ghc/7.4.1/docs/html/users_guide/release-7-4-1.html)). With them, functions and symbolic values could not be numbers. [`numeric-prelude`](https://hackage-content.haskell.org/package/numeric-prelude) splits `Num` into `Additive`, `Ring` and `Absolute`: "the programmer is currently forced to define a method for `(*)` when she defines a method for `(+)`". Swift split `AdditiveArithmetic` out of `Numeric`, because "Vector spaces are not rings" (SE-0233).
+- **A standard library's numeric traits are hard to get right.** Rust's earlier hierarchy was "an ugly hybrid where neither goal was adequately met" (RFC 369), and `std` left the traits to a library. Swift's generic mathematical functions (`ElementaryFunctions`, `Real`) were accepted and never shipped, "due to source breaking consequences relating to typechecker performance and shadowing rules" (SE-0246); they live in the Swift Numerics package.
+- **Arithmetic across types costs a specification.** C++'s integer-class types were "not required to be convertible or comparable to each other" and had no common type, which broke `zip_view` and `join_view`; [P2393](http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2021/p2393r1.html) repaired it. Swift added generic heterogeneous comparisons and shifts on `BinaryInteger` (SE-0104).
+- **Literals in generic code** are a requirement: Haskell's `fromInteger`, Swift's `ExpressibleByIntegerLiteral`.
+
+**Against the design.** `IntegerLike` promises same-type `+`, `-`, `*`, `isless`, `<=`, `one`, `zero`, `oftype(a, n::Int)::Self` and `Int(a)`; with an `Int`, an `IntegerLike` (§10.1). §10.4 says a "number" combines `Equatable`, arithmetic closed over the type and conversion, and is a trait the design defines. GT-37 records that such a trait's operations, Base's multi-argument functions, invalidate plain code unless the trait is Base's.
+
+**Proposals for traits §10.**
+
+11. **The numeric trait is a small hierarchy that leaves equality and order out.**
+    - The hierarchy: `Additive` (`+`, `-`, `zero`, each `::Self`; Swift's `AdditiveArithmetic`), then `Arithmetic <: Additive` (`*`, `one`, and the literal's conversion `oftype(a, n::Int)::Self`; Swift's `Numeric`, Haskell's `fromInteger`). Above it stand `IntegerLike` and a floating-point trait (`/`, `isnan`, `eps`, `inf`; Swift's `FloatingPoint`).
+    - `Equatable` and the order (proposal 4) are separate bounds: generic code that compares writes `All{Arithmetic, Equatable}`. Symbolics' `Num` can then be an `Arithmetic` without an `Equatable`, which is GHC's reason. A vector can be an `Additive` without an `Arithmetic`, which is Swift's.
+    - They are Base's traits, declared in Base's image with their forwarders, as `IntegerLike` is (GT-37's proposal (a)). Small traits mean fewer forwarders, the cost SE-0246 met in Swift's type checker.
+    - *Tier:* the numeric trait.
+    - *Changes:* §10.4's sentence on "a number" (which bundles `Equatable`) and §10.1's `IntegerLike` row, which then refines `Arithmetic`. **This contradicts §10.4's wording, not a built rule.**
+12. **The contract stays same-type, with explicit conversion, and states overflow.**
+    - `IntegerLike` promises no arithmetic between two different members. C++ needed P2393 to define it for integer-like types, Swift a family of generic operators.
+    - The contract says that `+` may wrap at a member's width (Julia's machine integers wrap; Swift traps, Rust panics in debug *(from memory)*), so code relying on the integer laws over ℤ bounds by a member that does not wrap.
+    - *Tier:* the numeric trait.
+    - *Changes:* a sentence in §10.1's `IntegerLike` row. This confirms the current contract.
+13. **`Bounded`: `typemin` and `typemax` as a trait of their own.** Haskell's Prelude, `num-traits` and Swift's `FixedWidthInteger` all keep bounds apart from arithmetic, since `BigInt` has none. `csvdf`'s "no method" statements at `typemin`, inside branches the data never takes (open issue 274's case), are calls at types with no bound. Code that reads a bound states the trait. *Tier:* the numeric trait. *Changes:* a row in §10.1, or §10.4 if Base's.
+
+### 14.4 Conversion and printing
+
+**What the others define.**
+- **Rust** ([`From`](https://doc.rust-lang.org/std/convert/trait.From.html), [`TryFrom`](https://doc.rust-lang.org/std/convert/trait.TryFrom.html), [RFC 529](https://rust-lang.github.io/rfcs/0529-conversion-traits.html), [`Display`](https://doc.rust-lang.org/std/fmt/trait.Display.html)):
+  - `From` "must not fail" and is "intended for perfect conversions": infallible, lossless, value-preserving, obvious. `Into` follows by a blanket implementation. `TryFrom` "may fail in a controlled way", with an associated `Error`. No conversion is implicit.
+  - `Display` is user-facing, "cannot be derived" and gives `ToString`; `Debug` is derived.
+- **Swift** ([`OutputStream.swift`](https://github.com/swiftlang/swift/blob/main/stdlib/public/core/OutputStream.swift)):
+  - "Accessing a type's `description` property directly or using `CustomStringConvertible` as a generic constraint is discouraged": `String(describing:)` converts "an instance of *any* type".
+  - `LosslessStringConvertible` promises "a value-preserving representation", with `init?(_ description: String)` to read it back.
+- **Julia** ([the manual](https://docs.julialang.org/en/v1/manual/conversion-and-promotion/)):
+  - `convert` is called implicitly, at a typed field, an array's element and a declared return type. It converts "between types that represent the same basic kind of thing", "usually lossless". A value that cannot be represented raises, and a missing method is how Julia says the conversion does not exist (open issue 274).
+  - `print` and `string` are for users, `show` and `repr` for programmers; every value prints, by a fallback.
+
+**What the comparison shows.**
+- **Julia's `convert` is Rust's `TryFrom`, called implicitly.** Its error is an exception, and the missing method plays the missing `impl`. Rust and Swift have no implicit conversion, so a trait bound marks every place a conversion happens. Julia's lowering puts one at every typed place, where the value most often has the place's type already.
+- **Printing is no constraint in the other languages.** Every value prints, so Swift discourages the protocol as a bound, and Rust's `ToString` follows from `Display` for every type that has one. Both return their own string type: Rust's `to_string` a `String`, Swift's `String(describing:)` a `String`. Julia's `string(s::AbstractString) = s` returns its argument's type (`base/strings/basic.jl`).
+
+**Proposals for traits §10.**
+
+14. **`convert` in two parts: the identity declared, real conversions a trait indexed by the target.**
+    - **The identity:** `convert(::Type{T}, x::T)::T where {T}`, which Base's own method covers at every type, is a declared signature (rule 22) that hides no failure. It settles the lowering's call wherever the value has the place's type.
+    - **The rest:** `ConvertsTo{T}` (open issue 274) is Rust's `Into<T>`: its members are the source types, each declared by its owner. Rust lets the target's crate write `impl From<i64> for Local` too, since its orphan rule counts a local type in the trait's parameter; whether the target's owner is a stakeholder of `ConvertsTo{T}` is a question for traits §12.1. Its contract is `convert(::Type{T}, x::Self)::T`, which may raise (`InexactError`) and never returns another type, with Rust's guidance as text: the same kind of value, lossless where it returns.
+    - A call outside both stays a "no method" the check reports (rule 15).
+    - *Tier:* `convert`, the first.
+    - *Changes:* §10.4's line "`convert` is not declared" becomes the identity's declaration, and a row for `ConvertsTo{T}`. It would narrow T-196 to the conversions that change a value's type.
+15. **Printing by declarations, no trait; `string` returns a `String`.**
+    - `show`, `print` and `repr` stay declared signatures (§10.4), as Swift and Rust need no bound to print.
+    - `string(xs...)::String` is declared, as both languages return their own string type. It needs Base's `string(s::AbstractString) = s` to return `String(s)` for types other than `String`: a change to Base, flagged before it is built. The alternative is the wider declaration `string(x)::AbstractString`.
+    - A round-trip trait (Swift's `LosslessStringConvertible`: `tryparse(T, string(x))` gives `x` back) is a later tier, for readers such as CSV's.
+    - *Tier:* `string` and printing.
+    - *Changes:* §10.4's Open on `string` is settled one way or the other.
+
+**Field access** has no counterpart. No standard library studied has a trait for a field. Rust's and Swift's fields are nominal, and Swift's key paths are a feature of the language. So the surface's rule (field access as syntax; `HasProperty` at a value known by its trait, §10.5) has no prior art to test it against.
+
+### 14.5 The proposals by tier
+
+| Tier ([traits §10.5](../reference/traits.md#105-the-fully-typed-surface-traitbase)) | Proposals | What it changes | Against a current decision |
+|---|---|---|---|
+| `convert` and field access | 14 | the identity declared; `ConvertsTo{T}` with Rust's contract; T-196 narrowed | none; open issue 274's proposal, made precise |
+| Iteration and Base's trait functions | 8, 9, 10 | `Iterable` single pass and a multi-pass refinement; the state an associated type; `IteratorSize`, `IteratorEltype`, `IndexStyle` declared and checked against memberships | **8: `Iterable`'s repeat clause moves to a refinement** |
+| Containers and sorting | 2, 4, 5 (with 1) | a hashing trait for keys; an order trait on `isless`; containers members by their elements | 5 widens §10.4's members (arrays, tuples) |
+| `string` and printing | 15 | `string(xs...)::String`, with a change to Base | none (decides an Open) |
+| The numeric trait | 11, 12, 13 | `Additive`, `Arithmetic` under `IntegerLike` and a float trait; no `Equatable` inside; `Bounded` | **11: §10.4's "number" bundles `Equatable`** |
+| Every tier | 1, 3, 6, 7 | the equality family as one unit read from the contract; `Equatable` promises no law; fieldwise derivation; laws with tests | 3 states what `Equatable` already is |
+
+**What the others confirm, with no proposal:** `==` at `Equatable` is a `Bool` and the lifted result is a separate declaration (§10.4), as in Rust, Swift and Mojo, against C++'s `boolean-testable`. `HasTLength`'s constant-time promise is Swift's `count` and C++'s `sized_range`. `IntegerLike`'s same-type contract avoids C++'s integer-like repairs. Base's traits declared in its image answer the compiler cost that stopped Swift's SE-0246.
+
 ## What the choices cost
 
 The design restricts what trait code may do, and only there. Each tension between the goals is in [the open issues §2](../open-issues.md#2-tensions-between-the-goals), with its cost in [the evidence](evidence.md#what-each-tension-costs).
@@ -513,8 +706,14 @@ The predictions are those of `other-languages-research-2026-10-16.md`, "What the
 | 12 | Type-level computation in traits | all four | **kept out:** associated types in first-order form, input parameters, no equations between type functions; definition checking is inference at the box, with no solver (section 7) |
 | 13 | Dictionary or witness dispatch for dynamic values | Swift, Rust | **in Julia's form:** behind the branches, a table of the call's targets keyed by the value's type, whose pointers run in the caller's world ([compiler §7.3](../reference/compiler.md#73-the-table-of-a-calls-targets), [§8.1](../reference/compiler.md#81-the-cfunction-calling-convention-caller_world)). A witness carried with the value is Optional ([compiler §8.3](../reference/compiler.md#83-further-work)), and GT-7 proposes it |
 | 14 | A collection of mixed types is converted where it is made, or seen through a lazy adaptor | Rust, Swift | **partly answered:** code bounded on the items takes every container whose element type is under the trait as it is, as Rust's and Swift's lazy adaptors do. A `Vector{Any}` is converted with a copy, which loses aliasing; a view needs a view type, not built (section 11) |
+| 15 | A wrapper that forwards some functions of a law-bound family breaks the law | Rust (`Borrow` against `AsRef`) | **seen and answered at the case:** `Equatable`'s box forwarded `==` without `isequal` and `hash`, and a `Dict` missed its key (FT-S2's review, U3); its kept forms forward all three, with gate `n100_equality_family`. The rule, the family read from the contract, is section 14's proposal 1 |
+| 16 | A repeat promise in the base iteration trait leaves streams without a trait | Swift, C++ | **open:** `Iterable{T}`'s contract says iteration repeats ([traits §10.1](../reference/traits.md#101-basetraits)), so a `Channel` or `eachline` has no trait in fully typed code; section 14's proposal 8 |
+| 17 | A numeric trait that bundles equality excludes symbolic and vector types | Haskell, Swift | **open:** the numeric trait is not designed; §10.4's "number" combines `Equatable` with arithmetic. Section 14's proposal 11 |
+| 18 | Operators as requirements of a numeric trait cost the compiler | Swift (SE-0246) | **seen and answered for Base's traits:** a trait whose operations are Base's multi-argument functions ended plain code at the library's load (GT-37); `IntegerLike` and `HasTLength` are declared in Base's image ([traits §10.1](../reference/traits.md#101-basetraits)). A package's own numeric trait still costs (GT-37) |
+| 19 | A length that memory safety rests on needs its own opt-in | Rust (`ExactSizeIterator`, `TrustedLen`), C++ (`disable_sized_range`) | **answered:** trait code does not elide a bounds check on a member's `length` alone ([traits §10.1](../reference/traits.md#101-basetraits)); section 14's proposal 7 makes it the rule for every law |
+| 20 | A law across two functions with no test drifts | Rust, Haskell (`quickcheck-classes`) | **partly answered:** the equality family has a gate over its kept forms; no other law has a test. Section 14's proposal 7 |
 
-Rows 13 and 14 are not predictions of `other-languages-research-2026-10-16.md`. Row 13 is the other languages' standard mechanism ([`alternatives.md`](alternatives.md#dynamic-values-pointer-tables-and-witness-tables-replaced-by-the-call-site-split)). Row 14 is their idiom for heterogeneous data (section 11).
+Rows 13 and 14 are not predictions of `other-languages-research-2026-10-16.md`. Rows 15 to 20 come from section 14, the standard library's traits. Row 13 is the other languages' standard mechanism ([`alternatives.md`](alternatives.md#dynamic-values-pointer-tables-and-witness-tables-replaced-by-the-call-site-split)). Row 14 is their idiom for heterogeneous data (section 11).
 
 **Each trade-off, and what the others chose and paid:**
 
