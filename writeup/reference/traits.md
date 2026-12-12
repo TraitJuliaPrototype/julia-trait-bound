@@ -1128,7 +1128,8 @@ end
 - **It defines no function of its own.** Each name is the same object as in Base, so a package's method of `show`, `iterate` or `==` is Base's, and plain code and fully typed code share it.
 - **A standard library joins by a submodule on the same terms:** `TraitBase.LinearAlgebra` (`Solvable`, `LinearOp`, the declared functions of LinearAlgebra), `TraitBase.Dates`.
 - **What enters the surface:** a declared signature whose methods in Base and the standard library are within it (§6.8), checked by Base's gate. A declaration Base breaks stays out until Base is fixed or the declaration is widened.
-- **What it holds grows in tiers:**
+- **Field access and assignment are syntax in the surface:** `x.f` and `x.f = v` at a type whose `getproperty` and `setproperty!` are Julia's defaults are `getfield` and `setfield!`; at a value known by its trait, `HasProperty`'s operation (§10.1). A type's own `getproperty` is a use of that method.
+- **What it holds grows in tiers,** soundness first (iteration and Base's trait functions, the numeric trait), `convert` first among the rest:
   - iteration, with its state typed by the trait, and Base's trait functions (`IteratorSize`, `IteratorEltype`, `IndexStyle`);
   - indexing and containers (`getindex`, `setindex!`, `similar`, `map`, `reduce`, `push!`);
   - a numeric trait, whose members join by `@implement` (§10.4: an open abstract type is no member);
