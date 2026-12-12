@@ -1115,7 +1115,7 @@ total(Shape[Circle(1.0), Square(2.0)])    # a Vector{Shape}
 
 ```julia
 module Shapes
-using TraitWorld, TraitBase
+using TraitWorld
 @enforce_fully_typed @trait_module surface = TraitBase
 @trait Shape begin
     area(s::Shape)::Float64
@@ -1124,7 +1124,10 @@ total(xs::Iterable{<:Shape}) = sum(area, xs)      # every call in the surface
 end
 ```
 
-- **`TraitBase` is the surface of Base and the standard libraries for fully typed code.** It exports Base's functions that have declared signatures (§10.4), Base's traits (`Equatable`, `BoolLike`, `IntegerLike`, `HasTLength`, `HasLength`) and BaseTraits' traits (§10.1).
+- **`TraitBase` is the surface of Base and the standard libraries for fully typed code.** It exports Base's functions that have declared signatures (§10.4), Base's traits (`Equatable`, `BoolLike`, `IntegerLike`, `HasTLength`, `HasLength`), BaseTraits' traits (§10.1) and the operations of those traits.
+  - It is a module of the library, `TraitWorld.TraitBase`, and `using TraitWorld` binds its name.
+  - Its declared functions are read from Base's own declarations (`base/declared.jl`), so it follows them.
+  - A trait's operations enter with the trait: `IntegerLike`'s `+` is a name of the surface. A call at a type that is no member of the trait is the package check's to judge (§14.3).
 - **It defines no function of its own.** Each name is the same object as in Base, so a package's method of `show`, `iterate` or `==` is Base's, and plain code and fully typed code share it.
 - **A standard library joins by a submodule on the same terms:** `TraitBase.LinearAlgebra` (`Solvable`, `LinearOp`, the declared functions of LinearAlgebra), `TraitBase.Dates`.
 - **What enters the surface:** a declared signature whose methods in Base and the standard library are within it (§6.8), checked by Base's gate. A declaration Base breaks stays out until Base is fixed or the declaration is widened.
@@ -1135,14 +1138,14 @@ end
   - a numeric trait, whose members join by `@implement` (§10.4: an open abstract type is no member);
   - `string` and `convert`;
   - the standard libraries the ports use: LinearAlgebra, Dates, Random, Printf, Statistics.
-- **A trait module may see only the surface:** `@trait_module surface = TraitBase` (§13). The package check then stops at each call into it (§14.3).
+- **A trait module may see only the surface:** `@trait_module surface = TraitBase` (§13). The package check then stops at each call into it that a declaration settles (§14.3).
 - **A package's own surface covers what `TraitBase` does not yet hold:** a fully typed module whose functions are its own, each with a declared signature, each calling Base.
   - Its package check reaches into Base once, at those signatures. A module restricted to `TraitBase` may import it, and the check stops at its declarations as at the surface's.
   - It settles the calls into Base inside it at concrete types, or under a trait whose members it controls. At an open abstract type the inner call stays a residual (§14.3), named at that one place.
   - Its functions are its own, not Base's extension points: a type that wants its own behaviour still adds a method to Base's function. Its traits take no multi-argument function of Base's as an operation (§10.4).
   - Each such package names a declaration the surface lacks; the surface takes it in a later tier, and the package is then no longer needed.
 
-**Status:** Planned. Base's declared signatures and the traits it would export exist (§10.1, §10.4); the module, the option and the tiers do not.
+**Status:** Implemented (gate `n101_trait_base_surface`), but for T-196; the tiers: Planned.
 
 ## 11. Checks and errors
 
@@ -1295,7 +1298,13 @@ end
   - **`bounded`:** an unbounded method at a trait argument is refused (§7.3);
   - **`no_pirates`:** a pirate is refused (§12.2);
   - **`owner_only`:** each function of the module that it neither exports nor declares `public` is owner-only, but for its traits' operations (§12.2).
-  - **`surface = M`** (off unless written): the module sees of Base, Core and the standard libraries only what the surface `M` exports, `TraitBase` (§10.5). A name the module uses that is bound there and not in the surface is a fault at the module's end, named at its line: "`Base.similar` is not in the fully typed surface". A qualified `Base.f` is one too, and so is a syntax whose lowering calls a function outside the surface (indexing, iteration, `a == b`).
+  - **`surface = M`** (off unless written): the module sees of Base, Core and the standard libraries only what the surface `M` exports, `TraitBase` (§10.5). A name the module uses that is bound there and not in the surface is a fault at the module's end, named at its line: "`Base.similar` is not in the fully typed surface". So is:
+    - a qualified name, `Base.f`, or `getglobal` and `getfield` of such a module with a constant name;
+    - a syntax whose lowering calls a function outside the surface (indexing, iteration, `a == b`, interpolation, field access);
+    - a type of Julia's called as a constructor, and a method the module adds to a function of Julia's outside the surface.
+    - The language is no use: builtins, intrinsics, the keyword call, the kept forms, a closure's capture, the conversion the lowering makes at a typed place (a declared result among them: rule 5 asks every public result declared).
+    - In `@enforce_fully_typed` the module is refused (`SurfaceError`), every use in one report; otherwise each is reported.
+    - The check reads names. It does not see an alias of Julia's function bound in a plain package, nor a call through a trait's operation at a type that is no member (`+` at `Float64`). The calls the package check entered Julia's code at, which no declaration settled, are listed apart (`surface_calls(M)`).
 - The first four are on unless written otherwise (`@trait_module bounded = false`).
 - **No option decides how a trait argument is compiled:** the value's type does (§7.5).
 - A method may set an option for itself: `@bounded f(…) = …`, `@facts f(…) = …`; `@unbounded f(…) = …` exempts it from `bounded` (§7.3).
@@ -1304,7 +1313,7 @@ end
 - Concreteness and fully typed mode (§14) take the same places: before `@trait_module`, for the module; before a method, for it.
 - Traits, memberships and methods at traits work in any module; a scope decides only these options.
 
-**Status:** Implemented; the option `surface`: Planned (§10.5).
+**Status:** Implemented; the option `surface`: Implemented (gate `n101_trait_base_surface`), but for T-196; the calls no declaration settled: reported, their refusal Planned.
 
 ---
 
@@ -1370,10 +1379,10 @@ Two guarantees, asked for separately.
 - **A type test narrows, branch by branch.** A branch whose condition folds at the stand-in, and not where nothing is known of the variable (the reading of the method itself where nothing is known), is decided by the variable's type. `isa`, `<:`, `===` against a singleton or a typed value, `typeof(x) === S`, a function whose result is one of these (`isnothing`, `ismissing`) and a type assertion narrow: the method is checked again with the variable at a fresh stand-in under the tested type (the type itself where it is concrete, its box where it is a trait). Any other such branch is a fault in the module's own code. An assertion that leaves the rest of the method to one type is reported: the signature is wider than the body.
 - **The owner of the code decides what is asked.** The checked module's own code is narrowed; a fully typed dependency's code is covered by its own check; in Base's and a plain package's code the tests met are listed ("rests on …").
 - **A trait's parameter left open at a place** (`Table.cols::Vector{Column}`) is an existential, opened anew at each use of a value read from the place; a method at the trait with its parameter (`f(c::Column{T}) where {T}`) opens it once. A call whose combination of argument types lies in no declared signature of its function is a fault. So `put3!(c, get3(c, 1))` is refused and its barrier passes: the build keeps no link between two calls on one value either.
-- **The check leaves nothing in the world:** the stand-ins are made with no binding, and no method is defined; the members it assumes at a place are its input. The check's code is dropped at its end; what it compiles while a package precompiles is not recorded for the package's image, and an image keeps no instance at a stand-in ([compiler §9](compiler.md#9-images-and-the-machine-code-cache)).
+- **The check leaves nothing in the world:** the stand-ins are made with no binding, and no method is defined; the members it assumes at a place are its input. The check's code is dropped at its end; what it compiles while a package precompiles is not recorded for the package's image, and an image keeps no instance at a stand-in ([compiler §9](compiler.md#9-images-and-the-machine-code-cache)). Code at a stand-in type that any reading of the check left in Julia's own caches is taken out at its end; the checks at a module's end run outside the package's image, their own compilation included.
 - **A raise on purpose** is one that also raises at the variable's bound, a box read as its trait.
 - **A variable bounded by an abstract type that is no trait** is checked at a fresh subtype of it. With dispatch and builtins uniform and every other difference a fault, a fresh subtype stands for every subtype, up to rule 14's residual ([the design note's lemma of uniform dispatch](../plans/2026-12-09-fully-typed-packages.md#lemma-uniform-dispatch)).
-- **Status:** Implemented as the package check (§14.3; gates `n82_opaque_stand_in`, `n85_check_leaves_nothing`; the must-refuse corpus), but for T-172, T-181 and T-193.
+- **Status:** Implemented as the package check (§14.3; gates `n82_opaque_stand_in`, `n85_check_leaves_nothing`; the must-refuse corpus), but for T-172, T-181, T-193 and T-194.
 
 ### 14.2 A fully typed module's surface
 
@@ -1388,7 +1397,7 @@ Two guarantees, asked for separately.
 
 ### 14.3 The package check
 
-- **The entries of a module:** the methods of its exported and `public` functions and types; its methods of other packages' functions; the methods that serve an operation for its members. A serving method's untyped arguments are read at the operation's declared types at the member's trait instance.
+- **The entries of a module:** the methods of its exported and `public` functions and types; the methods of the functions it declares (`@declare`), public or not; its methods of other packages' functions; the methods that serve an operation for its members. A serving method's untyped arguments are read at the operation's declared types at the member's trait instance.
 - **One check:** every entry is checked in one closed check of a package ([compiler §2.7](compiler.md#27-fully-typed-mode)), each at its check signature (§14.1).
 - **The boundary pass:** a call in the module's own code that takes an open value goes to
   - a builtin;
@@ -1399,13 +1408,18 @@ Two guarantees, asked for separately.
 - **Otherwise it is a fault:** where the value is known by its trait (a box is a concrete type, no such value); where its type holds an open variable and the function is another package's. Where the function is Julia's, the call is listed ("rests on Base's `f`"); `strict_base = true` makes it a fault.
 - **No method of a function the module does not own is final in the check,** as no set's members are: other packages add both in the programs that use the module. Another package's method at such a call can change whether the call resolves, past the methods inference splits, and its result, which the code after it reads. In a program's build a call at a value read from a closed site branches over the types counted there ([compiler §7.6](compiler.md#76-a-closed-build)), and only a site the build cannot close leaves the call to the function's methods. The check lists every such call until a site's closure is known to it ([compiler C-180](compiler.md#deviations)). A call in the module's own code that the check resolves at an abstract type that is no set (a field typed `S`, an assertion `x::S`, an undeclared function's abstract result) goes to the boundary pass too: where the function is Julia's it is listed ("rests on Base's `f` at …"); where it is another package's undeclared function it is a fault. The module's own function, a declared one (rule 10 holds a method to the declaration where it is defined, §6.8) and an owner-only one are settled.
 - **The check stops at a declaration.** A call whose argument types lie within one declared signature is settled by it: the check takes the declared result and does not infer the callee. This holds for a declared function (§6.5), a call into the surface (§10.5) among them, and for an entry of a fully typed module whose package check passed with the same versions of its dependencies.
-  - The callee's residuals carry up to the caller's check as its own: the calls it rests on Base for, and the points another package can change (§14.4).
+  - **Whose declarations are trusted:** Base's and Core's (Base's gate holds Base's own methods to them), and a module's whose package check passed, for the declared functions that check read. The mark is kept in the module's image, which Julia loads only with the versions of the dependencies it was written with.
+  - **Where a method covers the call;** else the call is inferred, and its "no method" is found.
+  - **Not where an argument carries the checked module's own code:** a function or closure of the module, a type of the module as a value (its constructors), a value with a call method of the module, at any depth. The callee runs that code, so its body is the module's to check. A function of another module is no such argument.
+  - **The result:** the declared result, narrowed by what Julia already knows of the callee where the call's types are a dispatch tuple. Where nothing is known, a concrete declared result. A call whose arguments are known beyond their types (a constant, a condition), whose callee's known result is a condition, or whose declared result is not concrete and of which nothing is known, is inferred; so is one whose known result is disjoint from the declaration.
+  - The stop applies at every call the check infers, in Julia's code too.
+  - **The callee's residuals carry up to the caller's check as its own:** the calls it rests on Base for, and the points another package can change (§14.4), at each call the check settled or the walk did not follow into a fully typed dependency. Where the call's types settle it, the obligation is discharged in the caller's check: the callee is checked at those types, reading its code. Elsewhere it is listed for the second net.
   - A call outside every declared signature of its function is a fault, as in the boundary pass.
   - So a module that sees only the surface is checked in its own code and at the types it passes at each call; Base's generic code is not inferred at its stand-ins.
 - **When:** at each module's end, for the module's own methods; a module's mode does not cover its submodules. A method defined after the end, by the module or by any other (a pirate, §12.2), is checked with the entries of the function's owner whose check reached its function. The owner's own method is refused under `@enforce_fully_typed`; another module's method is refused where that module is in `@enforce_fully_typed`, and reported to it otherwise, naming both methods: the owner is not named at fault. `check_fully_typed(M)` gives the report for any module.
-- **What it costs** (E-577): a package's precompile with the check takes 7 to 13 times as long, its image about 50 % more ([GT-39](../open-issues.md#gt-39-the-package-check-multiplies-a-packages-precompile-time)).
+- **What it costs** (E-582): a package's precompile with the check takes 3 to 11 times as long, its image 20 to 55 % more ([GT-39](../open-issues.md#gt-39-the-package-check-multiplies-a-packages-precompile-time)).
 
-**Status:** Implemented (gates `n83_package_check`, `n84_package_composes`, `n95_abstract_residual`), but for T-180, T-182 and T-183; the check that stops at a declaration: Planned (§10.5). Today a declared function's call is followed into its method where one method takes it, and is otherwise settled by its declaration.
+**Status:** Implemented (gates `n83_package_check`, `n84_package_composes`, `n95_abstract_residual`), but for T-180, T-182 and T-183; the check that stops at a declaration: Implemented (gate `n101_trait_base_surface`; the must-refuse corpus, rows Z1 to Z10), but for T-195.
 
 ### 14.4 Packages loaded together
 
@@ -1582,6 +1596,9 @@ The rows below are where the implementation falls short of this page; the heads 
 | T-182 | [§14.3](#143-the-package-check) | A fault names the entries whose code reaches it. | It is attributed to every entry whose code reaches it by the check's edges; where none does, to every entry. | `TraitWorld/src/package.jl` |
 | T-186 | [§14.4](#144-packages-loaded-together) | Every point another package can change is settled where it is changed, or is a residual the second net reads: the tests met in Julia's code among them. | A test by methods met in Julia's code (`hasmethod`, `applicable` at an entry's variable) is listed, not kept as a residual: a package adding the tested method triggers no recheck. A tested type triggers at a concrete type the package declares, not at a parametric one, and only for a test met at the entry's own variable in the walk's first level (not in a narrowed branch). | `_walk_tests` in `TraitWorld/src/standin.jl` (the test by methods, a string in `rests`); `_declared_types` in `TraitWorld/src/composing.jl` |
 | T-193 | [§14.1](#141-the-opaque-stand-in) | At an open value the code is checked to behave the same at the stand-in and at the variable's bound; wherever it may not, the difference is a test or a fault. | At Base's undeclared functions (rule 14's residual, "rests on Base's `f`") a method Base has where nothing is known of the variable is not narrowed: `something(x)` beside `something(::Some)`, a Holy trait computed by Base's `IteratorSize(T)` where it does not fold. A program that uses the package at such a type can meet a "no method" in the package's code. The claim states it: rule 14's residual is outside it until Base declares the function (rules 22, 23; Base's trait functions first). | `_dispatch_tests` in `TraitWorld/src/standin.jl` (the package's own methods only); the must-refuse corpus, row X14 (an expected failure) |
+| T-194 | [§14.1](#141-the-opaque-stand-in) | The check leaves nothing in the world; an image keeps no instance at a stand-in. | The method instances the check makes at its check signatures and narrowed signatures stay in the package's methods' tables, without code, and its image keeps them (`ODECore`: 556 more than without the check, E-581). Julia has no way to take an instance back. `ODECore`'s image also keeps 10 code instances at a stand-in (`rhs_function`, `jacobian!`, `rhs!`, `system`, `problem_callbacks` at an `ODEProblem` of stand-ins, compiled), which the drop at the module's end does not see: none is in the methods' tables at the process's exit. | `specialize_method` in the closed check and the walk; `experiments/implementation/fts3/inspect.jl`, `diag_drop.sh`; gate `n85_check_leaves_nothing` counts the code instances (none in its package) |
+| T-195 | [§14.3](#143-the-package-check) | A later method that changes what a checked call returns checks the entries that read it again. | Where the check reads a declared function's call at a result narrower than its declaration, a later method within the declaration and outside that result (the owner's `==(::T, ::T) = missing` within `BoolLike`) checks nothing again: a declared function is no key of the reach (a new method of it is judged by itself). | `_reach_key` in `TraitWorld/src/package.jl`; the must-refuse corpus, row Z9 (an expected failure) |
+| T-196 | [§13](#13-scopes-trait-modules) | A module that sees only the surface goes through declared signatures at every call into Julia's code. | The conversion the lowering makes at a typed place is in the surface, and `convert` is not declared ([open issue 274](../open-issues.md#4-design)): the check infers Julia's conversions below every declared result. | `_SYNTAX_FORMS`' `convert` in `TraitWorld/src/traitbase.jl`; `surface_calls` lists the frames |
 | T-183 | [§14.3](#143-the-package-check) | A value of an abstract type that is no set is checked at the boundary as a stand-in under that type. | It is read as written, at the abstract type: a call of another owner's function at it goes to the boundary pass (listed, or a fault), and a call of the module's own function or of a declared one is inferred there, not checked again at a stand-in under the type. | `TraitWorld/src/package.jl` |
 
 **Retired IDs** (their rows are in [the ledger](../../attic/writeup/record/deviations-retired.md)): T-188; T-187, T-189 to T-192; T-185; T-184; T-178, T-179; T-173 to T-176; T-1 to T-114, T-120 to T-124, T-126 to T-128, T-130, T-157 to T-164.
