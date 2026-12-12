@@ -429,3 +429,10 @@ The user accepted the review in full (2026-12-12: "All of that sounds fair."), a
 - **Finding 7 and §4's `Equatable`:** decided. [Traits §10.4](../reference/traits.md#104-bases-declared-signatures) states the members (Base's concrete types and closed families; no open abstract type); T-188 until built; the decision row (§18 of the decision log); the alternatives.
 - **The order of §5 and the top five actions:** the work queue's W-192 row follows it.
 - **Findings 1 to 6, 8, the choices of §3, and §4's closed build:** taken by the next stages in that order; each addendum line below names where it went as it is built.
+- **Findings 1 to 5 and §3** (W-192 FT-S1, after [the Opus review of FT-S1](2026-12-12-fts1.md); julia `next` f961bb34bd, TraitWorld `unified` d0428e1):
+  - Finding 1 (dispatch) and finding 5: built. [Traits §14.1](../reference/traits.md#141-the-opaque-stand-in) states uniform dispatch and the walk's default deny; the composing argument's lemma is in [the design note](../plans/2026-12-09-fully-typed-packages.md#lemma-uniform-dispatch). Corpus rows A1 to A6, L1, B2 and the FT-S1 review's X1 to X10, X12, X15 to X18, X21. T-189 retired; Base's undeclared functions stay rule 14's residual, T-193 (row X14).
+  - Finding 2 (builtins): built (§14.1). Rows E, V1. T-190 retired.
+  - Finding 3 (rule 10 at the definition): built; rule 10 is judged at the module's end ([traits §6.8](../reference/traits.md#68-who-may-add-a-method)). Rows C, C-ok, C2. T-191 retired.
+  - Finding 4: built. A wider narrowed branch is refused in enforce mode, `Union{}` at a reading is within only where it raises on purpose (`:vacuous`), and the abstract bound stays allowed by the lemma of uniform dispatch. Rows D1 to D3, V1 to V3. T-192 retired.
+  - §3: choice 2 overturned and built; choice 3 closed by one walk (T-187 retired); choice 1 kept. Choices 4a and 4b were not part of this stage.
+  - §5: the must-refuse corpus is a tool with a README (`experiments/implementation/must-refuse/`), and GT-39's proposal (a) is built (E-578).

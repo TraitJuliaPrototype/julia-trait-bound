@@ -93,6 +93,14 @@ Items marked *(exists)* are in the design now; the rest are proposed.
 24. **Past the split's bounds** (1024 members per argument, 64 for the product, [compiler §7.6](../reference/compiler.md#76-a-closed-build)), **a build takes a table of the members by use,** as Rust's `dyn` does, instead of refusing.
 25. **The differences between a session's rules and a build's** (joins, `@nospecializeinfer`, the invoked code's policy) are the compiler's work, not the packages'.
 
+### H. The composing argument's lemma of uniform dispatch
+
+<a id="lemma-uniform-dispatch"></a>**Lemma (uniform dispatch at open values).** Let a method of a fully typed module pass its package check at its check signature, each open variable at a fresh opaque stand-in, a variable bounded by an abstract type `S` at a fresh subtype of `S`. Then at every instance of its variables at declared types (rule 6), every call in the module's own code that takes an open value selects a method the check read at a stand-in standing for that instance, or the call is rule 14's residual (Base's undeclared function), or it is settled by a declaration (an operation, a declared function: rule 10 and the membership's check hold every method).
+- *It rests on the walk being complete* ([traits §14.1](../reference/traits.md#141-the-opaque-stand-in)): every call, branch and value at an open value in the module's own code is followed, compared at the stand-in and where nothing is known of the variable, or is a fault. A further method that may take a call where nothing is known (the package's own, or of the package's own function, ambiguous ones included) is a test by dispatch, narrowed to the type it asks; a builtin, a branch or a value that folds at the stand-in only is a test or a fault.
+- *So a fresh subtype stands for every subtype* of an abstract bound up to the residual: what tells two subtypes apart in the package's own code is a test the check narrowed, or a fault it reported. This is why an abstract bound is allowed (finding 4 of the Fable review of 2026-12-11, third bullet), not a fault.
+- *Its evidence:* the must-refuse corpus (`experiments/implementation/must-refuse/`), one row per way a type can be told apart, each refused; the residual's row (X14) is the expected failure of traits T-193.
+- *Its limits:* instantiation at declared types only (the third lemma, finding 6 (b), open); the residual until Base declares its functions.
+
 ## 3. What fully typed code allows for inference (expected, not built)
 
 - **Rust checks each function once, within its body.** Every signature is declared, so a call is typed by the callee's signature without inferring the callee; a generic function is checked once against its bounds. Rust's build time goes mostly to monomorphization and LLVM.
