@@ -692,6 +692,11 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
 - *The case* (W-192 FT-S3, the Opus review of FT-S3, V2; rows Z7, Z7n): at a dispatch tuple the stop narrows the declared result by Julia's own cached result for the callee, where one exists. With none, it takes a concrete declared result and loses a constant the cache would give. A branch that constant decides is then live in the check: a fault the check finds where it would not with the cache, never one it hides.
 - *The rule:* [traits §14.3](reference/traits.md#143-the-package-check), the stop's result.
 - *The proposal:* one cache per package check (GT-39's next step): the check's own inference of a callee once per package check, in place of Julia's global cache, so that the verdict is a function of the package and its dependencies.
+**281. Who may declare a membership of `ConvertsTo{T}` besides the source type's owner.**
+- *The case* ([the comparison](design/other-languages.md) §14.4, proposal 14): Rust lets the target's crate write `impl From<i64> for Local`, since its orphan rule counts a local type in the trait's parameter. Here `ConvertsTo{T}`'s members are the source types, so a conversion into a package's own type `T` from Base's `Int` would be a membership of Base's type, declared by neither owner.
+- *The rule:* [traits §10.6](reference/traits.md#106-the-surfaces-traits), `convert`; [§12.1](reference/traits.md#121-who-may-declare-a-membership), who may declare a membership.
+- *The proposal:* the owner of a type named in a trait's parameters is a stakeholder of the membership at that instance, as Rust's orphan rule counts a local type in the parameter: `@implement ConvertsTo{Local} Int` is the owner of `Local`'s to declare.
+
 
 <a id="4-runtime-and-measurements"></a>
 

@@ -430,6 +430,14 @@ FT-6 made `Number`, `AbstractChar` and `AbstractString` members of `Equatable`, 
 
 A wrapper of Base for fully typed code, with its own `show`, `iterate`, `getindex`, `==`, would let the wrapper be typed without touching Base. It splits the ecosystem: Base's functions are every package's extension points, so a type would need its methods in both, and plain code and fully typed code would no longer share them (the design note, rule 21). Taken instead: Base's own functions get declared signatures, and the surface is a namespace that re-exports them, so seeing only the surface costs no method twice ([traits §10.5](../reference/traits.md#105-the-fully-typed-surface-traitbase)).
 
+### `Iterable` with repetition in its contract, replaced
+
+`Iterable{T}` promised that iteration repeats and leaves the collection unchanged. A `for` over a `Channel`, an `eachline` or a reader's rows then had no trait to bound it in fully typed code. Swift's `Sequence` against `Collection` and C++'s input against forward ranges draw the line the other way ([the comparison](other-languages.md) §14.2, proposal 8). Replaced: `Iterable{T}` promises one pass, and `Reiterable{T}` adds repetition ([traits §10.1](../reference/traits.md#101-basetraits)).
+
+### `Equatable` inside the numeric trait, replaced
+
+"A number" was to combine `Equatable` with arithmetic. GHC took `Eq` out of `Num` so that values such as symbolic expressions could be numbers, and Swift lets a vector be additive without being numeric ([the comparison](other-languages.md) §14.3, proposal 11). Replaced: the numeric hierarchy leaves equality and order to their own traits, and code that compares writes both bounds ([traits §10.6](../reference/traits.md#106-the-surfaces-traits)).
+
 ### Further options not taken
 
 - **A cache in place of the `Dynamic` split:** not an option. The split is the only path that inlines and types each branch's result; a cache can only make the fallback cheaper.
