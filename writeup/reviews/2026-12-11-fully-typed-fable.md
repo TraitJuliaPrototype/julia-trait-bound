@@ -419,3 +419,13 @@ Num <: Base.Equatable: true; Int <: Base.Equatable: true
 SymFT: LoadError: DeclarationError: `==(a::Main.SymFT.Num2, b::Main.SymFT.Num2)` at string:5 (Main.SymFT) returns Main.SymFT.Num2, outside Base.BoolLike, the declared result of `==(::Any, ::Any)::Base.BoolLike` (Base, declared.jl:89). Return within Base.BoolLike (traits §6.8)
 ```
 The source: `module Sym; struct Num <: Real; ex::Any; end; Base.:(==)(a::Num, b::Num) = Num(:($(a.ex) == $(b.ex))); end`, and the same in a module in `@enforce_fully_typed`.
+
+---
+
+## Addendum (2026-12-12)
+
+The user accepted the review in full (2026-12-12: "All of that sounds fair."), and on finding 7 added: "if we want an open type for the concept Number, which combines a bunch of properties like Equatable, we have to define it ourselves. This is an unavoidable price of backwards compatibility, and the fact that Number doesn't mean anything is exactly the problem that we're fixing."
+
+- **Finding 7 and §4's `Equatable`:** decided. [Traits §10.4](../reference/traits.md#104-bases-declared-signatures) states the members (Base's concrete types and closed families; no open abstract type); T-188 until built; the decision row (§18 of the decision log); the alternatives.
+- **The order of §5 and the top five actions:** the work queue's W-192 row follows it.
+- **Findings 1 to 6, 8, the choices of §3, and §4's closed build:** taken by the next stages in that order; each addendum line below names where it went as it is built.
