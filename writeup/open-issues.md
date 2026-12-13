@@ -226,6 +226,9 @@ Between G-6 (fully typed packages compose, checked at their definition) and G-4 
 - **Next steps** (not built; with the warm numbers above):
   - (d) one cache shared by an entry's levels of narrowing: each level's closed check has a cache of its own, so a branch infers again Base's frames its parent inferred at the same types (`ODECore`'s level 2 and 3 closed checks 97 % and 93 % Base, E-581);
   - (e) a memo for the boundary hook, keyed by the call's types and the stand-in's place: 15 to 22 % of the check warm;
+    the numeric tier (W-192 FT-T2, E-591, not merged) makes the check 2 to 6 % longer (`TableCore` 10.85 against 10.35 s
+    cold, `ODECore` 62.0 against 60.5 s), not profiled; the hook now reads, at each call at an open value, the operation
+    entries of the sets an argument is known by (`_set_entries_at`), fixed data that (e) would memoize per (function, set);
   - (f) the check's own code compiled into the library's image: built as `precompile` of the module end's run-time-site targets and measured slower, cold and warm (`ODECore` 76.1 against 68.5 s; 62.9, 65.4 against 53.4, 54.6 s; E-582), and taken out; a workload with the check's wider roots needs gate n36's rule (the library's image holds fully typed code or code behind a run-time site) to admit the check's machinery.
 
 ### GT-41. A branch needs a `Bool`, against the porting path
