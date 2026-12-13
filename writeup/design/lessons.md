@@ -46,6 +46,7 @@ What the work taught, stated as it holds now. Each lesson is one sentence in bol
 - **Where a rule of the design lets the compiler do less, it does:** a membership test decided with an edge, a box that needs no heap, a check read from an instance that exists.
 - **Under the facts rule the cost sits in a few shapes of code:** containers of `Any`, abstract elements with one result type, calls at abstract types whose result is then `Any`. Each has a rewrite or a rule ([the porting guideline](../intro/porting.md)). (L4, L43, L102)
 - **Profile before judging a design by a first number.** A tenfold loss was one conservative path taken for the normal case (E-290). (L90)
+- **A closure that captures a type value is compiled again for every value.** In the package check's code that runs at each call it meets, such closures were the check's added cost after the numeric tier: a side-by-side profile and a tree profile found compiling below one line, and a tool counted 1,977 instances in one check (E-591; `experiments/tools/closure_types/`).
 
 ## 4. Images and workloads
 
