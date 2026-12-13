@@ -216,3 +216,13 @@ Branch `ftl-load-review` of the experiments repository, `experiments/implementat
   | the ODE port | 32,361 | 0 | 61 (none wrong at that load) | 0 | 61 |
 
 - Earlier runs, kept: `probes-r1.txt`, `probes-r2.txt`, `probes7-r7a.txt`, `probes8-r8a.txt`, `probes8-r8b.txt`, `probes11-r11a.txt`, `probes12-r12a.txt`. `summary-fin.txt` is a run in which RD declared R11's membership itself; that walk, in RD's precompile process, cleared `vb9`'s fast path, so R9 held there (§7).
+
+## Addendum (2026-12-13, W-192 FT-L): what was done with each finding
+
+- **Parts 1 and 3** (§4): taken as built. [Compiler §5.5](../reference/compiler.md#55-a-membership-invalidates-as-a-method-does), Julia change 305, the decision row.
+- **Parts 2 and 4** (§5.1, §6): taken with change (C). A membership part 4 leaves out walks in a clear-only mode (the walk's targets found as for a walk; each one's fast path cleared; no scan), and a variable replay part 2 leaves out clears its methods' fast paths. R8 and R9 0 stale and R10 ambiguous under every mask; `statediff` 0 differences at the library's and the ODE port's loads under masks 5 and 15 (julia `ftl-load` 8bff51f9dd; `experiments/implementation/ftl-load-review/logs/summary-b5.txt`, `statediff-b5.txt`). The loads with it: E-589 (the ODE port 0.67 to 0.70 s against 0.43 s without (C) and 4.3 s with every membership walked).
+- **(B)** (§6): recorded as the principled form in open issue 284.
+- **The premise that the fast path is read only by a later insertion** (§5.1, §7): corrected in open issue 255 and in the plan.
+- **R11** (§5.4): C-186 recorded, then fixed at the replay as proposed, read in the membership's world: at an activation the image's own methods are inserted in the entries' world, which the replay at the world before does not see, so they are passed in and asked by name; a membership part 4 leaves out lowers its targets' instances at the member's signature (conservative). R11 0 stale under every mask and in a session. C-186 retired; Julia change 306. The tool for the pattern: `experiments/tools/cachecheck` (on the heads before the fix: R11's entry only, none in E-515's late session or after the ODE program and a later load).
+- **§5.2** (the 2 TraitIndexing instances): left as the review judged (benign); listed in open issue 284.
+- **The gates** (§6): R8, R9, R10, R11 are corpus rows (as images and in a session), all passing.
