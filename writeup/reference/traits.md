@@ -1259,11 +1259,16 @@ The library adds hints to Julia's `MethodError` where a trait is involved:
 - A package **owns** the functions and types it defines, traits included. Julia (Core, Base, the standard libraries) is one owner. A package extension counts as its parent.
 - **At the prompt,** `Main` is one owner, and each module defined directly under `Main` is an owner of its own.
 - **A membership is declared by the trait's owner or the type's owner.** A membership by a package that owns neither is a pirate's (§12.2). A type value `Type{S}` is owned as `S` is: the package that defines a cell type declares its type value a member (`@implement CellType Type{MyCell}`).
+- **The rule holds for every pair a declaration makes,** not only the one written. A declaration `@implement X P` makes the pair (P, X), and, at the instances it names:
+  - (P, Z) for each set Z that X is under: its supertraits, at the instance. With `N{K} <: OldY{K}`, `@implement N{:a} Int` makes (Int, OldY{:a}). A set that X's other instances are under is no set this declaration joins.
+  - For a trait P declared a member (§5.9): (Q, X) and (Q, Z) for each member Q of P by the memberships in force. Q is each type, family, closed abstract type and subset declared into P or into a set under P, whoever declared it, at the part of it under P.
+  - A pair other than the one written is declared by the owner of its member or of its set, **or holds already by a declaration in the declaring package's dependency closure:** Julia's, the package's own, or a package it depends on (its `Project.toml`'s dependencies, transitively; an extension's, its parent and its triggers). At the prompt, a module's closure is the modules it imports or uses. So the verdict is the same at the package's precompile and at each load, whatever else is loaded.
+  - A declaration that makes a pair no owner declared, and that does not hold already, is a pirate's (§12.2). Its warning and its `PirateError` name that pair. The pair written never holds already: a redeclaration replaces the membership in force.
 - A membership for a foreign trait and a foreign type belongs in the trait owner's package extension. **A membership in a package extension names each of the extension's triggers** (each owns the trait or a type the declaration names); otherwise whether a type is a member would depend on which packages happen to be loaded. It is refused with `ImplementError`.
 - **An operation that is an existing function** (`Base.size`) may be served by methods in a block only for types the declaring package owns. Otherwise declare the type's existing methods: `@implement Sized Vector{Float32}`.
 - **Joint owners:** a package may name packages that own its functions and types with it (`@joint_owners DiffEqBase OrdinaryDiffEqCore`, at the top level of its own module). They are owners wherever the declaring package is one: memberships, pirates, strict mode's stakeholders. Not symmetric, not transitive; a joint owner's extension is a joint owner too. A joint owner's change is a stakeholder's change ([facts §2.2](facts.md#22-g2-stable-caches)).
 
-**Status:** Implemented (tests `ownership.jl`); whether the standard libraries are owners of their own: Open ([open issue 19](../open-issues.md)).
+**Status:** Implemented (tests `ownership.jl`; gate `n105_pairs_rule`); whether the standard libraries are owners of their own: Open ([open issue 19](../open-issues.md)).
 
 ### 12.2 Pirates
 

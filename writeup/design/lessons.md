@@ -48,6 +48,9 @@ What the work taught, stated as it holds now. Each lesson is one sentence in bol
 - **Profile before judging a design by a first number.** A tenfold loss was one conservative path taken for the normal case (E-290). (L90)
 - **A closure that captures a type value is compiled again for every value.** In the package check's code that runs at each call it meets, such closures were the check's added cost after the numeric tier: a side-by-side profile and a tree profile found compiling below one line, and a tool counted 1,977 instances in one check (E-591; `experiments/tools/closure_types/`).
 
+- **A rule that lets the top level leave a walk out rests on the walks below it; it cannot leave those out too.** A pattern bounded by an image's set is left out at the top level because the members' walks and their derived patterns cover its instances; leaving the derived walks out as well lost older code at `Compiled{M}` (W-192 FT-A1, probe P8, E-593).
+- **"Held already" asked at a pattern quantifies over the old values of its variables, which a membership grows.** The pattern `B{Z} where Z<:S` was under `S` before `Int` joined `S`; `B{Int}` was not (W-192 FT-A1, the corpus's row W2).
+
 ## 4. Images and workloads
 
 - **A membership's declaration puts code into an image that a workload would have to name** (E-375).
