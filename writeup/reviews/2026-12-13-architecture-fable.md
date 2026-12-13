@@ -1,6 +1,6 @@
 # Review (Fable): the architecture of the implementation (2026-12-13)
 
-**Progress:** §1 to §5 are written (how it was done; the readings of "what does this code call"; the library against the compiler; loads and memberships; the fully typed path). Next: §6 (the complexity budget), §7 (the performance architecture), §8 (the ranked proposals), §9 (the verdict and the top five moves). §10 holds the probes.
+**Progress:** complete: §1 to §10 are written.
 
 **Asked by the user (2026-12-13):** "Send out a Fable agent that looks at the whole implementation and tries to find more principled, cleaner and more performant architectures for the work done and the overall shape of things."
 
@@ -85,7 +85,7 @@ Each is **verified** at the line named, or carries its experiment.
 5. **Strict mode asks the insertion.** The runtime computes what a definition would end, hands the list to a hook, and commits or refuses: one computation in place of readers 13 and 14 and the insertion's own. It is useful without traits (a tool that answers "what would this method invalidate").
 
 - **Why it is more principled:** one fact, one home. The readers disagree today wherever their representations do (251; C-115; the join by line).
-- **Expected gain:** the check's cost falls to the entries' inference plus the record (with §5's change, by two orders of magnitude on probe 3's module); about 4,000 lines of the library (§3) become queries; GT-12's cost at an edit falls with it.
+- **Expected gain:** the check's cost falls to the entries' inference plus the record (with §5's change, by two orders of magnitude on probe 3's module); by my estimate about 4,000 of the library's 8,369 lines of checks (§3) become queries; GT-12's cost at an edit falls with it.
 - **Risk:** the record's format is a second product of inference to keep stable; a check that reads less than optimized code must be shown to agree with the build. The must-refuse corpus (89 rows) and gate `n74_programs_fully_typed` are that test.
 - **Migration:** (a) the record beside the present readers, compared on the corpus and the two cores; (b) `fully_typed`'s root causes from the record, reader 12 removed; (c) the verifier on the record; (d) verdicts as check instances; (e) the mode value.
 
@@ -135,27 +135,27 @@ Each is **verified** at the line named, or carries its experiment.
 [Open issue 284](../open-issues.md#5-implementation-and-measurements): "a membership whose member or set is new with the image changes no compiled code and no dispatch state; only a membership of an older member into an older set is walked."
 
 - **"Whose set is new": false through a supertrait. Verified** (probe 1): `N` is new, `Int` and `OldY` are older, and code compiled before must end. The implementation knows it (compiler §5.5: a membership is walked "through every set its set joins"); the rule's sentence does not. **The rule must speak of the pairs a membership makes:** a pair whose member and set are both older is walked, whichever declaration made it.
-- **"Whose member is new … no dispatch state": false for a cache entry at the set. Verified** that the entry exists and that the walk lowers it at a new member's membership (probe 4); **reasoned** that the rule as worded would leave it. With `g(@nospecialize(x::RX))` and an older `g(@nospecialize(x::AbsOld))`, a call at an older member leaves a cache entry at `Tuple{typeof(g), RX}`. A new `struct M <: AbsOld` then joins `RX`. The walk lowers that entry (Julia's invalidation log names it: `invalidate_mt_cache`), and `g(M())` answers `:abs`. No method is inserted with or after the membership, so (B)'s insertions do not make this change; with "nothing is cleared for them" the entry would answer `:set`. It is R11's mechanism (the Opus review, §5.4) with the more specific method older than the image. A method compiled once at a set is the design's central pattern (the forwarder of a trait that erases by default is `@nospecialize` at the trait), so entries at sets are the normal case.
+- **"Whose member is new … no dispatch state": false, as dispatch is built, for a cache entry at the set. Verified** that the entry exists and that the walk lowers it at a new member's membership (probe 4); **reasoned** that the rule as worded would leave it. With `g(@nospecialize(x::RX))` and an older `g(@nospecialize(x::AbsOld))`, a call at an older member leaves a cache entry at `Tuple{typeof(g), RX}`. A new `struct M <: AbsOld` then joins `RX`. The walk lowers that entry (Julia's invalidation log names it: `invalidate_mt_cache`), and `g(M())` answers `:abs`. No method is inserted with or after the membership, so (B)'s insertions do not make this change; with "nothing is cleared for them" the entry would answer `:set`. It is R11's mechanism (the Opus review, §5.4) with the more specific method older than the image. A method compiled once at a set is the design's central pattern (the forwarder of a trait that erases by default is `@nospecialize` at the trait), so entries at sets are the normal case.
 - **Recommendation.** State the rule on three things, each with its reason:
   1. *Code* compiled before the image is ended only through a pair whose member and set are both older (§4.1's closure makes those rare: §4.3), and through its edges on a set's memberships, which every membership's method meets ([compiler §5.6](../reference/compiler.md#56-the-memberships-method-and-the-edges)).
-  2. *Cache entries at a set* are lowered at every membership of the set: an index from a set to the cache entries whose signature names it (the entries of methods compiled once there), read at the membership. No table scan, no replay.
+  2. *A cache entry at a signature wider than its call* (a method compiled once at a set, or at an abstract type) is made with a guard for every method that could meet it, not only those that meet it in that world: §4.4. Then a later membership finds the guard in place, and nothing is lowered. The entry of probe 4 has no guard for `g(::AbsOld)` because the lookup that made it dropped that method as met only at an intersection no type was in (`cache_method`, `gf.c:2005-2056`: the guards are the other matches of `ml_matches` at the entry's signature; reasoned from the code and from the lowering probe 4 shows). An entry at an older abstract supertype of the new member is of the same kind (`k(@nospecialize(a::AbsOld), b)` cached at `(AbsOld, Int)` beside `k(::RX, ::Int)`: ambiguous at the new member; reasoned).
   3. *Dispatch's own state* needs no membership at all: §4.4.
 
 ### 4.3 What the walk is for, and what is left of it
 
-- **The walk exists because a membership changes which existing methods apply at existing types.** In Julia subtyping never changes, so every structure dispatch derives from the method table is a function of the table alone. Here it is a function of the table and the memberships in force, and each structure is patched when a membership arrives: code through edges, cache entries, fast paths, interferences. The patches are the replays: 2,000 lines of `gf.c` (`:4021-6104`), ten kinds of replay signature in compiler §5.5, and corpus rows R8 to R11, C-185, C-186.
+- **The walk exists because a membership changes which existing methods apply at existing types.** In Julia subtyping never changes, so every structure dispatch derives from the method table is a function of the table alone. Here it is a function of the table and the memberships in force, and each structure is patched when a membership arrives: code through edges, cache entries, fast paths, interferences. The patches are the replays: 2,000 lines of `gf.c` (`:4021-6104`), about ten kinds of replay signature in compiler §5.5, and corpus rows R8 to R11, C-185, C-186.
 - **Its cost is set by the number of methods, not by what can change. Verified** (probe 4): one membership of a new type in a trait with no contract and one method makes 186 replays. E-587: 96 % of the library's 15,164 replays are of the 128 methods whose variable another argument binds, each at every set of each walk's closure; none ends code.
-- **With ownership closed (§4.1), a pair of an older member and an older set is made only by:** a pirate; a package extension; a joint owner; and one owner spread over several images, which is Julia (a standard library's membership of Base's type in Base's set) and the library's own memberships of Base's types in Base's sets. Each is already a named exception of G2 ([design §2.2](../design.md#22-step-2-refuse-the-pirates-that-would-win-and-fully-typed-code-is-never-invalidated)). Every other pair has a side that is new with its image, since the declarer defines the member or the set.
+- **With ownership closed (§4.1), a pair of an older member and an older set is made only by:** a pirate; a package extension; a joint owner; and one owner spread over several images, which is Julia (a standard library's membership of Base's type in Base's set; open issue 19 asks the same of its methods, §7.2) and the library's own memberships of Base's types in Base's sets. Each is already a named exception of G2 ([design §2.2](../design.md#22-step-2-refuse-the-pirates-that-would-win-and-fully-typed-code-is-never-invalidated)). Every other pair has a side that is new with its image, since the declarer defines the member or the set.
 - **So the load's work has a name per part:** the 1,392 replays left at the library's load (open issue 284) are the last kind. Rule 23 already says where they go: "A trait whose operations are Base's … is Base's: declared in its image." With BaseTraits' memberships of Base's types written into the system image, the library's load walks nothing.
 
 ### 4.4 The proposal: dispatch's state does not depend on the memberships in force
 
-**What it replaces:** the walk's updates of fast paths and interferences; the cut's change (C) (clear-only walks: 0.03 to 0.2 s a load, `ftl/README.md` §5); the need for (B)'s order of insertion.
+**What it replaces:** the walk's updates of fast paths and interferences, and its lowering of cache entries at a set; the cut's change (C) (clear-only walks: 0.03 to 0.2 s a load, `ftl/README.md` §5) and C-186's lowering at a member left out; the need for (B)'s order of insertion.
 
-- **The rule.** `METHOD_SIG_LATEST_ONLY` and `Method.interferences` are computed at a method's insertion against what *could* join, not what has joined: a method at a set meets a method at any type that could join the set (`jl_could_join`, [compiler §4.7](../reference/compiler.md#47-three-layers), already the third layer). A lookup asks the exact relation in its world, as §5.2 already says for a pair in which a set occurs.
-- **Then a membership changes no state of dispatch.** It changes what a lookup answers, which is world-checked already. What is left to patch at a membership is what was derived from answers: code (through edges and, for an older pair, the walk) and cache entries (§4.2's index).
-- **Why it is more principled:** the state returns to being a function of the method table, as in Julia. R8, R9 and R10 (a fast path left set) cannot occur: no order of methods and memberships is special.
-- **What it costs:** a method keeps no fast path where its function has a method at a set that one of its types could join. That is bounded by the set-to-methods index ([compiler §5.1](../reference/compiler.md#51-the-method-table)); a function with no method at a set is as on v1.13.2. Fewer edges take `verify_call`'s shortcut at a load; to measure on the forks' load (E-589's harness, `statediff` for the count).
+- **The rule.** Everything dispatch derives and keeps is computed against what *could* join, not what has joined: `METHOD_SIG_LATEST_ONLY` and `Method.interferences` at a method's insertion, the guards of a cache entry at a widened signature, and an insertion's search for the cache entries it meets. A method at a set meets a method at any type that could join the set (`jl_could_join`, [compiler §4.7](../reference/compiler.md#47-three-layers), already the third layer). Only a lookup asks the exact relation in its world, as §5.2 already says for a pair in which a set occurs.
+- **Then a membership changes no state of dispatch.** It changes what a lookup answers, which is world-checked already. What is left to patch at a membership is what was derived from an answer at the member's own types: code (through edges and, for an older pair, the walk) and the cache entries at an older member's concrete signatures (the same walk).
+- **Why it is more principled:** the state returns to being a function of the method table, as in Julia. R8, R9 and R10 (a fast path left set) and R11 (an entry at a set with no guard) cannot occur: no order of methods and memberships is special.
+- **What it costs:** a method keeps no fast path where its function has a method at a set that one of its types could join, and an entry at a widened signature carries more guards (past `MAX_UNSPECIALIZED_CONFLICTS` it is kept at the call's own types, as in Julia). That is bounded by the set-to-methods index ([compiler §5.1](../reference/compiler.md#51-the-method-table)); a function with no method at a set is as on v1.13.2. Fewer edges take `verify_call`'s shortcut at a load; to measure on the forks' load (E-589's harness, `statediff` for the count).
 - **(B) is then optional.** It stays the right order (an image's methods meet its memberships at their insertion), but soundness no longer rests on it.
 
 ### 4.5 The model after it
@@ -165,8 +165,8 @@ Each is **verified** at the line named, or carries its experiment.
 | The entries on a `TypeName` | declarations | themselves, copy-on-write (as now) |
 | `<:`, `isa`, intersection | entries, per world | nothing (as now) |
 | Fast paths, interferences | the method table and "could join" | nothing (§4.4) |
-| Cache entries at a set | lookups at the set | the set's index (§4.2) |
-| Cache entries and code at an older member | lookups at the member | the walk, for a pair both older (pirates, extensions, joint owners) |
+| Cache entries at a widened signature (a set, an abstract type) | the lookup that made them, with guards by "could join" | nothing (§4.4) |
+| Cache entries and code at an older member's own types | lookups at the member | the walk, for a pair both older (pirates, extensions, joint owners) |
 | Code that folded an answer about a set | edges on `Core.implements` | the membership's method (as now) |
 
 - **Is there a model cheaper still?** Three were considered.
@@ -174,9 +174,9 @@ Each is **verified** at the line named, or carries its experiment.
   - *A world per image* (an image's code sees only its dependencies' memberships): against Julia's rule that a call sees the latest world; the walk becomes a validation at every later load. Not proposed.
   - *Sealing by ownership* is what §4.1 to §4.3 give, by the design's own rule: once ownership is closed, a new side means no code to end.
 - **Keeping the membership's method** ([compiler §5.6](../reference/compiler.md#56-the-memberships-method-and-the-edges)) is right: the edges of folded answers are Julia's own, in a session and in an image. What open issue 180 (a) measures (293 µs a membership with 2,000 negatives folded) is its one cost, with a known fix (a function per set).
-- **Expected gain.** A load of a package whose memberships each have a new side costs the entries, their methods and the set indexes: no replay, no scan. On E-589's numbers the walk's share is what separates the library's 0.18 to 0.22 s from Dates' 36 to 40 ms, the ODE port's 0.67 to 0.70 s from PlainODE's (0.27 s on an earlier head, E-536), and NetworkDynamics' 3.5 to 3.7 s. The forks' REPL session is 2.2 to 2.3 s with about 1.3 s of load (E-564, E-589): the load is now its largest part.
+- **Expected gain.** A load of a package whose memberships each have a new side costs the entries and their methods: no replay, no scan. On E-589's numbers the walk's share is what separates the library's 0.18 to 0.22 s from Dates' 36 to 40 ms, the ODE port's 0.67 to 0.70 s from PlainODE's (0.27 s on an earlier head, E-536), and NetworkDynamics' 3.5 to 3.7 s. The forks' load is 1.34 to 1.39 s on the heads, against upstream's 0.63 to 0.65 s on vanilla (E-589, E-516). **The forks' REPL session is not measured on the heads:** its 2.2 to 2.3 s (E-564) is of julia 7334021510 (2026-12-06), before the replays of e996deb31f (2026-12-08), with imports of 0.76 to 0.78 s. If the two harnesses agree, the session on the heads is about 0.6 s longer, and the load is its largest part.
 - **Risk.** "Could join" must be the upper bound of every later membership, patterns and bounded variables included; the audit's set-folds report (`experiments/implementation/audit/`) and `statediff` are the tools. §4.1's rule refuses declarations that are accepted today: count them in the ports first (a subtrait of another package's trait with a member the declarer does not own).
-- **Migration.** (1) §4.1's rule as a warning, counted over the library, the ports and NetworkDynamics. (2) The set's index of cache entries; probe 4 and R11 as its rows. (3) The fast path and interferences by "could join"; `statediff` against the walk in full. (4) The walk only for pairs both older; the per-replay log (`JULIA_MEMBERSHIP_REPLAY_LOG`) must show none at the library's and the ports' loads but the kinds of §4.3. (5) BaseTraits' memberships of Base's types into the system image.
+- **Migration.** (1) §4.1's rule as a warning, counted over the library, the ports and NetworkDynamics. (2) Cache guards by "could join"; probe 4 and R11 as its rows, with `tools/cachecheck` over the corpus. (3) The fast path and interferences by "could join"; `statediff` against the walk in full. (4) The walk only for pairs both older; the per-replay log (`JULIA_MEMBERSHIP_REPLAY_LOG`) must show none at the library's and the ports' loads but the kinds of §4.3. (5) BaseTraits' memberships of Base's types into the system image.
 
 ## 5. The fully typed path (question 4)
 
@@ -194,7 +194,7 @@ Each is **verified** at the line named, or carries its experiment.
 
 - Rules 5, 7, 10, 13, 22, 23 and 26 say: every call at an open value goes to an operation, a declared function or an owner-only function; a declaration types the call; a method is held to its declaration where it is defined; the check stops at a declaration. That is checking a body against bounds. Lemma H is the parametricity it needs.
 - The engine reaches the same verdicts the long way: it infers the callees it need not read, at a type it must then prove was not looked at.
-- **What the stand-in gets right:** Julia's lattice cannot say "a value of exactly the unknown `T`". Inference at `Vector{T} where T` types `v[1]` as `Any` and loses that it may be pushed back. A fresh type per variable keeps it. Rust's checker does the same with a placeholder type. So a stand-in type stays.
+- **What the stand-in gets right:** Julia's lattice cannot say "a value of exactly the unknown `T`". Inference at `Vector{T} where T` types `v[1]` as `Any` and loses that it may be pushed back (Julia's behaviour; not probed here). A fresh type per variable keeps it. Rust's checker does the same with a placeholder type. So a stand-in type stays.
 - **What it gets wrong:** the stand-in is an ordinary concrete type, so inference treats it as known. A placeholder must be opaque to the checker by construction. Here opacity is restored by a second reading and a comparison (§2.1, reader 6), case by case.
 
 ### 5.3 The proposal: a bounds check
@@ -203,7 +203,7 @@ Each is **verified** at the line named, or carries its experiment.
 
 **The check of one method is one typing pass of its body in an environment.**
 
-1. **The environment.** A stand-in type per `where` variable, and for each bound an *assumed membership*: the stand-in is taken as a member of its trait, with the trait's parameters at stand-ins of their own. The check's input, no declaration (`ClosedCheck.assumed` is this mechanism today). One kind of archetype: T-199's fix is the general rule, not the numeric tier's case. An argument typed by a trait with no variable stays at the box, which is the code that runs.
+1. **The environment.** A stand-in type per `where` variable, and for each bound an *assumed membership*: the stand-in is taken as a member of its trait, with the trait's parameters at stand-ins of their own. The check's input, no declaration (`ClosedCheck.assumed`, the members given to the check at a place, is its precedent). One kind of archetype: T-199's fix is the general rule, not the numeric tier's case. An argument typed by a trait with no variable stays at the box, which is the code that runs.
 2. **Four ways a call that takes an open value is typed, and no fifth:**
    - *an operation* of a trait the stand-in is assumed in: the contract's entry with `Self` the stand-in. Two values of one variable have one type, so `+(a::Self, b::Self)::Self` types `x + y` (T-199);
    - *a declared function:* the declaration's result, its variables bound by the call's types. The callee is not read;
@@ -217,8 +217,8 @@ Each is **verified** at the line named, or carries its experiment.
 7. **A closure passed to a declared function** is checked against the `Callable{A, S}` bound of that argument: its body typed at `A`, its result within `S`. The callee is not read "because the argument carries the module's code" (`carries_module_code`, `abstractinterpretation.jl:360`); the bound says what the callee may do with it.
 
 - **Why it is more principled.** The claim is "for every type"; the pass computes with "some type under the bound". Soundness is the pass's construction, where today it is 89 rows of evidence. Lemma H becomes a property of three transfer functions (the lookup, the builtin table, no folding).
-- **Evidence that the cost is the engine's.** Probe 3: 29 ms an entry against 0.07 ms of inference. E-582: Base's code 36 to 43 % of the warm check, the boundary hook 19 to 22 %; with the stop at a declaration built, the check is 12 % shorter (E-582) and 21 to 23 % with `convert`'s tier (E-584): the tiers cut what each declaration covers, one at a time.
-- **Expected gain.** GT-39's factor (×2.8 and ×8.3 on the two cores, E-584) to near 1: the check costs the entries' own typing plus the lookups. Narrowing without a level bound. T-181, T-183, T-194, T-199 and the two-level fault go by construction; T-193 becomes a fault or a recorded obligation. About 2,500 lines of `standin.jl` and `package.jl`, and the package branch of `ClosedCheck`, are replaced by an interpreter of the compiler's with three overridden transfer functions.
+- **Evidence that the cost is the engine's.** Probe 3: 29 ms an entry against 0.07 ms of inference. E-582: Base's code 36 to 43 % of the warm check, the boundary hook 19 to 22 %; with the stop at a declaration built, `ODECore`'s precompile is 12 % shorter and its warm check no shorter (E-582); with `convert`'s tier both are 21 to 23 % shorter (E-584). The tiers cut what each declaration covers, one at a time.
+- **Expected gain.** GT-39's factor (×2.8 and ×8.3 on the two cores, E-584) to near 1: the check costs the entries' own typing plus the lookups. Narrowing without a level bound. T-181, T-183, T-194, T-199 and the two-level fault go by construction; T-193 becomes a fault or a recorded obligation. Most of `standin.jl` and `package.jl` (2,699 lines), and the package branch of `ClosedCheck`, are replaced by an interpreter of the compiler's with three overridden transfer functions.
 - **What it would take.**
   - An interpreter type in the compiler for the check (the third, in place of `DefinitionCheckInterpreter` and the package mode of `ClosedCheck`): the declared call and the operation's call are built (`abstractinterpretation.jl:296-330`; rule 16); to add: the lookup under the bound, the builtin table, no evaluation at a stand-in, the assumed memberships read by subtyping for the stand-in's type only.
   - Summaries of the module's own functions per check.
@@ -237,8 +237,279 @@ Each is **verified** at the line named, or carries its experiment.
 
 - **Why the rounds exist:** a split over a set's members is inferred, so a new member found in a round changes inferred results, and callers are inferred again. W-191: `Column`'s members 16, 220, 516; 38,677 instances in round 1; the city report's build past an hour (E-567).
 - **In fully typed code the rounds have nothing to compute** (the design note §3 says so and builds nothing yet): a call at a set's value is typed by its declaration (rules 13, 22), so no inferred result depends on which members exist.
-- **The shape:** (1) infer the program once, operations at sets typed by their declarations; (2) one pass over the result finds the member types the program can make (the types constructed in reachable code, met with the memberships), to a fixed point over reachable code, with no inference; (3) code generation emits each split or table over those members. It is how Rust's and Swift's builds are staged: type checking, then collection of what to instantiate, then code.
+- **The shape:** (1) infer the program once, operations at sets typed by their declarations; (2) a worklist finds the member types the program can make (the types constructed in reachable code, met with the memberships): a member's method at the member is inferred once, when it becomes reachable, and no caller is inferred again, since its types did not rest on the members; (3) code generation emits each split or table over those members. It is how Rust's and Swift's builds are staged: type checking, then collection of what to instantiate, then code.
 - **The set by use at a place** (a value typed `Any` that the build follows) is the same pass over the same record, for code that is not fully typed (Base's printing). It is a flow analysis of the program; as tables filled during per-frame inference it is order-dependent and needs the rounds to settle.
-- **Expected gain:** W-191's build from past an hour toward the object step's time (13 s for the ODE program, E-519); the closed check in a session from 10.9 s at the first call (E-562) toward one inference of the program; the 25 tables become one pass's local state.
+- **Expected gain:** W-191's build from past an hour toward the object step's time (13 s for the ODE program, E-519); the closed check in a session from 10.9 s at the first call (E-562) toward one inference of the program; the tables become one pass's local state.
 - **Risk:** code that is not fully typed still wants inferred splits for speed. Keep the inferred split there as an optimization after the count, never as what decides the members.
 - **Migration:** after §2.4's record (the pass reads it) and FT-7 (a port's core fully typed), on `csvdf` and the city report (E-573's programs).
+
+## 6. The complexity budget (question 5; the goals' G-8)
+
+### 6.1 What a user meets
+
+**Verified** (counts on TraitWorld 4fc42fa and the glossary).
+
+- **87 exported names:** 12 macros, 11 error types, 21 names of checks and reports (`check_definitions`, `classify`, `check_at_box`, `fully_typed`, `verify_main`, `check_declared`, `check_fully_typed`, `check_method`, `check_signature`, `check_added_behaviour`, `method_ambiguities`, …). The glossary has 56 terms.
+- **Twelve switches:** the policy per module; the setting (product, `all`); strict mode; `no_pirates`; `bounded`; fully typed mode (enforce, warn; per module, per method); concrete parts (enforce, warn; per trait, module, method); `surface`; `owner_only`; erasing by default; `strict_base`; the store.
+- **Three senses of "fully typed":** in a session, when closed, and of a package. **Three archetypes** in the check (§5.1). **Three ways to give a function a type:** an operation of a trait, `@declare`, a written result.
+- **What the ports use** (non-test source of the seven package repositories, counted by `grep`):
+
+| Name | TraitDifferentialEquations | TraitMakie | TraitTables | TraitCSV | TraitReport | forks | ndport |
+|---|---|---|---|---|---|---|---|
+| `@trait` | 25 | 7 | 1 | 1 | 2 | 9 | 10 |
+| `@implement` | 77 | 38 | 1 | 6 | 3 | 22 | 18 |
+| `@trait_module` | 11 | 2 | 1 | 1 | 1 | 10 | 20 |
+| `Dynamic{` | 90 | 25 | 0 | 0 | 0 | 5 | 0 |
+| `compiled_for(` | 6 | 0 | 4 | 1 | 0 | 18 | 51 |
+| `@unbounded` | 8 | 0 | 0 | 0 | 0 | 4 | 0 |
+| `@joint_owners` | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
+| `no_pirates` | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
+| `@default_dynamic` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `@bounded`, `@enforce_concrete_only`, `@warn_on_abstract`, `@owner_only`, `@declare`, `@enforce_fully_typed`, `@warn_not_fully_typed` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+- **So the design as used is five names:** `@trait`, `@implement`, `@trait_module`, `Dynamic{X}`, `compiled_for`. That part is teachable, and G-8's claim holds for it.
+- **No package in the workspace is in a fully typed mode or declares a signature.** The 26 rules, the surface and the package check have gates and a corpus, and no user yet (FT-7 is the first). Their teaching cost is unknown, and their design is still free to change shape.
+
+### 6.2 What a core developer maintains
+
+**Verified** (§3's counts; [the inventory](../design/julia-changes.md) §5).
+
+- 20,006 lines added to Julia over 100 files; 308 rows in the inventory; `gf.c` doubled.
+- Seven flavours of inference (§2.1); about 25 global tables for the closed build; 8 hooks; about ten kinds of replay signature; three layers of questions about a set; two policies with code of each per method; two system images.
+- **The asymmetry.** The facts series is 1,555 lines in 32 files, and alone it keeps upstream CSV and DataFrames through nine loads: 14 of 3,461 instances lost against 424 of 4,662, the work after the loads 1.36 to 1.46 s against 5.18 to 5.29 s (E-534). The whole stack as patches was 14,791 lines in 86 files at its last count, tests included, and the diff of `src`, `Compiler/src` and `base` is 20,006 lines now. So G-1's headline on packages as they are costs about a tenth of the change. Traits buy G-5, G-6, erasure (the forks' first work 0.20 s against 1.77 s by facts, E-536) and a cheap facts rule. That is a fair price only if the traits' part is kept as small as its rules.
+
+### 6.3 What could go
+
+| What | Why it can go | What replaces it |
+|---|---|---|
+| 21 names of checks and reports, 11 error types | they are readings of one question (§2) | `check(M)` and `check(f, types)` with one report; a fault has a kind, a place and an owner; one error type per time it is raised (a definition, a module's end, a load, a build) |
+| `@bounded` and the `bounded` option; `classify` (492 lines), `check_at_box` | in a fully typed module `bounded` is the package check already (traits §7.3, last bullet); outside it is T-172's sample. No port writes `@bounded`. | the check's warn level for a trait module; `@unbounded` stays as the one mark |
+| `@enforce_concrete_only`, `@warn_on_abstract` | no use in any port; rules 6 and 8 say it for a fully typed module | the optional extensions, beside keys |
+| The stand-in walk, narrowing by levels, the boundary pass, rule 10's judge, the reach tables | §5.3, §2.4 | the bounds check and the record |
+| The walk's updates of dispatch's state; (C); the cut's four parts | §4.4 | state and cache guards by "could join" |
+| The closed build's tables and rounds | §5.4 | one pass after inference |
+| The product setting as a setting users choose | §7.2 | one setting; the product setting kept as the regression control |
+| Five of the eight hooks | the library decides, it does not analyse (§3) | three decision points: a definition (follow or refuse), a membership (check), a load (report) |
+| "Fully typed in a session" as a user's term | it is a bit on code (§2.2), and differs from "when closed" only where a build splits over members | one term for users: fully typed; the difference stays in the compiler reference |
+
+- **What must stay:** the trait as an abstract type with a contract and late membership; `All{X, Y}` (two bounds on one argument need it); the box and the wrapper; ownership with pirates named; declared signatures; the membership's method and its edges.
+- **A rule for the budget** (a proposal): a concept enters the references when a port uses it, and a mechanism enters Julia when a rule needs it and no existing mechanism of Julia answers. By that rule the readers of §2.1 and the patches of §4.3 would have been questions before they were code.
+
+## 7. The performance architecture (question 6)
+
+### 7.1 What the evidence says about where time goes
+
+- **Code generation, not inference, is a session's compile time.** A plain session: 7.31 s of code generation, 1.66 s of inference (E-536). NetworkDynamics' workload: 27.0 s and 6.6 s; of 37.5 s of compiling, 30.3 s is compositions of packages. E-548: code generation is 74 % of a workload of new code.
+- **So inference by declarations does not shorten sessions.** It shortens the check (GT-39: precompile ×2.8 and ×8.3) and the build (W-191). The design note §3 should say which of the two it expects to win; the evidence says the check and the build.
+- **What shortens sessions is native code not generated, or kept:**
+  - erasing at a package's boundary: the forks' first work 0.20 s, upstream by facts 1.77 s, plain 4.42 s (E-536);
+  - the store: upstream as it is, 2.74 to 2.93 s with the store filled, 7.26 to 7.50 s without, 12.09 to 12.14 s plain, pandas 0.70 to 0.73 s (E-564).
+- **What lengthens them is the design's own:** the load (§4: the forks 1.34 to 1.39 s against upstream's 0.63 to 0.65 s), and code lost after unrelated loads: the forks' work after nine loads takes 1.91 to 2.03 s against 0.13 to 0.15 s before them (GT-8, E-564). In any session that loads other packages, that second number is the one a user sees, and it is larger than upstream's by facts (1.30 to 1.32 s). It has two causes, which need two answers (open issues 19, 218; E-536): a standard library's method that wins at a fact (SparseArrays' `vcat`, loaded by StatsBase, ends 122 of the 145 instances; `CSV._parse` is compiled again, 0.39 to 0.64 s), and plain callees at abstract types (PrettyTables' printing compiled again, 0.92 s; Distributions through `Base.reduce_first(+, ::Any)`).
+
+### 7.2 The shape I expect to win
+
+1. **Everything on a path is in the deep class: one policy.** The second cause above is facts code resting on plain code, Base's and a plain package's. Under `all` every instance a workload makes is deep (E-547), and upstream's session is 8.2 s against 13.8 s with equal digests (E-553). One policy does not touch the first cause: SparseArrays' method wins at a fact, and under any policy the code that holds the fact ends. That one is ownership's (item 2). The product setting is what makes "calls between policies", code of each policy per method, two system images, package images kept apart, GT-3 and GT-8. **Proposal:** the setting users get is `all` with the store on; the compiler stays compiled plainly (GT-3's measured ×1.55 to ×3 is the reason); the product setting stays as the regression control and the first step of the porting path.
+   - **It touches Base, so it is flagged before it is built** (`CLAUDE.md`). The guarantee it touches: plain code "keeps all of Julia's behaviour" ([facts §13.1](../reference/facts.md#131-the-product-setting)), values decided by inference among it. **What is not measured on this implementation:** the tails of code that is not fully typed, over a broad suite ([the evidence](../design/evidence.md), G-4, "Not shown"; E-163 is of October's library). That measurement comes first; with it bad, the fallback is GT-8's proposal (b), the boundary flag on the Base methods the census names.
+2. **Validity is a statement about owners, not a walk; and an owner is one image with its extensions.** Julia as one owner spread over images that load late is the common root of two residues: the pairs of an older member and an older set that are no pirate's (§4.3), and SparseArrays' `vcat`, a stakeholder's change by the letter that no user would call one. Open issue 19's measurement already says which way to decide ("only late-loaded libraries win … each library its own owner"). Then that method is a pirate's, named at its load and refused under strict mode, and its principled fix is upstream's (a `vcat` that takes no call without a sparse argument stands without traits). With ownership closed (§4.1) and strict mode or `no_pirates`, deep code is valid while its stakeholders' images are the builds it was made with. Then a load validates an image's deep code by build ids, the edges only for the code outside the class, and a membership with a new side walks nothing (§4.5). Today deep code is 68 % of a load's instances and 18 % of its calls by signature (E-480); under one policy the second share rises with the first.
+3. **A stored instance rests on declarations where it can.** The store is keyed by the builds of every image in the closure (facts F-27), so any update compiles it again. Fully typed code that calls a declared function without inlining it rests on the declaration and the callee's address, not its body (the design note §4). Keyed so, an update that keeps its declarations keeps its callers' code, as Swift's module interfaces do. This is where declared signatures pay in sessions.
+4. **A session generates little code:** a port's API erases by default (the forks' way), kernels are compiled per element type in their own image, and a caller asks for more with `compiled_for`. The rule exists ([traits §7.8](../reference/traits.md#78-erasing-by-default-the-forwarder)); one trait in the ports uses it (§6.1). The porting guide should say it first.
+5. **Checks and builds cost their own code:** §5.3 and §5.4.
+
+- **Expected, on today's numbers:** the forks' session at its load's floor (Julia's start 0.54 s and upstream's imports 0.65 to 0.9 s) plus 0.6 to 0.9 s of steps; the work after unrelated loads back at the first work's 0.13 to 0.2 s only with both causes answered (one policy for the 0.92 s, the owner's rule and SparseArrays' fix for the 0.39 to 0.64 s); a fully typed package's precompile within a small factor of its plain precompile. Pandas' 0.7 s stays out of reach by Julia's start and imports alone ([design §4](../design.md#4-what-is-not-claimed)).
+- **What I would not expect to win:** more tiers of declarations as the way to cut the check's time (each cuts its own share, E-582, E-584); more parts of the activation's cut (each needs a review, and two of four were unsound as built).
+
+## 8. The proposals, ranked
+
+Ranked by what each protects or gains, then by what later work rests on it.
+
+| # | Move | Replaces | Evidence | Expected gain | Risk | Where |
+|---|---|---|---|---|---|---|
+| 1 | **Ownership over every pair a declaration makes; the load's rule stated on pairs; dispatch's state and its caches' guards by what could join** | the supertrait channel; the rule recorded for (B); the walk's updates of fast paths and interferences; (C) | probes 1 and 4; E-587 (15,164 replays, none ends code); R8 to R11 | G2's strict tier sound; a load with no replay where each pair has a new side (the library 0.2 s toward Dates' 0.04 s; the forks' 1.35 s toward upstream's 0.65 s); about 2,000 lines of `gf.c` shrink to the walk for older pairs | "could join" must bound every later membership; declarations accepted today are refused | §4 |
+| 2 | **The bounds check:** one typing pass per method in an environment of stand-ins and assumed memberships; opacity in the transfer functions; narrowing in the pass; no other owner's body read | the package half of the closed check, the boundary pass, the stand-in walk, narrowing by levels, rule 10's judge | probe 3 (×130 to ×390 of inference); E-581, E-582, E-584; T-181, T-183, T-193, T-194, T-199 | GT-39 from ×2.8 and ×8.3 to near 1; soundness by construction; most of 2,699 library lines | a second checker must agree with the build; more true faults at tests by dispatch | §5.3 |
+| 3 | **One record of each inferred call, one mode value, verdicts as check instances** | readers 4 to 8, 10 to 12, 15; the join by file and line; the reach tables; about 25 global switches and tables as loose state | §2.1, §2.2; open issues 251, 280; T-180; C-115 | no verdict depends on the optimizer or the session's history; verdicts survive in images and end by Julia's invalidation; GT-12 smaller | a second product of inference to keep stable | §2.4 |
+| 4 | **One setting for users:** everything by facts but the compiler, the store on; ports erase at their API; **an owner is one image:** each late-loaded standard library its own owner (open issue 19) | the product setting as a choice; calls between policies; two images; GT-8's two causes | E-547, E-553, E-536, E-564 (1.91 to 2.03 s after loads against 0.13 to 0.15 s); W-176's `whoends` (122 of 145 by SparseArrays' `vcat`) | code lost through plain callees kept (0.92 s of the work after the loads); the standard library's winning method named as a pirate's; one cache; fewer terms | the tails of code that is not fully typed are not measured: measure first; touches Base's guarantee for plain code | §7.2 |
+| 5 | **The closed build as infer once, count the members, generate** | the rounds; the per-frame tables of members by use | W-191 (38,677 instances in round 1; past an hour); the design note §3 | the city report's build toward the object step's time; the session's closed check toward one inference | code that is not fully typed still wants inferred splits | §5.4 |
+| 6 | Strict mode asks the insertion what it would end | `_winning_fact`, the log's reading | `strict.jl:124-296` | one computation in place of three; a tool without traits | a two-phase insertion under the world's lock | §2.4 |
+| 7 | One `check`, one report; the marks no port uses to the extensions | 21 names, 11 errors, `@bounded`, the concrete-parts macros | §6.1 | a surface a page can teach | none to the design; ports' four `bounded` options change | §6.3 |
+| 8 | BaseTraits' memberships of Base's types written into the system image | the 1,392 replays left at the library's load | open issue 284; rule 23 | the library's load walks nothing | Base's build knows the library's traits | §4.3 |
+
+**The order to do them in** differs from the rank:
+- Move 1's first half (the ownership rule, the rule on pairs) before (B) is built: the next stage would build on a sentence that probe 1 refutes.
+- Move 3's record next: moves 2, 5 and 7 read it.
+- Move 2 before FT-7: a port's first contact with the check should be with the engine that stays, at a cost a precompile can carry.
+- Move 4's measurement (the tails under `all`) can run beside all of it.
+- Move 5 after FT-7, on `csvdf` and the city report.
+
+## 9. The verdict
+
+**The design's two rules are sound and small; the implementation has grown two machines beside them that enumerate what the rules could state.** The facts rule with ownership is the part with the best ratio in the project: 1,555 lines of Julia keep a package's code through unrelated loads, and nothing in this review asks to change it. A trait as an abstract type with a contract and late membership is teachable as the ports use it: five names. What has grown is the cost of two choices of mechanism. First, a membership changes subtyping in time, and every structure dispatch derives is patched when one arrives: the walk, its kinds of replay, a cut reviewed twice, and a load that is the design's largest visible cost; the patching is avoidable for dispatch's state (compute it against what could join) and, once ownership holds for every pair a declaration makes, for all code but a pirate's and an extension's. Second, the fully typed check is the closed build's whole-program inference run at sample types, with parametricity restored afterwards by a second reading, levels of narrowing and 89 rows of counterexamples; the rules it enforces are Rust's, and a typing pass in an environment of stand-ins and assumed memberships enforces them directly, at the cost of the code it reads. Both machines share a habit: a question the compiler could answer once is answered by several readers of the code after the fact, seventeen of them for "what does this code call". The stages since 2026-12-09 show the price: each was built, reviewed, found unsound in a new place and repaired at that place (the reviews of FT-S1, FT-S2, FT-S3, FT-T1, GT-42's rule and the load's cut each name a hole that blocks). I would stop adding rows and parts, state the two invariants (dispatch's state does not depend on memberships; a stand-in is never observed), and let the corpus test them. The verified findings (§4.1, §4.2) are not accidents of this stage: they are what a rule stated on the declaration written, and not on the pairs it makes, lets through.
+
+**The top five moves.**
+1. **Close ownership over every pair a declaration makes, state the load's rule on pairs, and make dispatch's state a function of the method table and "could join".** Gain: G2's strict tier sound again; loads without replays for every package whose pairs have a new side; the walk left for pirates and extensions.
+2. **Replace the package check's engine by a bounds check.** Gain: GT-39 from ×2.8 and ×8.3 toward 1; soundness by construction; five deviation rows gone.
+3. **One record per inferred call, one mode value, verdicts as cached code.** Gain: seventeen readers toward a handful; verdicts that survive images and end by Julia's own invalidation.
+4. **One setting for users (`all` with the store), measured first on the tails; and an owner is one image, each late-loaded standard library its own.** Gain: of a port's 1.9 to 2.0 s after unrelated loads, the 0.92 s lost through plain callees kept, and the 0.4 to 0.6 s lost to SparseArrays' `vcat` named as a pirate's; one cache and one policy to explain.
+5. **The closed build as infer once, count, generate.** Gain: W-191's build from past an hour toward seconds; the rounds and their tables gone.
+
+## 10. The probes
+
+All on julia `next` 383cadce0e with TraitWorld `unified` 4fc42fa, `julia --startup-file=no --project=TraitWorld`, on node csp14c01 (load 95 of 128), each in a fresh process (`tools-local/onnode.sh -c 4`, QoS standby). The absolute times of probe 3 are of a loaded node; its ratios are within one process.
+
+**Probe 1 (§4.1, §4.2), output:**
+```
+=== mode default, through the new subtrait
+before: caller(1) = 0   Int <: OldY: false
+  before: CI owner=native worlds 40608:inf facts=true deepG2=true
+declared by PB: @implement N Int   (N <: PA.OldY, N is PB's)
+  error: none
+  warnings: none
+after:  caller(1) = set   Int <: OldY: true
+  after: CI owner=native worlds 40626:inf facts=true deepG2=true
+  after: CI owner=native worlds 40608:40625 facts=true deepG2=true
+=== mode default, the direct membership (control)
+declared by PB: @implement PA.OldY Int
+  error: none
+  warnings: @implement Main.PA.OldY Int64 in Main.PB: Main.PB owns neither the trait (owned by Main.PA) nor the type (owned by Julia): a pirate's membership. It is followed; […] | a pirate ended code compiled by facts that only a stakeholder's change or a pirate can end: the membership of `Int64` in `OldY`, declared by Main.PB, […]
+after:  caller(1) = set   Int <: OldY: true
+=== mode strict, through the new subtrait
+declared by PB: @implement N Int   (N <: PA.OldY, N is PB's)
+  error: none
+  warnings: none
+after:  caller(1) = set   Int <: OldY: true
+  after: CI owner=native worlds 40626:inf facts=true deepG2=true
+  after: CI owner=native worlds 40608:40625 facts=true deepG2=true
+=== mode strict, the direct membership (control)
+declared by PB: @implement PA.OldY Int
+  error: PirateError: strict mode refuses the membership of `Int64` in `OldY`, declared by Main.PB.
+  It would change the call `d(::Int64)`, which code compiled by facts relies on (in `Main.PC.caller`). […]
+after:  caller(1) = 0   Int <: OldY: false
+  after: CI owner=native worlds 40608:inf facts=true deepG2=true
+```
+The source:
+```julia
+using TraitWorld, Logging, Test
+mode = get(ARGS, 1, "default"); direct = get(ARGS, 2, "") == "direct"
+cis(f, tt) = (mi = Base.method_instance(f, tt); out = Any[]; mi === nothing && return out;
+              isdefined(mi, :cache) || return out; ci = mi.cache;
+              while true; push!(out, ci); isdefined(ci, :next) || break; ci = ci.next; end; out)
+show_cis(tag) = for ci in cis(Main.PC.caller, (Int,))
+    println("  ", tag, ": CI owner=", ci.owner === nothing ? "native" : "other", " worlds ", Int(ci.min_world), ":",
+            ci.max_world == typemax(UInt) ? "inf" : string(Int(ci.max_world)),
+            " facts=", (ci.flags & 0x20) != 0, " deepG2=", (ci.flags & 0x10) != 0)
+end
+@eval Main module PA            # owns the older set OldY and the function d
+using TraitWorld
+@trait OldY
+d(::OldY) = :set
+d(::Any) = 0
+end
+@eval Main module PC            # code compiled by facts, fully typed: d at Int
+using TraitWorld
+import ..PA
+@trait_module
+caller(x::Int) = PA.d(x)
+end
+println("before: caller(1) = ", Base.invokelatest(Main.PC.caller, 1), "   Int <: OldY: ", Base.invokelatest(() -> Int <: Main.PA.OldY))
+show_cis("before")
+@eval Main module PB            # owns N only: neither OldY (PA's) nor Int (Julia's)
+using TraitWorld
+import ..PA
+@trait N <: PA.OldY
+end
+mode == "strict" && TraitWorld.strict!(true)
+lg = Test.TestLogger(); err = nothing
+with_logger(lg) do
+    try
+        Core.eval(Main.PB, direct ? :(@implement PA.OldY Int) : :(@implement N Int))
+    catch e
+        while e isa LoadError; e = e.error; end
+        global err = e
+    end
+end
+println("  error: ", err === nothing ? "none" : first(sprint(showerror, err), 300))
+println("  warnings: ", isempty(lg.logs) ? "none" : join((first(string(l.message), 200) for l in lg.logs), " | "))
+println("after:  caller(1) = ", Base.invokelatest(Main.PC.caller, 1), "   Int <: OldY: ", Base.invokelatest(() -> Int <: Main.PA.OldY))
+show_cis("after")
+```
+
+**Probe 3 (§2.3, §5.3), output:**
+```
+=== entries: trivial (getindex, setindex!)
+  K=10: package check 112.2 ms (11.22 ms/entry), again 96.9 ms; plain inference at a concrete type 0.4 ms (0.043 ms/entry); ratio 262.5; fully typed: true
+  K=40: package check 140.7 ms (3.52 ms/entry), again 137.5 ms; plain inference at a concrete type 1.1 ms (0.027 ms/entry); ratio 128.5; fully typed: true
+=== entries: typical (iterate, isequal, push!, length)
+  K=10: package check 457.5 ms (45.75 ms/entry), again 452.0 ms; plain inference at a concrete type 1.7 ms (0.174 ms/entry); ratio 263.4; fully typed: true
+  K=40: package check 1155.8 ms (28.89 ms/entry), again 1133.3 ms; plain inference at a concrete type 2.9 ms (0.074 ms/entry); ratio 391.8; fully typed: true
+```
+The source (after a warm-up of both kinds, which compiles the check's machinery; `check_fully_typed(M; own = true)` is the package check; "plain inference" is `Base.return_types` of the same methods in a fresh module at `Vector{Float64}`):
+```julia
+using TraitWorld
+triv(i) = "function f$i(v::Vector{T}, i::Int)::T where {T}; x = v[i]; v[i] = x; return x; end"
+typi(i) = """function g$i(v::Vector{T}, x::T)::Int where {T}
+    n = 0
+    for y in v
+        isequal(y, x) && (n += 1)
+    end
+    push!(v, x)
+    return n + length(v)
+end"""
+function mk(name, K, gen, pre)
+    src = string("module ", name, "\nusing TraitWorld\n@trait_module\nexport ", join((string(pre, i) for i in 1:K), ", "), "\n",
+                 join((gen(i) for i in 1:K), "\n"), "\nend\n")
+    return include_string(Main, src)
+end
+function plain(M, K, pre, tt)
+    t = @elapsed for i in 1:K
+        f = Base.invokelatest(getglobal, M, Symbol(pre, i))
+        Base.invokelatest(Base.return_types, f, tt)
+    end
+    return t
+end
+check(M) = (t = @elapsed (r = Base.invokelatest(TraitWorld.check_fully_typed, M; own = true)); (t, r))
+for (nm, gen, pre) in ((:W0a, triv, "f"), (:W0b, typi, "g"))
+    M = mk(nm, 4, gen, pre); check(M); plain(M, 4, pre, (Vector{Int}, Int))
+end
+for (label, gen, pre, tt) in (("trivial", triv, "f", (Vector{Float64}, Int)), ("typical", typi, "g", (Vector{Float64}, Float64)))
+    for K in (10, 40)
+        M = mk(Symbol("M", pre, K), K, gen, pre)
+        tc, r = check(M); tc2, _ = check(M)
+        P = mk(Symbol("P", pre, K), K, gen, pre)
+        tp = plain(P, K, pre, tt)
+        println(label, " K=", K, ": ", tc, " ", tc2, " ", tp, " ", TraitWorld.isfullytyped(r))
+    end
+end
+```
+What it does not model: entries of a port's size, whose callees in Base are larger (E-584's 0.10 and 0.35 s an entry); a first run's compilation.
+
+**Probe 4 (§4.2, §4.3), output:**
+```
+cache entry at Tuple{typeof(g), RX} before: Tuple{typeof(g), RX} worlds 40596:inf
+Julia's invalidation log at the membership: 2 entries, 1 instances
+    instance Tuple{typeof(g), RX}
+    tags: invalidate_mt_cache
+the membership of the new type M in the older set RX: replays +186, instances counted as replaced +30, cache entries lowered +1, fast paths cleared +0, set entries replaced +10
+g(M()) = :abs   (a closed type is more specific than an open set: :abs)
+which(g, (M,)) = Tuple{typeof(g), AbsOld}
+```
+The source (the counters are `jl_membership_stat` 1, 4, 5, 6 and 15):
+```julia
+using TraitWorld
+stat(w) = Int(ccall(:jl_membership_stat, Csize_t, (Cint,), w))
+abstract type AbsOld end
+@trait RX
+struct S0 end
+@implement RX S0
+g(@nospecialize(x::RX)) = :set          # compiled once at the set: its cache entry is at Tuple{typeof(g), RX}
+g(@nospecialize(x::AbsOld)) = :abs      # an older method at an older closed abstract type
+for i in 1:3; Base.invokelatest(g, Base.inferencebarrier(S0())); end
+entry = ccall(:jl_mt_find_cache_entry, Any, (Any, Any, UInt), Core.methodtable.cache, Tuple{typeof(g), RX}, Base.get_world_counter())
+@eval struct M <: AbsOld end            # a new type: no code and no cache entry names it
+before = [stat(k) for k in (1, 4, 5, 6, 15)]
+log = ccall(:jl_debug_method_invalidation, Any, (Cint,), 1)
+@eval @implement RX M
+ccall(:jl_debug_method_invalidation, Any, (Cint,), 0)
+after = [stat(k) for k in (1, 4, 5, 6, 15)]
+println(entry.sig, " ", after .- before, " ", log)
+println(Base.invokelatest(g, Base.inferencebarrier(Base.invokelatest(M))))
+```
+What it does not show: the rule of open issue 284 is not built, so the stale answer it would give is reasoned from the entry that exists and from R11 (the Opus review of the load cut, §5.4). A declaration in a session is not an image's activation; the entry and the lowering are the same objects in both.
