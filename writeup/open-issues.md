@@ -235,6 +235,13 @@ Between G-6 (fully typed packages compose: no call that can only raise) and G-7 
 - **What it costs** (E-580, W-192 FT-S2, the package check of the ports' cores in warn mode): 0 of `TableCore`'s 21 entries and 0 of `ODECore`'s 128 newly refused; their comparisons are at concrete or bounded types. The cost to idiomatic generic code (every branch on `==` at an unbounded variable) is measured when FT-7 ports a package.
 - **Proposals:** keep the rule; the porting guidance names the two remedies; count the refusals per port at FT-7, and if they dominate, a lint that proposes the `Equatable` bound or `isequal` at each.
 
+### GT-42. The surface's iteration traits cost the library's load
+
+Between G-8 and G-6 (a surface of traits that says what Base's collections promise: one pass, repetition) and G-4 (no cost at load).
+- **The rule** ([traits §10.1](reference/traits.md#101-basetraits), [§10.6](reference/traits.md#106-the-surfaces-traits)): `Iterable{T, S}` promises one pass, `Reiterable{T, S}` repetition, `Indexable{T, S}` refines both; Base's collections, strings and streams join them by BaseTraits' memberships, which the library declares when its image is loaded.
+- **What it costs** (E-584, W-192 FT-T1, julia `ftt1` 1f234612ea, TraitWorld `ftt1` e9a1185, node csp14c01, 4 fresh processes each): `using TraitWorld` takes 1.14 s against 0.69 s on the heads; the stage's Julia with the heads' library takes 0.69 s, so the cost is the library's. A profile of the load puts it in `jl_memberships_activated` and `jl_membership_dispatch_walk` (840 samples against 492): each membership of a Base type walks the methods that dispatch on it, and `iterate`, `getindex` and `length` have many. A package that loads the library pays it once: `TableCore`'s precompile without the check takes 3.9 s against 3.3 s, `ODECore`'s 6.9 s against 6.4 s.
+- **Proposals:** (a) Base declares its own types' memberships of the iteration traits in its image, as it declares `HasTLength`'s (traits §10.4), so no load walks them; that makes `Iterable`, `Reiterable` and `Indexable` Base's, as `IntegerLike` and `HasTLength` are; (b) the walk at an image's activation skips a function whose methods at the member's type were compiled before no code that the membership changes (the image's own list of what it rests on); (c) measure the walk per membership to see whether the streams' patterns or the abstract types' memberships dominate.
+
 ## 3. The agent's choices
 
 Choices made while building. Each stands as recorded, in its reference and in [the decision log](record/decisions.md) marked "mine", and is input to the next synthesis.
