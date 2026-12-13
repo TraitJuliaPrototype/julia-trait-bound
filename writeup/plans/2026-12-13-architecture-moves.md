@@ -46,6 +46,20 @@ Adopted (the user, 2026-12-13: "Also adopt your suggestion for how to structure 
 6. **The model for the job** (the user, 2026-12-13: "Please also adopt your suggestion on which model to use for what"): Opus for designs, compiler and runtime work, the library's mechanisms and every review; Sonnet for recording a merged stage, running suites and collecting logs, and measurements whose scripts exist. One agent at a time either way.
 7. **A thin main session.** It directs, decides and writes the design text; it hands an agent a short packet (the design, the stage README, the commit range), not the whole record to read again.
 
+## Where timing and profiling are needed
+
+The moves replace the mechanisms whose costs today's profiles describe (the user, 2026-12-13: "Given that we expect the run time characteristics of the whole work to change completely after the moves, also consider where agents actually need timing and profiling information."). A timing of a mechanism about to be replaced is stale when the stage after it lands.
+
+- **Counts in place of timings wherever the question allows.** Instances inferred per check, replays per load and their kinds, invalidations, `statediff` and `cachecheck`, uses outside the surface, entries not fully typed. Counts are deterministic: one run, no idle node, no two runs to agree. They are the guards of every stage.
+- **A timing where a number decides:**
+  - move 2's probe: the bounds check's cost per entry against plain inference of the same methods, on probe 3's harness (an order of magnitude decides, one run);
+  - move 4: the tails of code that is not fully typed under `all`, which is the move's question;
+  - move 1's and move 5's results, once each at the end against plain Julia: the load against Dates alone, the city report's build.
+- **Profiling only to fix a slowdown in a mechanism that stays,** after its switch: CLAUDE.md's rule (profile before speculating) applies to the engine that will remain, not to the one being replaced.
+- **No longer per stage:** the package check's precompile cost before and after each tier (GT-39 waits for move 2's switch, then is measured once on E-584's harness); load profiles before move 1 lands; the image's growth under the present check (T-194's remainder goes with move 2's own frames); warm and cold pairs.
+- **Run time of compiled code (G-2)** is not what the moves change: the four trimmed builds' outputs are compared at every compiler change, and one run-time benchmark of the ODE program runs at move 5's merge, which changes code generation.
+- **The campaign** (every demonstrator, the sessions, the ports' loads) runs once after the switches, at the freeze, as CLAUDE.md's rule for campaigns says.
+
 | Move | Design and probe | Design review | Build in shadow | Review before the merge | Switch and removal |
 |---|---|---|---|---|---|
 | 1 | — | — | ✓ | ✓ | with the build |
