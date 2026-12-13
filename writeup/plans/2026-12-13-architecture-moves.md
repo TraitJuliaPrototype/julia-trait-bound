@@ -34,6 +34,25 @@ The review's order (§8), with the surface's tiers and the porting path placed:
 
 Each stage: one Opus agent, its own trees, a review by another Opus agent before its merge (the Fable review of 2026-12-11, §5).
 
+## How the work is structured
+
+Adopted (the user, 2026-12-13: "Also adopt your suggestion for how to structure the work."). The aim: build the moves at the least cost in tokens without committing to a bad architecture. A cycle of build, review and merge costs about 1 to 1.5 million tokens; a design found wrong after its merge costs another cycle.
+
+1. **A reviewed design before a big build (moves 2, 3, 5).** One Opus agent writes a short design: the interfaces, the invariants, the stop criterion, and a probe of a few corpus rows that settles the open question (move 2: the two forms of the stand-in on about ten rows and `TableCore`; move 3: the record's schema and the order in which the readers move). A second Opus agent reviews the design. Only then the build. Move 1 needs no design stage: the Fable review specifies it (§4.4, §4.5).
+2. **Shadow mode.** A new mechanism is built beside the one it replaces; both run, and each disagreement is logged with its case. The switch comes when the log is empty on the corpus and the two cores (for the package check, in the gate's one direction: nothing that passes fails to build). Removing the old mechanism is a small stage of its own after the switch.
+3. **Stop rules.** Each design states its kill criterion. An agent that meets it stops and reports; it does not repair at the case.
+4. **A tiered test matrix.** Every change: the corpus and the gates. A change to the compiler or the verifier: also the four trimmed builds. The merge candidate: the ODE port's suite, the forks' session check and NetworkDynamics' subset, once.
+5. **One Fable checkpoint** after moves 1 and 3, before move 2's engine switch, in place of a Fable review per stage. The per-stage Opus review before each merge stays.
+6. **A thin main session.** It directs, decides and writes the design text; it hands an agent a short packet (the design, the stage README, the commit range), not the whole record to read again.
+
+| Move | Design and probe | Design review | Build in shadow | Review before the merge | Switch and removal |
+|---|---|---|---|---|---|
+| 1 | — | — | ✓ | ✓ | with the build |
+| 3 | ✓ | ✓ | ✓ | ✓ | a small stage |
+| 2 | ✓ (two forms of the stand-in) | ✓ | ✓, in the review's steps | ✓ | a small stage |
+| 4 | the measurement only | — | — | — | the flag row |
+| 5 | ✓ (after FT-7) | ✓ | ✓ | ✓ | a small stage |
+
 ## What would change the plan
 
 The ports prove and develop the design; they do not constrain it (the user, 2026-12-13). What a port cannot follow is a finding: an open issue with the case, the rule that blocks it and a proposal, decided like any other change.
