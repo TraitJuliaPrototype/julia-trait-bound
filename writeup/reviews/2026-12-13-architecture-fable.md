@@ -32,7 +32,7 @@
 | 5 | the boundary pass | `_boundary!`, `package.jl:116` | each call with an open value, from inside 3's inference | the library's state |
 | 6 | the stand-in walk | `_walk_tests`, `_walk_instance`, `standin.jl:759` | the typed code as written that 3 kept; a second inference "where nothing is known" (`_general_reading`, `standin.jl:721`); lookups again (`_dispatch_tests`, `standin.jl:1192`); `_may_return_at_bound` (`package.jl:279`) | two more interpreters (`standin.jl:701`) |
 | 7 | narrowing | `_walk_and_narrow!`, `package.jl:756` | readers 3 to 6 again per test, at a fresh stand-in, two levels | a cache per level |
-| 8 | rule 10's judge | `_judge_results`, `declared.jl:398`; `_infer_new_method`, `implement.jl:619` | each method of a declared function at its declaration | a fresh interpreter per method, nothing kept |
+| 8 | rule 10's judge | `_judge_results`, `declared.jl:398`; `_infer_new_method`, `implement.jl:622` | each method of a declared function at its declaration | a fresh interpreter per method, nothing kept; reader 3's rows, or a package check of its own, where the result names a variable |
 | 9 | the member check | `check.jl`, `checkinstance.jl` | each serving method's result at the member | check instances with edges, under an owner of their own |
 | 10 | the box check (`bounded`) | `check_at_box`, `atbox.jl:294` | the optimized instance at the box; chains by further inference (`_reaches_no_method`) | the session's, by facts |
 | 11 | the classification | `classify.jl:258` | uses of a trait's value outside the contract, by a hook | `DefinitionCheckInterpreter`, ephemeral |
@@ -55,7 +55,7 @@ Each is **verified** at the line named, or carries its experiment.
 - **The package check reads each instance at a stand-in and again where nothing is known** (reader 6), then compares. The second reading is a separate inference of the top frame, per instance and method.
 - **Narrowing checks the whole entry again per test.** `ODECore` has 152 narrowed branches (E-578). Each level has a cache of its own, so a branch infers again the Base frames its parent inferred: levels 2 and 3 are 97 % and 93 % Base (GT-39 (d), E-581).
 - **The boundary pass classifies calls inference has just resolved:** 15 to 22 % of the warm check (E-581, E-582).
-- **Rule 10's judge infers a method that the package check also infers as an entry,** at the same signature, with another interpreter and no cache (readers 8 and 3). The Fable review of 2026-12-11 said "one machinery, not two"; rule 10 now runs at the module's end, still as its own pass.
+- **Rule 10's judge infers methods the package check also infers as entries** (readers 8 and 3). Where the declared result names no variable, the common case (`::String`, `::Int`, `::Nothing`), it infers the method with a fresh interpreter and keeps nothing (`_judge_free`, `declared.jl:488`). Where it names one, it reads the package check's rows for an entry at the same check signature, and runs a package check of its own for the rest (`declared.jl:423-446`). The Fable review of 2026-12-11 said "one machinery, not two"; it is one for the second case and two for the first.
 - **Strict mode computes what the insertion computes.** `_winning_fact` walks the backedges an insertion would walk, before it; then the insertion walks them; then `_strict_after!` reads the log of what it ended (13, 14).
 - **The stop at a declaration reads Julia's session cache** (`closed_modular_result`, `jl_rettype_inferred`), so a verdict depends on what the session inferred before (open issue 280).
 - **"Fully typed in a session" exists as bits on the code** (`nortsite`, `nodyncall`; compiler §2.7), and `fully_typed(…; session = true)` derives it again by reader 12.
@@ -95,7 +95,7 @@ Each is **verified** at the line named, or carries its experiment.
 
 - The diff of Julia against v1.13.2 over `src`, `Compiler/src` and `base`: 20,006 lines added, 2,277 removed, 100 files. `gf.c` grew from 5,396 to 10,575 lines; `subtype.c` by 1,520; `datatype.c` by 1,862; `abstractinterpretation.jl` by 2,192.
 - The library: 14,826 lines. Its checks (`standin`, `package`, `declared`, `fullytyped`, `atbox`, `classify`, `composing`, `surface`, `strict`, `check`, `checkinstance`): 8,369 lines, 56 %.
-- **The seam:** 8 hooks from the runtime into the library; 56 distinct runtime functions called from the library at 113 sites; 54 distinct names of the compiler's internals used by the library; 66 global tables and switches in the library; 147 `try` blocks in the checks' files (51 in `standin.jl`), most around a call into the compiler, each turning a failure into "nothing".
+- **The seam:** 8 hooks from the runtime into the library; 56 distinct runtime functions called from the library at 113 sites; 54 distinct names of the compiler's internals used by the library; 66 global tables and switches in the library; 150 `try` blocks in the checks' files (51 in `standin.jl`), most around a call into the compiler, each turning a failure into "nothing".
 
 **Where each side does the other's work.**
 
@@ -112,7 +112,7 @@ Each is **verified** at the line named, or carries its experiment.
 
 - **The rule for the seam** (a proposal): the compiler and runtime own every question whose answer is a function of code, types and the method table (what a call resolves to, what a definition ends, what a check's verdict rests on). The library owns syntax, policy and words. A hook passes a decision point to the library (refuse or follow); it never asks the library to analyse code.
 - **The reverse case:** the closed build's rules live in the compiler as global switches read by every inference (`closed_joins()`, `closed_process()`), where they are one client's policy. They belong in the mode value of §2.4.
-- **Expected gain:** fewer lines on both sides, and the 147 `try` blocks go with the calls they guard. **Risk:** more of the design in Julia's compiler, which the upstream series must carry (§6). **Migration:** with §2.4 and §5, reader by reader.
+- **Expected gain:** fewer lines on both sides, and the `try` blocks go with the calls they guard. **Risk:** more of the design in Julia's compiler, which the upstream series must carry (§6). **Migration:** with §2.4 and §5, reader by reader.
 
 ## 4. Loads and memberships (question 3)
 
