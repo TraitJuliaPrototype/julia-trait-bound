@@ -64,7 +64,7 @@ Each standing rests on the rows of [the evidence](design/evidence.md) for its go
 Where one goal presses on another, or on the design, the tension is recorded, not resolved at the case.
 
 - **The home of an entry** is [the open issues §2](open-issues.md#2-tensions-between-the-goals): the rule, what it costs with its experiment, and a proposal.
-- **This table is the index** of the tensions that stand: each with the axes it sets against each other. A tension takes the next free `GT-n`: **GT-41**.
+- **This table is the index** of the tensions that stand: each with the axes it sets against each other. A tension takes the next free `GT-n`: **GT-43**.
 - **A tension that is decided and built** leaves this table. It is in [the open issues' ledger](../attic/writeup/record/issues-closed.md), with how it was decided.
 - **What each costs:** [the evidence](design/evidence.md#what-each-tension-costs).
 
