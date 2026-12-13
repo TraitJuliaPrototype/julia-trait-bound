@@ -248,6 +248,7 @@ The reference is the source of truth for the rule; this page is its build log, b
 ### §12.1 Who may declare a membership
 
 - **The status line as it stood:** Implemented in TraitWorld `unified` 7adcc94 (W-114): `owner`, `@joint_owners`, `OwnershipError` at `@implement` and for a block's methods, an extension's triggers; tests `ownership.jl`. Open: whether the standard libraries are owners of their own ([open issues §1.19](../../open-issues.md#1-decisions-waiting-for-the-user)).
+- **Ownership over every pair (2026-12-13, W-192 FT-A1; the Fable review of the architecture §4.1; the Opus review of FT-A1, H1 to H3; not merged):** TraitWorld `fta1` 33aa31d (the pairs through the sets the trait joins), d5186f2 (at the instance, a trait's members by its entries, holding by the dependency closure, M1), 34ab773 (the tests on a third module's types): `_pirate_joined_pairs`, `_sets_over`, `_members_under`, `_holds_by`, `_dep_closure`, `_package_deps`, `_bound_modules` in `src/ownership.jl`; `_image_pending`, `_image_joined_pirate`, `_image_pair` in `src/strict.jl`; julia `fta1` 1ceb8e0a7b `jl_set_entries_at`. H3 the main session's decision. Gate `n105_pairs_rule`; `test/ownership.jl`; the pair log (`JULIA_TW_PAIR_LOG`, `experiments/implementation/fta1/pairs.sh`).
 
 ### §12.2 Pirates
 
