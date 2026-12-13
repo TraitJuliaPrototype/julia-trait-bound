@@ -43,7 +43,8 @@ Adopted (the user, 2026-12-13: "Also adopt your suggestion for how to structure 
 3. **Stop rules.** Each design states its kill criterion. An agent that meets it stops and reports; it does not repair at the case.
 4. **A tiered test matrix.** Every change: the corpus and the gates. A change to the compiler or the verifier: also the four trimmed builds. The merge candidate: the ODE port's suite, the forks' session check and NetworkDynamics' subset, once.
 5. **One Fable checkpoint** after moves 1 and 3, before move 2's engine switch, in place of a Fable review per stage. The per-stage Opus review before each merge stays.
-6. **A thin main session.** It directs, decides and writes the design text; it hands an agent a short packet (the design, the stage README, the commit range), not the whole record to read again.
+6. **The model for the job** (the user, 2026-12-13: "Please also adopt your suggestion on which model to use for what"): Opus for designs, compiler and runtime work, the library's mechanisms and every review; Sonnet for recording a merged stage, running suites and collecting logs, and measurements whose scripts exist. One agent at a time either way.
+7. **A thin main session.** It directs, decides and writes the design text; it hands an agent a short packet (the design, the stage README, the commit range), not the whole record to read again.
 
 | Move | Design and probe | Design review | Build in shadow | Review before the merge | Switch and removal |
 |---|---|---|---|---|---|
