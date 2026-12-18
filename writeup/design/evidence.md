@@ -231,6 +231,7 @@ What plain Julia does where the design sets out to change it. No trait code is i
 | A membership taken back as a method is deleted | with traits: 27 of 27 checks | — | — | `next-s3` 213c759370 | E-459 |
 | A membership adds no type equality inside an invariant parameter | with traits: 33 of 33 checks, every reader agreeing | — | — | `next-s3` e967266d9e | E-456 |
 | `Callable` as a contract at the box | with traits: no pair of methods needs dispatch by a function's signature; the gate 25 of 25 | — | — | `next` eaa19da272 | E-500 |
+| One record of each inferred call against the readers it would replace (a design's probe: move 3 is not built) | with traits: every call the verifier refuses in a check is one the record leaves unsettled (8 in 12 corpus rows' package checks, 3 in `TableCore`'s, 14 in the programs'), none the other way, with the record's rules for a call as written and for functions that force constant propagation; the record names 1 more, a set by use the design reads through its origin; the boundary pass 29 of 29 uses; the session's sites 4 of 4; the facts bits of 47 code instances explained; the box check 14 of 16 (2 that an inlining makes faults); the record 28 % of the compressed typed code it summarizes | — | — | julia `fta3` c110601b7d, TraitWorld `fta3` 458a20f; one thread | E-596 |
 
 **Not shown.**
 - Teaching: nothing measures "easy to teach".
