@@ -17,7 +17,7 @@ Read, in this order:
 
 Before changing anything:
 - `git status` in every repository the work touches. A tree is never the only copy of work: commit and push each day's work.
-- Check which tree an agent or another session is working in ([the running plan](../plans/2026-11-15-next-iteration.md) §6).
+- Check which tree an agent or another session is working in: each stage's README (`experiments/implementation/<stage>/`) names its trees under `wt/`; the latest session note says whether an agent or a job runs.
 
 ## 2. Building Julia
 

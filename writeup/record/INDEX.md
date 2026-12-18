@@ -23,7 +23,7 @@ The full table, with the rule for each kind, is in [`CLAUDE.md`](../../CLAUDE.md
 | every commit to Julia | [Julia's changes](../design/julia-changes.md) |
 | the design against other languages | [other languages](../design/other-languages.md); the research notes in this directory |
 | a term | [the glossary](../glossary.md) |
-| the chronology, the user's words in full | `session-notes/`, one note per session, named by date; the latest handover: [`2026-11-18-handover.md`](../../session-notes/2026-11-18-handover.md); the running note: [`2026-11-20-w158.md`](../../session-notes/2026-11-20-w158.md) |
+| the chronology, the user's words in full | `session-notes/`, one note per session, named by date; the latest handover: [`2026-12-13-handover.md`](../../session-notes/2026-12-13-handover.md); each stage of W-192 has a note of its own |
 | anything earlier | [the attic](../../attic/README.md) |
 
 ## The agents' tier
@@ -50,8 +50,10 @@ This directory holds more context than a reader of the design wants. An agent th
 [The playbook](playbook.md) §1. In one line: `CLAUDE.md`, the context, the goals and the state, the work queue and the plan it names, the latest session note.
 
 The plans that are running or awaited:
-- [the next iteration](../plans/2026-11-15-next-iteration.md): the decisions of the iteration that is being built, its stages, who works in which tree, where it stands;
-- [the synthesis](../plans/2026-11-14-synthesis.md) and [the review of the conceptual design](../reviews/2026-11-15-conceptual-design.md), which the iteration answers;
+- [the architecture moves](../plans/2026-12-13-architecture-moves.md): the order of the work now (W-192), how each stage is structured, where timing is needed;
+- [the fully typed packages](../plans/2026-12-09-fully-typed-packages.md) and [its implementation plan](../plans/2026-12-09-fully-typed-packages-implementation.md): the design W-192 builds, its stages FT-0 to FT-8;
+- [the synthesis](../plans/2026-11-14-synthesis.md) and [the review of the conceptual design](../reviews/2026-11-15-conceptual-design.md): a proposal for the user;
+- [the next iteration](../plans/2026-11-15-next-iteration.md) is done (its status line);
 - The documentation clean-up of 2026-11-18 is done. Its rules are in [`CLAUDE.md`](../../CLAUDE.md); its plan, its review and what it found are in the attic ([the plan](../../attic/writeup/plans/2026-11-18-documentation-cleanup.md), [the review](../../attic/writeup/reviews/2026-11-18-documentation-cleanup.md)).
 
 ## Standing constraints
