@@ -98,6 +98,13 @@ The build resolves or leaves a call by rules the optimizer applies to the call i
   - before reader 1: B5 (rule 6) measured on rows U1, U9, and B6 (rule 11) attributed; a sample of session code compiled by facts that includes the optimizer half.
 - **(d) verdicts as check instances** after move 2's probe has chosen the stand-in's form (§6).
 - Readers 10 and 11: after open issue 251.
+- **After (e) and (a) were built,** from [the Opus review of the build](../reviews/2026-12-19-fta3a.md):
+  - before (b) or (c), **S3:** "settled below" decided per strongly connected component of records, a target with no code read as not known, the memo kept out of images; the reason: the memo depends on the order of the questions and an image keeps it as the writing process left it, while the marking will decide what a build inlines (I6);
+  - before (b) and (c), **S4** (C-188): in a session a constant's frame without a record read by its effect bits; the reason: Base's frames have no record there, so fully typed code calling `ntuple(f, 3)` would get a fault its code does not have;
+  - before (c), **S2:** the mode's unread fields `members_final` and `declarations` wired into `closed_program` and `reads_declarations`, or removed; the reason: the table of §5 should be the code;
+  - before (c), the record's form (open issue 290): the compact form, or K3 decided again on the built form; the reason: the built record is 4.7 to 6.8 times the code it summarizes;
+  - before (c) for reader 4, open issue 287 (asserted and disjoint results named by the rows);
+  - a follow-up, **S1:** the register of the check or build in progress replaced by the joins' bound as a layer of the interpreter's lattice and `specialize_method` asked with the interpreter; the reason: for its readers the register is the old switch under another name (§5's "each predicate a field's read" holds only where an interpreter is at hand).
 
 ## 5. The mode value
 

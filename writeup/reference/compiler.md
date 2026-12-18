@@ -269,7 +269,7 @@ Base.Experimental.@compiler_options fully_typed=enforce   # every method of the 
   - It returns the calls a build would refuse and each instance's caller. The library's `fully_typed` is this list, with root causes from a walk of the session's own inference.
 - **The mode's hook asks that check** for the signature and raises, or warns, only where it lists a call.
 
-**Status:** Implemented (gate `n9_fully_typed`), reading the optimized code; reading the record of the code as written (§3.4): Planned, with its rules for a call as written and for constant frames, and the owner of a "no method" as written; what a closed build compiles through a call it leaves to dispatch: Open ([open issue 286](../open-issues.md#5-implementation-and-measurements)). The check of a package: Implemented (gates `n83_package_check`, `n84_package_composes`, `n85_check_leaves_nothing`, `n95_abstract_residual`), but for C-175 and C-176.
+**Status:** Implemented (gate `n9_fully_typed`), reading the optimized code; reading the record of the code as written (§3.4): Planned, with its rules for a call as written and for constant frames, and the owner of a "no method" as written, but for C-187 and C-188; what a closed build compiles through a call it leaves to dispatch: Open ([open issue 286](../open-issues.md#5-implementation-and-measurements)). The check of a package: Implemented (gates `n83_package_check`, `n84_package_composes`, `n85_check_leaves_nothing`, `n95_abstract_residual`), but for C-175 and C-176.
 
 ---
 
@@ -334,7 +334,7 @@ The rest of the record needs nothing more: a binding edge, an absence edge (only
 - **Where it is kept:** in the code instance's `analysis_results`, so with the code's owner, policy, worlds and invalidation, and in an image with the code.
 - A record made again for code made earlier is used only where the code it describes has the same result and effects.
 
-**Status:** Planned: written and compared in shadow, read by no check (move 3 step (a), E-598), but for C-187.
+**Status:** Planned: written and compared in shadow, read by no check (E-598), but for C-187 and C-188.
 
 ---
 
@@ -1118,7 +1118,7 @@ Each applies to all code.
 | fully typed mode | Implemented; reading the record of the code as written: Planned | §2.7 |
 | the dependency record; G2 as a predicate, the deep class | Implemented, but for C-51 and C-52 | §3.1, §3.2 |
 | one compiled code per result | Implemented | §3.3 |
-| the record of each inferred call | Planned: written and compared in shadow (E-598), but for C-187 | §3.4 |
+| the record of each inferred call | Planned: written and compared in shadow (E-598), but for C-187 and C-188 | §3.4 |
 | sets and their contracts, memberships, worlds, transitivity, subtyping in the walk | Implemented | §4.1–§4.5 |
 | one instance per member | Implemented | §4.6 |
 | three layers; negatives fold with an edge; positives through entries | Implemented, but for C-51, C-77 and C-79 | §4.7, §4.8 |
@@ -1152,6 +1152,7 @@ The rows below are where the implementation falls short of this page; the heads 
 
 | ID | Section | The reference says | The implementation does | Where |
 |---|---|---|---|---|
+| C-188 | [§2.7](#27-fully-typed-mode), [§3.4](#34-the-record-of-each-inferred-call) | A call into which constants propagated is read at its constant's frame where that frame is settled and its instance is not; settled below is the record's rows down the reach, and for a callee compiled without a record its code's bits. | In a session a constant's frame without a record (a callee outside a fully typed mode: Base's `ntuple(f, 3)`, `setproperty!` at a constant name) is never read at the frame: the record reads the instance and names a call left to dispatch below it that the session's code, which inlined the settled frame, does not have. The proposal: read such a frame by its effect bits where it has no record (`frame_settled` computes them) and mark the call to be inlined. | `Compiler/src/callrecord.jl` (`row_targets!`); gate `n108_call_record`, its expected failure |
 | C-187 | [§2.7](#27-fully-typed-mode), [§3.4](#34-the-record-of-each-inferred-call) | A lookup is settled where every match has known static parameters and lies within its method's signature, or where its one covering match with unknown static parameters can be compiled. | The record leaves to dispatch every lookup with a match whose static parameters are unknown, the one covering match the inliner compiles included (`compileable_specialization` is not asked), and reaches nothing through a lone such match; it does not test that a match lies within its method's signature. As E-597's probe read it. | `Compiler/src/callrecord.jl` (`lookup_kind`, `row_targets!`) |
 | C-191 | [§4.4](#44-transitivity) | Subtyping is transitive, whichever link is a declared supertype and which a membership: a type under a closed supertype that is a member of a set is under the set. | Not at a `never_member` type (§4.1): `obvious_subtype` answers no for one without reading the memberships on its declared supertypes. `Core.IntrinsicFunction <: Function` and `Function <: Callable` hold; `Core.IntrinsicFunction <: Callable` does not. Code compiled at `::Function` selects `Callable`'s method and folds `isa Callable` to `true` for an intrinsic, where run-time dispatch and `isa` say no: 2 disagreements, under the could-join mode and without it (`experiments/implementation/fta1-review/probes/q5b.jl`, case `callable`, its expected failure). Could join agrees with subtyping there, so the bound of §5.5 holds. Proposal: `never_member` means no membership of its own; subtyping reads the memberships on the type's declared chain as for any type, and `jl_could_join` answers through its declared supertypes. | `obvious_subtype` in `src/subtype.c` |
 | C-31 | [§10.4](#104-the-member-hook) | Code that rests on a member whose check is pending or in progress runs on no thread before the check ends. | Every point where inferred code becomes callable waits (the end of inference, the JIT's lazy entry, a constant return), but only where the task holds no runtime lock and is not inside inference, a finalizer or a pure callback: code that such a context runs (concrete evaluation of a user's function, a finalizer) runs without waiting. Gates `n24_hook_compile_queue`, `n70_member_threads`. | `src/gf.c` (`member_wait_queue`, `member_may_wait`, `jl_fptr_const_return`, `jl_fptr_wait_for_compiled`) |
