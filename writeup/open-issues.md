@@ -17,11 +17,6 @@ What is open in the design, the implementation, the measurements and the documen
 - *The recommendation:* (b). Each is the head commit of its branch, and no one else uses the remotes.
 - *More of the same kind* (the main session of W-19's last part): julia `next` 7fdfa7e0f8 (now `next`'s head); the design repository's ee1d086 and 1b1d916; experiments 863e4e0 and 4833181. Each is under later commits, so (b) means rewriting history on a shared branch: the recommendation for these is (a).
 
-**Q-2. The next iteration is done: what is the order of work now?**
-- *The case:* the work queue is empty. The last stage of [the next iteration](plans/2026-11-15-next-iteration.md), the patches for upstream (W-19), is made: every part built alone and checked, the head equal to `next` but for comments, tests and what nothing reads. `CLAUDE.md` names the next iteration's stages as the order of work.
-- *The options:* (a) propose the series upstream (it needs a person: the open issues of [the plan's §5](../attic/writeup/plans/2026-11-22-upstream-series.md), names and hooks, are a core developer's questions); (b) a synthesis of the tensions and the agent's choices (§2, §3; [the goals §4](goals.md#4-the-synthesis)); (c) the cross-session cache (G-3), which is not built now by the user's word ([the decision log](record/decisions.md)).
-- *The recommendation:* (b), then (a): the synthesis decides what the series carries before a core developer reads it.
-
 - The tensions (§2) and the agent's choices (§3) are input to the next synthesis ([the goals §4](goals.md#4-the-synthesis)). They do not wait for a review one by one.
 - A question goes here when the work cannot continue without the user's answer: the question, the options, the recommendation, and the reference section where the answer would land.
 
