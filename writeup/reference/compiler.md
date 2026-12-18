@@ -232,7 +232,9 @@ Base.Experimental.@compiler_options fully_typed=enforce   # every method of the 
 
 - **Fully typed mode** ([traits §14](traits.md#14-concreteness-and-fully-typed-mode)) is a method's flag (`Method.facts` bits 4 and 8), or its module's option (trait-option bits 16 and 32), inherited and saved as the others are. The method's own flag wins.
 - **A method in the mode is compiled by facts** (§2.3): the mode is about the facts the code rests on.
-- **The fault of its code at a signature,** known when inference finishes: a run-time site, in it or in a callee compiled by facts (`nortsite` cleared, §1.3), or a call left to dispatch when it runs, in it or in a callee of either policy (`nodyncall` cleared: a call with no target or more methods than inference splits, or a match that does not cover the call; and, read from the optimized code, a call that stays a dynamic call on a path that returns, such as a covering match whose specialization is no dispatch tuple, which Julia's optimizer leaves to dispatch; a call that only throws, and an operation's call on a value known by its trait, are none). The result's type is no fault.
+- **The fault of its code at a signature,** known when inference finishes: a run-time site, in it or in a callee compiled by facts (`nortsite` cleared, §1.3), or a call left to dispatch when it runs, in it or in a callee of either policy (`nodyncall` cleared: a call with no target or more methods than inference splits, or a match that does not cover the call; and a call that the record of the code as written (§3.4) leaves to dispatch on a path that returns; a call that only throws, and an operation's call on a value known by its trait, are none). The result's type is no fault.
+  - **The record reads a call as the code compiles it.** A splat is settled only where every splatted argument has a length inference knows. `!==` and `>:` at two arguments, `TypeVar` at a `Symbol`, `UnionAll` at a `TypeVar` and a folded `return_type` are builtins. A call evaluated to a constant the code puts in its place is that constant. A lookup is settled where every match has known static parameters and lies within its method's signature, or where its one covering match with unknown static parameters can be compiled; a second such match, a lookup that does not cover the call, or one flagged ambiguous, leaves the rest to dispatch. A call left to dispatch reaches only what the code compiles through it.
+  - **A call into which constants propagated** is read at its constant's frame where that frame is settled and its instance is not, and is then inlined (§7.6); at both where neither is settled.
 - **A recursion cycle with a method in the mode** shares its members' faults, as it shares their effects: every member's optimization passes run first, then a call that any member's optimized code leaves to dispatch is a fault of each, and only then is each member's check placed and its code finished. No member is inlined into another there; a cycle without a method in the mode is optimized as in Julia.
 - **Code with a fault starts with a check:** `jl_not_fully_typed(svec(mi, level, warned, kind, rt))`, a call into the runtime that reaches the library's hook (`jl_set_fully_typed_hook`) in the latest world. Under warn it runs the hook once per check; under enforce at every run, and the hook raises. Without a hook, enforce raises Julia's error.
 - **The check is never folded or removed:** the code's effects are neither consistent, nor effect-free, nor nothrow. A caller that inlines the code inlines its check; a caller of the other policy that propagates constants into it infers it again under its own policy (§2.4), check included.
@@ -241,7 +243,7 @@ Base.Experimental.@compiler_options fully_typed=enforce   # every method of the 
 - **Fully typed has one definition, with the setting as its parameter** ([facts §3](facts.md#3-fact-signatures), "What is final"): every call, in the code and in what it calls, is settled in the setting. A session settles a call at a fact signature; a closed build settles every call whose targets it can list.
 - **The fault is the closed build's refusal** (§7.6): the mode asks whether code is fully typed when closed. Code without a fault at a signature is what a closed build compiles from that signature with no call left to run time, and no other code. Both read one rule: a run-time site is a call that neither the caller's types nor the members resolve.
 - **A call no method takes, "no method":** a `Core.throw_methoderror(f, args…)` in the checked code where no method applies at the types the statement knows, or where the call is ambiguous there (at concrete types the lookup lists no method for an ambiguous call, so the ambiguous methods are asked apart). A statement where a method applies at those types is the rest of a split, and no fault; a closed build's call at a set with no member is none either: no value reaches it (§7.6, `IR_FLAG_NO_MEMBER`).
-  - **Its owner** is the method of the statement's innermost inlining scope (a `Symbol` scope gives way to the next outer one with a method): that method's own mode first, then its module's (`jl_method_fully_typed`); a module's mode does not cover its submodules. Otherwise the program's own code answers: the modules of the entry methods (`ClosedCheck.program`; a build's `trim_program!`) and their submodules. A root module (Base, a package) is no other module's submodule.
+  - **Its owner** is the method whose code makes the call, as written (a call inlined from a constant's frame is its callee method's): that method's own mode first, then its module's (`jl_method_fully_typed`); a module's mode does not cover its submodules. Otherwise the program's own code answers: the modules of the entry methods (`ClosedCheck.program`; a build's `trim_program!`) and their submodules. A root module (Base, a package) is no other module's submodule.
   - **Lifting:** the statement is also the first owned frame's on each chain of calls that can only raise because of it, named at that frame's line with the call it makes there. A call is read as written, every arm of one call of one method at one line together: it can only raise where no inlined arm leads out of its code and every invoked or dispatched arm infers `Union{}`. The chains run through every caller the verifier saw.
   - **Severity:** refused where a frame that answers for it is in `@enforce_fully_typed`, or is the program's own code and the program asks; reported in `@warn_not_fully_typed`, and in the program's own code in a build that does not ask; otherwise counted, per package. The message names the owners of the failing call's function and argument types, at any depth (Lemma O).
   - **In a package's check,** a statement whose call holds a stand-in or a set of the checked module is that module's (`verify_standin_owned`).
@@ -267,7 +269,7 @@ Base.Experimental.@compiler_options fully_typed=enforce   # every method of the 
   - It returns the calls a build would refuse and each instance's caller. The library's `fully_typed` is this list, with root causes from a walk of the session's own inference.
 - **The mode's hook asks that check** for the signature and raises, or warns, only where it lists a call.
 
-**Status:** Implemented (gate `n9_fully_typed`); the check of a package: Implemented (gates `n83_package_check`, `n84_package_composes`, `n85_check_leaves_nothing`, `n95_abstract_residual`), but for C-175 and C-176.
+**Status:** Implemented (gate `n9_fully_typed`), reading the optimized code; reading the record of the code as written (§3.4): Planned, with its rules for a call as written and for constant frames, and the owner of a "no method" as written; what a closed build compiles through a call it leaves to dispatch: Open ([open issue 286](../open-issues.md#5-implementation-and-measurements)). The check of a package: Implemented (gates `n83_package_check`, `n84_package_composes`, `n85_check_leaves_nothing`, `n95_abstract_residual`), but for C-175 and C-176.
 
 ---
 
@@ -318,6 +320,21 @@ The rest of the record needs nothing more: a binding edge, an absence edge (only
 - A static call binds its callee's address. A callee's invalidation invalidates its callers through their edges, as in Julia.
 
 **Status:** Implemented.
+
+### 3.4 The record of each inferred call
+
+§3.1's record is the code's edges: what its validity rests on. This record is of the code's calls: what the checks read.
+- **What it holds.** Inference keeps, with each code instance it makes in a check, and in a session for code in a fully typed mode, a record of each call its code as written makes:
+  - the statement, and what settled the call: a fact, a split, an operation, a declared function, a `Callable`'s call, a builtin, a constant; or a run-time site, a call left to dispatch, "no method";
+  - whether it returns, only raises, has its result from a declaration, is left to the program's members or is marked to be inlined (§7.6);
+  - what lies below it in the code it invokes: a run-time site, a call left to dispatch;
+  - its targets among the code's edges;
+  - for a call not settled, its callee, its argument types and each argument's reaching definition.
+- **When it is written:** where the call's result is final, before the optimizer. It reads each call by the rules of §2.7.
+- **Where it is kept:** in the code instance's `analysis_results`, so with the code's owner, policy, worlds and invalidation, and in an image with the code.
+- A record made again for code made earlier is used only where the code it describes has the same result and effects.
+
+**Status:** Planned: not built.
 
 ---
 
@@ -912,12 +929,13 @@ What follows from it, beside the members and the split below:
 - **A tuple's element read at an index the code does not know** (a loop over a tuple, as `print(io, xs...)`'s) is a place: each element's type is forgotten at the result's type. So a member that reaches a place typed by a set only through such a read is counted.
 - **The code an invoke names is the code the build compiles,** also where a package image keeps that code instance without its source: the build infers it again under the policy it was compiled in (§2.4). Compiled only under the policy of its method's own module, an invoke from code compiled by facts would name code the build does not have.
 - **A build compiles each call at its own argument types.** Julia widens an argument that a method only passes on (a function, a type, a varargs tail) to keep a session's compiled specializations few; a build invokes the instance at the call's types, as Rust monomorphizes a generic function, so the call it passes the argument to is resolved. So at an abstract argument too (`dest::Any` at a method that specializes on it): Julia leaves such a call to dispatch to the instance at the value's own type, which a trimmed program cannot compile, and a build invokes the instance at the call's types, where its static parameters are bound. A `Base.@nospecializeinfer` method is a session's economy (one instance for many callers): a build infers it at its widened signature first, as a session does, and keeps that instance where its code leaves no call to dispatch (its effects' `nodyncall`: `UnionAll`'s constructor, a `ccall`); where the widened code would leave a call to dispatch, the build infers the method at the call's types. Constant propagation takes the instance the call chose.
+- **A call read at its constant's frame is inlined.** Where the record reads a call at the frame constant propagation made, because that frame is settled and the call's instance is not (§2.7), the build inlines the call: its code is the frame's, not the instance's. A callee that cannot be inlined (declared `@noinline`, a generated function, static parameters unknown, a member of a recursion cycle) is read at its instance. Where neither the frame nor the instance is settled, the record reads both. A check and fully typed code in a session do the same.
 - **A call at arguments of union types is split within the product bound.** A union is a closed set: a build splits a call over the combinations of its arguments' union members as over a set's members, up to 64, where a session splits over Julia's four.
 - **The build's report** (`JULIA_CLOSED_BUILD_REPORT=1`) lists each set's members, where each was forgotten, and each flow between places, each with the instance whose code first made it (also for what inference notes at an operation's declared result): where a value typed by an abstract type that is no set passes on to a place typed by a set, every type forgotten at the abstract type's places counts as a member, and the flow names the code that does it.
 - **Memberships are asked in the world the build compiles for.** The build's driver runs in the compiler's own world, where no membership of the program exists; it sets the membership query world as `jl_type_infer` does for a session.
 - **Code inferred with fewer members is inferred again.** An instance whose inference met an operation's call at a set, or a call left to dispatch on a trait argument, is noted. Where a round adds a member to such a set, each noted instance ends, with its callers, and is inferred with every member. A method at a set checked at its definition ([§6.7](#67-the-definition-time-check)) was inferred with no member; the build infers it again as all code a session inferred.
 
-**Status:** Implemented (Base's declarations in plain code: gates `n89_declared_disjoint`, `n99_closed_build_names_members`), but for C-86, C-87, C-156, C-176, C-177, C-180, C-182 and C-184.
+**Status:** Implemented (Base's declarations in plain code: gates `n89_declared_disjoint`, `n99_closed_build_names_members`), but for C-86, C-87, C-156, C-176, C-177, C-180, C-182 and C-184; a call read at its constant's frame inlined: Planned.
 
 ---
 
@@ -1097,9 +1115,10 @@ Each applies to all code.
 |---|---|---|
 | the facts inference, fact signatures, run-time sites, `return_type`, effects | Implemented, but for C-47; revalidating `return_type`'s cached answers: Optional | §1 |
 | the policy per method; one CodeInstance per MethodInstance and policy; calls between policies; the setting `all`; `--trim` | Implemented, but for C-50 | §2 |
-| fully typed mode | Implemented | §2.7 |
+| fully typed mode | Implemented; reading the record of the code as written: Planned | §2.7 |
 | the dependency record; G2 as a predicate, the deep class | Implemented, but for C-51 and C-52 | §3.1, §3.2 |
 | one compiled code per result | Implemented | §3.3 |
+| the record of each inferred call | Planned | §3.4 |
 | sets and their contracts, memberships, worlds, transitivity, subtyping in the walk | Implemented | §4.1–§4.5 |
 | one instance per member | Implemented | §4.6 |
 | three layers; negatives fold with an edge; positives through entries | Implemented, but for C-51, C-77 and C-79 | §4.7, §4.8 |
