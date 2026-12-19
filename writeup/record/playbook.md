@@ -118,6 +118,12 @@ In this order, each a few minutes at most:
 - **The design repository:** an agent works in its own worktree on its own branch, merges `origin/main` and pushes to `main`.
 - **`experiments`:** each agent in its own directory; a commit names its paths.
 - **The main session** owns the merges, the gates after a merge and the report to the user.
+- **Stages, reviews and merges** (the user, 2026-12-19: "Do all of this."; `CLAUDE.md`, the rules for agents):
+  - **A stage is small:** one rule, or one reader's move, within about 400k tokens of its builder, so that it ends before the builder's context does. A predicate the stage adds or changes comes with a probe table: each of its conditions probed where it holds and where it fails, comparing what the rule says with what the code does.
+  - **Oracles run at every stage and every merge, with no agent:** the full matrix (the corpus, the gates, the library, the suites, the four trimmed builds, Base's six test files against vanilla with memory and time limits), the φ-type scan (`experiments/implementation/c192/scan/`) and the record against the code with no class that excuses a line in I1's direction. A script runs them and summarizes; an agent reads the summary.
+  - **A number is tied to its log:** each number in a stage's README and in the registry cites its log and a pattern a lint checks. The builder writes the README, the registry's outcome and the reference text; carrying a merged stage into `state.md`, the evidence and the work queue is a Sonnet agent's, or the main session's.
+  - **Reviews:** one reviewer per move reviews its routine stages and is resumed between them; a stage that changes a rule or switches a mechanism gets a fresh Opus reviewer; a review's write-up findings are fixed by a Sonnet agent from the main session's exact list; the reviewer rechecks a code fix.
+  - **Merges** go through `tools-local/merge-stage.sh` (fast-forward checks, the merges and pushes, the smoke run with the gates in force listed from the directory). The next stage seeds its julia tree from the merged stage's own built tree, which is the merged `next`, while the merge's smoke run goes beside it.
 - **What an earlier attempt showed** (`attic/oc-notes/`): reviewers of a change must see the diff and run probes; the notes must not be the only place a result lives; a bisection needs a baseline that was built and timed.
 
 ## 8. The record
