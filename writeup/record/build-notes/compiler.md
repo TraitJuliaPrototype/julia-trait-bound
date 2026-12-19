@@ -220,6 +220,8 @@ The reference is the source of truth for the rule; this page is its build log, b
 
 - **An instance an invoke names, followed as inference follows a recursion (C-194; 2026-12-19, W-194):** julia `w194` b56b254372 (not merged): `CompilationQueue.reached_by`, `note_reached!`, `follow_named_instance`, `report_named_instances` (`Compiler/src/typeinfer.jl`); `collectinvokes!` takes `from`, `compile!` registers its roots. Replaces `MAX_NAMED_INSTANCES` (42681be784, a count) and `signature_depth` (7313196285, W-191, distinct depths). Gates n119 to n121; E-619 to E-623. The rule and the choices: mine (the decision log §13, §14).
 
+- **The queue of named instances** (W-194; julia `w194` b56b254372; gates n119 to n121): an instance an invoke names is followed only where its call's edge does not repeat on the chain that first reached it, or where it is no more complex than the instance inference compares it with (`follow_named_instance`, `abstract_call_method`'s comparison). Why it ends is an argument, not a proof: inference poisons a growing cycle, so the cycle's steps are named instances and are compared; steps through code instances are not compared ([the Opus review of W-194](../../reviews/2026-12-19-w194.md), F8). It differs from inference's rule in having no `hardlimit`, no `recursion_relation` and none of a generated function's heuristics.
+
 ### §8.1 The `cfunction` calling convention `:caller_world`
 
 - **The status line as it stood:** Implemented on `unified` 6f936edf18.
