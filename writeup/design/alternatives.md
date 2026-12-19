@@ -808,6 +808,12 @@ Decided on 2026-10-27 for the facts-keyed cache (W-66; [decisions](../record/dec
 - **What replaced it:** the library's module, a mark the image keeps; Julia runs that module's `__init__` wherever a process loads it ([compiler §10.1](../reference/compiler.md#101-definition-and-image-hooks)).
 - **Not taken:** a call in `juliac-buildscript.jl` or `make_executable`'s driver (one driver among several, and the case missed was a load path, not a driver); running every module's `__init__` in a build's process (it changes plain packages' builds: their state made in the build and kept in the output, an `atexit` hook registered twice); a new field of `jl_module_t` for the mark (a layout change, where a bit of `trait_options` is copied into the image as it is).
 
+### A member check at `Equatable` that passes where Base declared the member, and a contract of the library's for `Equatable`, not taken (2026-12-19)
+
+- **The case** (W-198, mine; open issue 314; E-640): the member check read only the library's contracts, so it refused Base's `Rational` and `Complex` members of `Equatable` at their first use, and skipped `Equatable` among a trait's supertraits.
+- **Not taken:** passing the check where Base's own declaration made the member (open issue 314's proposal): it would accept a family member whose `==` may be `missing`, the fault the set exists to refuse; giving `Equatable` a contract in the library's layout, as `Comparable` has: a second contract of one set, beside the declared signatures that name it.
+- **What was built:** one check, the declared signatures that name the set, read wherever a member is checked ([traits §10.4](../reference/traits.md#104-bases-declared-signatures)).
+
 ### The member queue's unbounded check ahead, replaced; a member past its bound refused or checked by inserted code, not taken (2026-12-19)
 
 - **What it was:** the member queue asked the hook for every (member type, set) inference noted, bounded only by one answer per pair.
