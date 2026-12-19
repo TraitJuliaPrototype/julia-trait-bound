@@ -426,6 +426,7 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 **What an image holds.**
 - Code of both policies compiled while the image was built, with machine code.
 - Code for other packages' methods its workload compiled.
+- The code of the instances its code names by invoke, within the bound of a recursion over growing types ([compiler §9](compiler.md#9-images-and-the-machine-code-cache)).
 - Code compiled ahead for the memberships it declares ([traits §16](traits.md#16-compiling-ahead-closed-programs)).
 - The memberships it declares on other modules' types, in a list of its own.
 - The checks of the members checked while it was built ([lowering §11](lowering.md#11-checks-errors-and-what-images-keep)).

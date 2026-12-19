@@ -794,6 +794,13 @@ Decided on 2026-10-27 for the facts-keyed cache (W-66; [decisions](../record/dec
 - **Rejected** (the review of FT-6's findings, item 1): a site that also receives a value the build does not follow (a builtin's result, a foreign call's, a value the runtime made) would count that value as every value of its type, as W-191's runaway did for `Column`. The rule taken counts only closed sites, and refuses the others.
 - **Also not taken:** `IO`'s `write` results joined in a build only, leaving the session's `Any` (item 2): the results are the same in both, and a declaration says so in both.
 
+### A build's queue bounded by a count of a method's named instances, then by a count of their depths, replaced (2026-12-19)
+
+- **What it was:** the build's queue, which every native output runs, followed an invoke that names its method instance for at most four instances of one method (julia 42681be784), then for instances at most four distinct depths of their signatures (7313196285, W-191).
+- **Why replaced** (W-194, mine; [open issue 302](../open-issues.md#5-implementation-and-measurements), E-618, E-619): a count of instances cut a split's branches (`csvdf`'s 28 cell types compiled 4); a count of depths assumed that a recursion over growing types grows deeper, and one that grows a tuple's length, a union or an integer parameter keeps one depth, so the queue never ended: Julia's `Compiler/inference` test ran out of memory, and a package whose code reaches such a recursion was never written.
+- **What replaced it:** the bound inference itself puts on a recursion ([compiler §7.6](../reference/compiler.md#76-a-closed-build)): the queue's chain of instances as inference's stack, `type_more_complex` where the call's edge repeats.
+- **Not taken:** compiling the call past the bound at the signature inference limited it to, one instance for every later step ([open issue 303](../open-issues.md#5-implementation-and-measurements), its proposal); a package image that follows no named instance, as Julia's does not (the decision log §14: an invoke is no dynamic call, its target's code runs).
+
 ## 9. Changes to Julia, reverted or moot
 
 ### The invalidation filter and other Julia pieces, reverted or moot
