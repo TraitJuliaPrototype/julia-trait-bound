@@ -1111,7 +1111,7 @@ total(Shape[Circle(1.0), Square(2.0)])    # a Vector{Shape}
 - `convert`'s identity is declared, `convert(::Type{T}, x::T)::T`, and Base's trait functions `IteratorSize`, `IteratorEltype`, `IndexStyle` at a type (§10.6); `string` is to be declared as in §10.6, in a later tier; `length` is `HasTLength`'s operation (§10.1).
 - Base's own methods are checked by a gate, not at definition: each is within its declaration at its own signature, or listed. So are Base's declared signatures with an untyped argument that no method covers at every type (`isless`, `ndims`, `sprint`, `show`'s `MIME` form): they take no unbounded variable (§6.5).
 
-**Status:** Implemented (gates `n86_base_declared`, `n19_io_trait`, `n100_equality_family`, `n103_surface_first_tier`).
+**Status:** Implemented (gates `n86_base_declared`, `n19_io_trait`, `n100_equality_family`, `n103_surface_first_tier`), but for Base's own pattern members `Rational{S}` and `Complex{S}` of `Equatable`, which the library's check refuses ([open issue 314](../open-issues.md#5-implementation-and-measurements)).
 
 ### 10.5 The fully typed surface: `TraitBase`
 
@@ -1524,6 +1524,7 @@ Two guarantees, asked for separately.
   ```
 
   - The build is a closed build, in a process of its own. That process loads the program: the file a function of `Main` is written in, or the function's package. The file's top-level statements run there.
+  - **That process loads the program as a session does,** with the library's hooks, whether it loads the library from its source or its image ([compiler §10.1](compiler.md#101-definition-and-image-hooks)). So the build checks the program's members (§5.10): a member whose check fails refuses the build where the program's code needs it, and the build names the member and its check's failure ([compiler §7.6](compiler.md#76-a-closed-build)). A program built without asking is refused there too, not warned: a failed member's call would be left to dispatch, and a build leaves no call to dispatch. Not at an explicit box made where its operation is called: there the member's result is taken, as in a session ([open issue 316](../open-issues.md#5-implementation-and-measurements)).
   - `make_executable` and `make_library` ask for the program to be fully typed: their build refuses what `fully_typed` refuses. A program built by `juliac` without asking keeps its own "no method"s as warnings; Base's and plain packages' are counted in one line.
   - A program builds exactly where its `main` is fully typed (§14). The two functions run the check first, in the session; where `main` is not fully typed they raise `BuildError` with `fully_typed`'s report, and start no build.
   - **The build's Base.** Julia's build script replaces some of Base's and the standard libraries' methods by forms a closed build can compile: printing a type, `sprint`, logging and deprecation warnings (off), some packages' `__init__`. The check infers against the same replacements, read from the build script's files, so a program that prints a type's name is fully typed where it builds. It applies the script's settings of functions (`max_args`, how many arguments of a varargs call are specialized) for its own duration, and restores them. A function the files add, which replaces nothing, is defined as the files write it. The session's own methods are not changed. `build_base_report()` lists the replacements.
@@ -1543,7 +1544,7 @@ Two guarantees, asked for separately.
   - `complete`: false where the walk stopped at its bound (`bound = 100_000` signatures).
 - A trimmed binary compiles everything plainly ([facts §13.3](facts.md#133-trimmed-binaries)).
 
-**Status:** Implemented, but for [compiler C-86, C-87 and C-156](compiler.md#deviations) (a value the build does not count; the branch's cost; several choosing arguments past the bound); a method that erases compiled ahead at the box: Implemented, but for [compiler C-115](compiler.md#deviations).
+**Status:** Implemented, but for [compiler C-86, C-87 and C-156](compiler.md#deviations) (a value the build does not count; the branch's cost; several choosing arguments past the bound); a method that erases compiled ahead at the box: Implemented, but for [compiler C-115](compiler.md#deviations); a member that failed its check, at an explicit box: [open issue 316](../open-issues.md#5-implementation-and-measurements).
 
 ---
 
