@@ -328,7 +328,7 @@ The rest of the record needs nothing more: a binding edge, an absence edge (only
   - the statement, and what settled the call: a fact, a split, an operation, a declared function, a `Callable`'s call, a builtin, a constant; or a run-time site, a call left to dispatch, "no method";
   - whether it returns, only raises, has its result from a declaration, is left to the program's members or is marked to be inlined (§7.6);
   - what lies below it in the code it invokes: a run-time site, a call left to dispatch;
-  - its targets among the code's edges;
+  - its targets among the code's edges; a code instance among them that holds no code and no record (an edge made for a result inference did not cache, or the code instance of a frame inference limited) stands for its instance, which the caller's code invokes;
   - for a call not settled, its callee, its argument types and each argument's reaching definition (a value a call made names that call's function; a variable joined from paths of different types, the types);
   - for each value its code returns whose type is not concrete, that value's reaching definition.
 - **When it is written:** where the call's result is final, before the optimizer. It reads each call by the rules of §2.7.
