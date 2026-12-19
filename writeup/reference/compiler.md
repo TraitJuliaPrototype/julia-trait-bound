@@ -888,7 +888,9 @@ What follows from it, beside the members and the split below:
 - **An answer about a set that rests on memberships is final** (§4.8): `hasmethod`'s "no method" at types that name a set folds, and a choice among methods at a set is evaluated at compile time. No membership joins later. So the box's signature check at a member that fails it, `hasmethod(f, A)` where `A` holds a box of a set, folds at the member's branch, which raises the `MethodError` (§7.4).
 
 - **The closed rules apply** under `--trim` (`closed_build()`), and in the build's check run in a session (§2.7), which asks them of its interpreter (`closed_build(interp)`). Every rule below reads that one answer.
-- **They apply to what the build compiles for its output,** from the start of its output's compile. Code the build runs while it loads its program (a package's precompile workload, an `__init__`, a constant's initializer) is compiled as in a session, with the library's hooks (§10.1).
+- **They apply to what the build compiles for its output,** from the start of its output's compile. Code the build runs while it loads its program (a package's precompile workload, the library's `__init__`, a constant's initializer) is compiled as in a session, with the library's hooks.
+- **The build's process has the library's hooks however it loads the library,** from its source or its image (§10.1, the library's module). So it loads its program as a session does, and its member hook's queue (§10.4) checks the members the output's code rests on before that code is compiled for the output.
+- **A member whose check fails refuses the build** where the output's code needs its membership. Its use is left to dispatch (§10.4), which a closed build cannot leave: the verifier refuses the call, and names the member, its set and its check's failure with it ("unresolved call: the member FW{Int64} of Grow failed its check (ImplementError: …)", with the call's statement and stack). A member whose check fails where the output's code does not need it refuses nothing.
 - **A build infers its whole output by the closed rules.** It reuses no code inferred by a session's rules: neither a package image's nor the code compiled while it loaded its program. Such code ends in the build's worlds where the build looks it up, and the build infers the instance again. A session's joins, its widening of a `@nospecializeinfer` method and its calls left to dispatch would otherwise reach the output through every callee the build did not infer itself. The build's check in a session does the same with a cache of its own (§2.7).
 - **A build compiles what is written,** as a session does: a plain member at a method of a set that erases by default is boxed by the forwarder (§6.3); code for a box is compiled once per set instance, for a wrapper per object type. A box is a concrete type, so code that passes it on, keeps it or returns a value made from it is typed in a build as in a session.
 - **A closed abstract type with a contract is a set in a build** (`IO`, §7.5). Its members are its members by use: the types under it that reach a place typed by it, as an entry at an abstract type has them. Every rule below for a set applies at it; its candidates and the table past them are a session's.
@@ -948,7 +950,7 @@ What follows from it, beside the members and the split below:
 - **Memberships are asked in the world the build compiles for.** The build's driver runs in the compiler's own world, where no membership of the program exists; it sets the membership query world as `jl_type_infer` does for a session.
 - **Code inferred with fewer members is inferred again.** An instance whose inference met an operation's call at a set, or a call left to dispatch on a trait argument, is noted. Where a round adds a member to such a set, each noted instance ends, with its callers, and is inferred with every member. A method at a set checked at its definition ([§6.7](#67-the-definition-time-check)) was inferred with no member; the build infers it again as all code a session inferred.
 
-**Status:** Implemented (Base's declarations in plain code: gates `n89_declared_disjoint`, `n99_closed_build_names_members`; at a branch inlined with more than one return: `n118_build_inlined_branch`; named by the record: `n116_declared_results_named`; the queue of named instances bounded as a recursion: `n119_named_recursion_ends`, `n120_named_recursion_image`, `n121_named_recursion_trim`), but for C-86, C-87, C-156, C-176, C-177, C-180, C-182 and C-184; a call read at its constant's frame inlined: Planned.
+**Status:** Implemented (Base's declarations in plain code: gates `n89_declared_disjoint`, `n99_closed_build_names_members`; at a branch inlined with more than one return: `n118_build_inlined_branch`; named by the record: `n116_declared_results_named`; the queue of named instances bounded as a recursion: `n119_named_recursion_ends`, `n120_named_recursion_image`, `n121_named_recursion_trim`; the members checked in the build's process, a failed one refused and named: `n123_build_checks_members`), but for C-86, C-87, C-156, C-176, C-177, C-180, C-182 and C-184; a call read at its constant's frame inlined: Planned.
 
 ---
 
@@ -1033,7 +1035,15 @@ void jl_set_method_definition_hook(jl_value_t *hook);   // hook(m::Method, after
 void jl_set_image_methods_hook(jl_value_t *hook);       // hook(ms::Vector{Any}, pkg::String) -> methods to leave inactive
 void jl_set_module_end_hook(jl_value_t *hook);          // hook(m::Module)
 void jl_set_method_expansion_hook(jl_value_t *hook);    // hook(argdata, code, m::Module) -> nothing, or (argdata, code) pairs
+void jl_set_library_module(jl_module_t *m);             // in the library's definition: its `__init__` runs wherever a process loads it
+jl_value_t *jl_library_hooks(void);                     // the hooks and settings installed in this process, for a check
 ```
+
+- **The library's module.** The library installs its hooks in its `__init__`, and declares its module in its definition (`jl_set_library_module`). The mark travels with the module into its image.
+  - Julia runs that module's `__init__` wherever a process loads it, from its source or its image, as a session does. This includes a process that writes an output that is not incremental (a trimmed build, a system image), where Julia defers every other module's `__init__` to the output's start.
+  - So the code such a process loads and compiles after the library has the library's hooks: a program's definitions are judged and expanded as in a session, its members are checked (§10.4), and the library's records are made up to the memberships images activated (§9).
+  - The output runs the library's `__init__` again when it starts. `__init__` installs: run twice, it leaves each hook, load callback and error hint once.
+  - `jl_library_hooks()` lists the hooks installed in the process (`nothing` where none is), and the settings the library turns on.
 
 - **The definition hook** runs twice per method definition: before the method enters the table, where it may refuse it (no world is allocated), and once it is visible.
 - **A refusal is an error the hook returns.** The runtime raises it at the definition, so the first frame of its backtrace is the method's definition, not the library ([traits §11.3](traits.md#113-errors-and-their-messages)). An error the hook throws is raised too, with the library's frames.
@@ -1049,7 +1059,7 @@ void jl_set_method_expansion_hook(jl_value_t *hook);    // hook(argdata, code, m
 
 - **A declared function's method** (§6.8) is checked in the definition hook, before it enters the table, by the cheap rules against the entries it overlaps; its result at its module's end, or, where the module has ended or never ends, once it is visible ([traits §6.8](traits.md#68-who-may-add-a-method)). Once visible, a public method written with its result, in a module in a fully typed mode, declares its signature; the module-end hook declares the methods whose function became public after their definition.
 
-**Status:** Implemented.
+**Status:** Implemented (the library's module: gate `n124_build_has_library_hooks`).
 
 ### 10.2 Hooks for strict mode
 
