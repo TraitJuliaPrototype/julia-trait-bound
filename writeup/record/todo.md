@@ -11,7 +11,7 @@ The work an agent can do: what is to be done, in what order, and the first step 
 
 ## The order
 
-The aim is to go public with the design ([the decision log](decisions.md) §18, 2026-12-04). W-192 runs first, in the order of [the architecture moves](../plans/2026-12-13-architecture-moves.md) (`CLAUDE.md`, "The schedule"); W-193 is measured beside its move 4. Work on the speed of inference and compiling comes after W-192 (the decision log §18, 2026-12-09). Then W-176 and W-177; each change is judged by profiles (`experiments/implementation/e548/`). The deviations' items W-183 and W-188 follow, as their next steps say.
+The aim is to go public with the design ([the decision log](decisions.md) §18, 2026-12-04). W-192 runs first, in the order of [the architecture moves](../plans/2026-12-13-architecture-moves.md) (`CLAUDE.md`, "The schedule"); W-193 is measured beside its move 4. **Triage** (the user, 2026-12-19; `CLAUDE.md`): after W-197 and W-198 merge, move 2's design and probe come next; then the two defects in the triaged class (open issue 308's fully typed hole; open issue 316, the explicit box's result outside its declaration); W-195a's tool fixes by a Sonnet agent; step (c) of move 3 waits for move 2's probe. Work on the speed of inference and compiling comes after W-192 (the decision log §18, 2026-12-09). Then W-176 and W-177; each change is judged by profiles (`experiments/implementation/e548/`). The deviations' items W-183 and W-188 follow, as their next steps say.
 
 No item claims better steady-state speed. A slowdown found is recorded as a tension ([the goals](../goals.md) §3).
 
