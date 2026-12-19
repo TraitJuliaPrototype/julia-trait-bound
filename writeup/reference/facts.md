@@ -415,7 +415,7 @@ In strict mode, code compiled by facts in the deep class, in a session and in pa
 | a membership that makes methods at two traits ambiguous for a type | refused at the membership |
 | a pirate's membership that would change code compiled by facts | refused at the declaration; in a package image, at the load |
 
-**The symmetric check** is a lint: `verify_main` reports a fact of code compiled by facts that selects a pirate defined before the code was compiled, and `fully_typed`'s report lists such calls apart ([traits §14](traits.md#14-concreteness-and-fully-typed-mode)).
+**The symmetric check** is a lint: `verify_main` reports a call of the program's code that selects a pirate defined before the code was compiled (a dispatch edge of the code the build's own check compiles, [lowering §14](lowering.md#14-fully-typed-mode-concrete-parts-closed-programs)), and `fully_typed`'s report lists such calls apart ([traits §14](traits.md#14-concreteness-and-fully-typed-mode)).
 
 **Status:** Implemented.
 
