@@ -801,6 +801,13 @@ Decided on 2026-10-27 for the facts-keyed cache (W-66; [decisions](../record/dec
 - **What replaced it:** the bound inference itself puts on a recursion ([compiler §7.6](../reference/compiler.md#76-a-closed-build)): the queue's chain of instances as inference's stack, `type_more_complex` where the call's edge repeats.
 - **Not taken:** compiling the call past the bound at the signature inference limited it to, one instance for every later step ([open issue 303](../open-issues.md#5-implementation-and-measurements), its proposal); a package image that follows no named instance, as Julia's does not (the decision log §14: an invoke is no dynamic call, its target's code runs).
 
+### The member queue's unbounded check ahead, replaced; a member past its bound refused or checked by inserted code, not taken (2026-12-19)
+
+- **What it was:** the member queue asked the hook for every (member type, set) inference noted, bounded only by one answer per pair.
+- **Why replaced** (W-196, mine; open issue 305, [closed](../../attic/writeup/record/issues-closed.md); E-626, E-627): a member whose operation's code reaches a member one level deeper, in a branch never taken, kept the queue checking deeper members without end at a session's first call and in a closed build's check.
+- **What replaced it:** the bound inference puts on a recursion, along the queue's chain of members ([compiler §10.4](../reference/compiler.md#104-the-member-hook)); a member past it is checked at its first use by dispatch.
+- **Not taken:** refusing a member past the bound (a fault would refuse a program whose deeper member no run reaches); a check inserted into code the inliner keeps static (a mechanism the design does not have, where dispatch already checks a first use); the call past the bound typed `Any`, as a failed use is (the check of the member that noted it reads the result, and would fail a member that holds: open issue 307 for the failed use).
+
 ## 9. Changes to Julia, reverted or moot
 
 ### The invalidation filter and other Julia pieces, reverted or moot
