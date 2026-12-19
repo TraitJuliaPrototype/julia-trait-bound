@@ -105,6 +105,12 @@ The build resolves or leaves a call by rules the optimizer applies to the call i
   - before (c), the record's form (open issue 290): the compact form, or K3 decided again on the built form; the reason: the built record is 4.7 to 6.8 times the code it summarizes;
   - before (c) for reader 4, open issue 287 (asserted and disjoint results named by the rows);
   - a follow-up, **S1:** the register of the check or build in progress replaced by the joins' bound as a layer of the interpreter's lattice and `specialize_method` asked with the interpreter; the reason: for its readers the register is the old switch under another name (§5's "each predicate a field's read" holds only where an interpreter is at hand).
+- **After S3, S4 and (b) were built,** from [the Opus review of (b)](../reviews/2026-12-19-fta3b.md), before (c):
+  - [open issue 294](../open-issues.md#5-implementation-and-measurements)'s rule, the record and the bits together, a small stage of its own first; the reason (F2): rule 5 counts as left to dispatch a call the code compiles as its cases and `MethodError`, and (c) moves `nodyncall`'s optimizer half onto the record;
+  - **F4:** a test of the marking under two orders of the check's entries; the reason: E-599 and gate n109 ask the questions of a finished inference's records, while the marking is written during the check, where a target with no code depends on what was inferred first, and at (c) the marking decides what a build inlines (I6);
+  - **F5:** rule 12's shadow line for fully typed session code, a marked call the session's code does not inline, before reader 1 moves; the reason: nothing makes a session inline a marked call, and where it does not, the record and the bits read the frame while the code invokes the instance;
+  - **F6:** the on-demand record made at the policy at which the session reaches the callee (`mi_policy_facts_at`), or traits §14 stating that `fully_typed` reads callees as fully typed mode would compile them, by facts; the reason: the query reads a plain callee by a record made by facts, which B10's check never applies to;
+  - **S2:** where the instance has no code at writing and the frame is not settled, the row read at both, not at the instance alone; the reason: the build may inline the frame, and at (c) the marking decides.
 
 ## 5. The mode value
 
