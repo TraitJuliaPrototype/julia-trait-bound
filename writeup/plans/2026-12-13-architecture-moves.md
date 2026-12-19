@@ -47,6 +47,7 @@ Adopted (the user, 2026-12-13: "Also adopt your suggestion for how to structure 
 5. **One Fable checkpoint** after moves 1 and 3, before move 2's engine switch, in place of a Fable review per stage. The per-stage Opus review before each merge stays.
 6. **The model for the job** (the user, 2026-12-13: "Please also adopt your suggestion on which model to use for what"): Opus for designs, compiler and runtime work, the library's mechanisms and every review; Sonnet for recording a merged stage, running suites and collecting logs, and measurements whose scripts exist. One agent at a time either way.
 7. **A thin main session.** It directs, decides and writes the design text; it hands an agent a short packet (the design, the stage README, the commit range), not the whole record to read again.
+8. **Velocity and token spend** (the user, 2026-12-19: "Do all of this."): small stages with a probe table per predicate; oracles in a script at every stage and merge; numbers tied to logs; one reviewer per move for routine stages, a fresh one for a rule's change or a switch; a builder and a reviewer side by side; Sonnet for the mechanics; a merge script; the next stage seeded from the merged stage's tree. The rules: [the playbook](../record/playbook.md) §7.
 
 ## Where timing and profiling are needed
 
