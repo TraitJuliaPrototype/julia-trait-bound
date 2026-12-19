@@ -1,6 +1,6 @@
 # Move 2: the bounds check (FT-A2's design)
 
-**Status:** proposal (2026-12-19); its first stage built behind a switch (§5). Not normative. For [the architecture moves](2026-12-13-architecture-moves.md), move 2; work item W-192. Its probe: E-645, `experiments/implementation/fta2/` (README).
+**Status:** proposal (2026-12-19); its first and second stages built behind a switch (§5); K3 on `ODECore` waits for the user (open issues Q-2). Not normative. For [the architecture moves](2026-12-13-architecture-moves.md), move 2; work item W-192. Its probe: E-645, `experiments/implementation/fta2/` (README).
 
 ## 1. What move 2 is
 
@@ -58,6 +58,15 @@ The user (2026-12-19): "Could we instead give up shadow mode (especially since t
 - the module's own function read at every method that may take a call; the library's machinery (a box's forwarder, the box's API) read as the compiler's rules are;
 - a branch needs a `Bool`; a lookup with an ambiguity is never settled; a narrowed arm whose types dispatch to another method, or ambiguously, is a fault;
 - verdicts per method, signature and world, in memory; the output per method: the verdict, the faults with owners and places, the obligations, the residuals, the record of each call.
+
+**The second stage, as built** (TraitWorld `ne2` 97924bc; E-649 to E-653, `experiments/implementation/ne2/`, README):
+- **Julia's result at the bound is typed as Julia types the call:** where more methods may take it than Julia's limit for the call (`max_methods`), the answer is `Any` and no method is inferred; else each method at the call's types, read from Julia's code cache. Inferring every method at its declared signature did not end at `ODECore` (`isempty` at `Any`: 40 methods). More entries are "not yet" by it.
+- **A test by methods is a fault where Julia types it:** `applicable` in `abstract_applicable`, `hasmethod` in `_hasmethod_tfunc`; each transfer function that reaches the method table sets the frame its lookup is for.
+- **A call no method takes is a fault:** at the module's own function at concrete types; at a box in a method defined at a trait's kept forms, where an argument is a box at run time (T-198's `ConvertsTo{T}`).
+- **A declared function's call at an open value outside every declared signature** takes the undeclared function's rule; an operation's contract is asked before a box's method; a box's forwarder and the kept forms' method of an operation are the library's machinery at an open value too.
+- **What is kept, keyed as Julia keys its own:** lookups by the signature's identity, across worlds, until the method table invalidates them (a code instance of the check's own, in no cache, with the lookup's edges); Julia's results of obligations while the code instances they were read from are valid; the module's frames across entries (one owner per world; an entry's verdict read from the frames its code's edges reach); Julia's lookups per world; the places per argument type.
+- **Not as §2 states:** a variable bounded by a trait is checked at its box (the present check's `check_signature`), not at a stand-in declared under the trait ([open issue 321](../open-issues.md#5-implementation-and-measurements)).
+- **K3** (§6): the pass alone within 10 times plain inference on probe 3's harness and on `TableCore`; 38 times on `ODECore` ([open issue 320](../open-issues.md#5-implementation-and-measurements), the user's question Q-2).
 
 **What moves into the compiler later:**
 - the fourth change: `conditional_change` keeps a refinement at a stand-in (redefined in the session at the first check);
