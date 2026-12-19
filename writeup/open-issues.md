@@ -914,10 +914,11 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
 - *What it costs:* each such entry undecided until Base's container functions are declared in the variable's terms.
 - *The proposal:* the surface's container tier (the plan for the architecture moves, "The order", 6) declares `getindex`, `setindex!`, `push!`, `iterate`, `length` and the constructors at `Array{T}`, `Set{T}` and `Dict{K, V}`; the engine then types them by their declarations.
 
-**318. The bounds check accepts two must-refuse rows: H1 (`applicable` at an open value) and U1 (`ConvertsTo{T}` in an intersection with an erasing trait).**
+**318. The bounds check accepts two must-refuse rows, H1 (`applicable` at an open value) and U1 (`ConvertsTo{T}` in an intersection with an erasing trait), and its pass does not end at `ODECore`'s `SolverOptions`.**
 - *The case* (E-646, `experiments/implementation/ne1/logs/corpus-r3.log`): H1's entry is typed with no call noted (`dbg.jl`: no record row; the result the stand-in), though the engine's table names `applicable`, `hasmethod` and `Core._hasmethod`; not located. U1: the engine reads a box's forwarder as the library's code, and the forwarder's box has no conversion (T-198).
-- *The rule:* the gate's one direction (the design §3); traits §14.1 (a test by methods is a fault).
-- *What it costs:* two packages that pass and do not build; the engine stays behind its switch until both are refused.
+- *The hang* (E-647, `experiments/implementation/ne1/logs/cores-r5.log`): 70 of `ODECore`'s methods in 23.8 s, then the entry `SolverOptions` (`core.jl:935`) runs past 20 minutes; not located. An earlier non-termination, a fresh stand-in per narrowing at a recursive call, is fixed (TraitWorld `fta2` e1473b3).
+- *The rule:* the gate's one direction (the design §3); traits §14.1 (a test by methods is a fault); a check that ends.
+- *What it costs:* two packages that pass and do not build, and a check that hangs on code a user writes (the triage's class, `CLAUDE.md`); the engine stays behind its switch until all three are fixed.
 - *The proposal:* H1: locate where Julia types `applicable` at the stand-in before the engine's table (a special case of `abstract_call_known` or a constant fold) and refuse there. U1: a forwarder is read only where its box's trait has the operation (T-198's rule), else the call goes to the stop.
 
 **317. A wrong result: a member of `Equatable` whose `==` against another member can return `missing` is accepted, and a method at `Equatable` then returns `missing` where `Bool` is declared.**
