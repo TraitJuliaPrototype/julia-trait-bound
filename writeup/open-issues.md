@@ -902,6 +902,24 @@ Each item: the case, the rule that blocks it, the proposal, and the experiment w
 - *What it costs:* not measured site by site. The four trimmed builds build with the same outputs (E-636); a branch meant for an image's build may do work a trimmed build discards (compiling ahead) or skip a report a trimmed build's user would want.
 - *The proposal:* each site reads the kind of output it means (`Base.JLOptions().incremental` for an image's build), and the references say which branch a trimmed build and a system image take; `audit_init.sh` lists the sites. Gate: the audit's count of sites that do not read the kind of output is 0, or each such site is named in a reference.
 
+**320. The bounds check costs 23 to 142 times plain inference per entry, most of it in its own bookkeeping, not in the pass.**
+- *The case* (E-648; `experiments/implementation/ne1/`, `logs/cores-r3.log`): warm, probe 3's harness 2.1 to 10.6 ms an entry against 0.03 to 0.19 ms of plain inference; `TableCore` 18.2 against 0.79 ms. The profile of the warm check: the lookup under the bound 65 % (the generalized type built and hashed as a key), Julia's own inference of the obligations' results 28 %, the check signature's places 17 %, the typing pass the rest.
+- *The rule:* [the design](plans/2026-12-19-fta2-bounds-check.md) §6, K3: a pass within 10 times plain inference.
+- *What it costs:* GT-39's factor stays until it is fixed; move 2's gain on cost is not shown.
+- *The proposal:* each part is a cache keyed as Julia keys its own: the lookup under the bound kept across worlds per function and bound pattern, ended by the method table's invalidation (in the compiler, a check instance with the lookup's edges); an obligation's result read from Julia's code cache; a check signature kept per method. Then K3 measured again on E-648's harness. The profile's shares put the pass alone near 6 times plain inference (an estimate, not a measurement).
+
+**319. At an open value, Julia's undeclared container functions (`getindex`, `push!`, `Set{T}()`, `string`) have no result in the variable's terms: the bounds check, which reads no Base body at a stand-in, types the code after them at the bound.**
+- *The case* (E-646, E-647): 8 of `TableCore`'s 21 entries "not yet" for it, and probe 3's trivial and typical entries; F6A and P2 among the rows that must pass. The present check reads Base's body at the stand-in there.
+- *The rule:* the design §2, the stop at every other owner's function; [fully typed packages](plans/2026-12-09-fully-typed-packages.md), rules 22 and 23 (Base declares what a package calls at an open value).
+- *What it costs:* each such entry undecided until Base's container functions are declared in the variable's terms.
+- *The proposal:* the surface's container tier (the plan for the architecture moves, "The order", 6) declares `getindex`, `setindex!`, `push!`, `iterate`, `length` and the constructors at `Array{T}`, `Set{T}` and `Dict{K, V}`; the engine then types them by their declarations.
+
+**318. The bounds check accepts two must-refuse rows: H1 (`applicable` at an open value) and U1 (`ConvertsTo{T}` in an intersection with an erasing trait).**
+- *The case* (E-646, `experiments/implementation/ne1/logs/corpus-r3.log`): H1's entry is typed with no call noted (`dbg.jl`: no record row; the result the stand-in), though the engine's table names `applicable`, `hasmethod` and `Core._hasmethod`; not located. U1: the engine reads a box's forwarder as the library's code, and the forwarder's box has no conversion (T-198).
+- *The rule:* the gate's one direction (the design §3); traits §14.1 (a test by methods is a fault).
+- *What it costs:* two packages that pass and do not build; the engine stays behind its switch until both are refused.
+- *The proposal:* H1: locate where Julia types `applicable` at the stand-in before the engine's table (a special case of `abstract_call_known` or a constant fold) and refuse there. U1: a forwarder is read only where its box's trait has the operation (T-198's rule), else the call goes to the stop.
+
 **317. A wrong result: a member of `Equatable` whose `==` against another member can return `missing` is accepted, and a method at `Equatable` then returns `missing` where `Bool` is declared.**
 - *The case* ([the Opus review of W-198](reviews/2026-12-19-w198.md), F1; `experiments/implementation/w198-review/`): the member check reads `==(M, M)` at the member's own type only. A member whose `==(M, Int)` may return `missing` passes it, and `f(a::Base.Equatable, b::Base.Equatable) = a == b` returns `missing` at such a pair. On `next` and after W-198 alike.
 - *The rule* ([traits §10.4](reference/traits.md#104-bases-declared-signatures), §4.5): a membership is checked against the declared signatures that name its set; `==`'s declaration at `Equatable` covers two members, of one type or of two.

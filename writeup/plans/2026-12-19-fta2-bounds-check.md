@@ -1,6 +1,6 @@
 # Move 2: the bounds check (FT-A2's design)
 
-**Status:** proposal (2026-12-19). Not normative. For [the architecture moves](2026-12-13-architecture-moves.md), move 2; work item W-192. Its probe: E-645, `experiments/implementation/fta2/` (README).
+**Status:** proposal (2026-12-19); its first stage built behind a switch (§5). Not normative. For [the architecture moves](2026-12-13-architecture-moves.md), move 2; work item W-192. Its probe: E-645, `experiments/implementation/fta2/` (README).
 
 ## 1. What move 2 is
 
@@ -44,19 +44,26 @@ Move 3's design §11 holds:
 
 The record's writer runs for a `NativeInterpreter` only (`callrecord.jl`, the checks of `interp isa NativeInterpreter`). The bounds check writes its rows through the same writer: the writer takes the interpreter's notes as the kinds of the calls at an open value. The probe wrote no record.
 
-## 5. The migration, each step with its gate
+## 5. The build: a new engine behind a switch
 
-The review's steps (§5.3), with the fourth change in step 3.
+The user (2026-12-19): "Could we instead give up shadow mode (especially since the thing it it shadowing is wrong anyway) and build the new engine, and postpone completeness?" No migration of the present check: the bounds check is built clean-room beside it, and the present check stays as it is.
 
-| Step | What | Its gate |
-|---|---|---|
-| 1 | The lookup under the bound, the builtin table and no evaluation, inside the present check's inference. The walk (reader 6) kept as a comparison. | The walk finds nothing the pass did not note, on the corpus, `TableCore` and `ODECore` (a shadow log, empty); the corpus's 98 of 103 unchanged. |
-| 2 | Assumed memberships for every bounded variable. | Rows N1 to N14, U10 to U12; the cores' verdicts per entry the same or explained. |
-| 3 | Narrowing in the pass (the fourth change); the levels removed. | Rows D1 to D3, X7, X21, P1 refused or passed for their reason; no entry narrowed by a level. |
-| 4 | The stop at every other owner's function; obligations as check instances in the store. | Rows Z1 to Z10, X14 (T-193 closed or a recorded obligation); every package that passes builds in FT-8's programs. |
-| 5 | The check's own frames; the optimizer and the verifier out of a package's check. | Gate `n85`; T-194's count 0; GT-39 measured once on E-584's harness. |
+- **The switch:** `check_bounds(M)`; at a module's end in a fully typed mode, `bounds_engine!(true)` or `JULIA_TW_ENGINE=bounds` (a refusal raises `BoundsCheckError`).
+- **Completeness postponed:** what the engine does not handle yet is refused, named "not yet: …", and counted; an entry with such a fault is undecided. Never accepted.
+- **Evidence against the ground truth:** the must-refuse corpus refused, the rows that must pass passing, `TableCore`'s and `ODECore`'s entries each explained by its bound, the cost against plain inference (E-646 to E-648).
 
-Each step: one-directional (nothing that passes fails to build), shadow mode until its log is empty, then the switch.
+**The first stage, as built** (TraitWorld `fta2`, `src/bounds.jl`, in the library's Julia code):
+- the four transfer functions of §2;
+- **the stop at every other owner's function:** a declared function's call typed by its declaration, never read (met with Julia's own result only at a dispatch tuple); an undeclared function of another owner at concrete types an obligation (signature and caller), typed by Julia's own inference, never read by the check; at an open value, rule 14's residual typed at the bound where the function is Julia's, a fault where it is another package's; nothing of Base's bodies inferred at a stand-in;
+- the module's own function read at every method that may take a call; the library's machinery (a box's forwarder, the box's API) read as the compiler's rules are;
+- a branch needs a `Bool`; a lookup with an ambiguity is never settled; a narrowed arm whose types dispatch to another method, or ambiguously, is a fault;
+- verdicts per method, signature and world, in memory; the output per method: the verdict, the faults with owners and places, the obligations, the residuals, the record of each call.
+
+**What moves into the compiler later:**
+- the fourth change: `conditional_change` keeps a refinement at a stand-in (redefined in the session at the first check);
+- the interpreter, as compiler §2.7's interpreter for a package's check, with the package mode's accessors (`closed_root`, `closed_modular`, …) read from its own mode;
+- the lookups under the bound and Julia's results of obligations as check instances with edges, kept across worlds (open issue 320);
+- the record's writer for this interpreter (`callrecord.jl` writes for a `NativeInterpreter` only).
 
 ## 6. The stop rule
 
