@@ -20,8 +20,8 @@ Each finding is marked **verified** (a probe, a log or the code read at the plac
     not, the split's arms are read at abstract types, and the module's own calls left to dispatch have no rule.
   - It also has no edit path with the switch on, and its tables are not kept per world.
   - The switch is not free while it is off. Every user of the library pays the workload: 14 s more at the library's
-    precompile and an image 29 % larger. Every process pays the interpreter's methods at load: open issue 322, 0.87 s at
-    the first native inference from the latest world (E-659).
+    precompile and an image 29 % larger. Every process that loads the library pays the interpreter's methods: open issue
+    322, 0.87 s at its first native inference from the latest world (E-659).
 - **Accepted that must be refused** (each fails at run time at a type under the bound):
   - `T === Int`; `typeof(x) === Int`;
   - `v isa Vector{Int}` at `v::Vector{T}`; `(x, 1) isa Tuple{Int,Int}`; `x isa B` at `x::A`;
@@ -215,7 +215,7 @@ no run-time site". The gate's failing set is 84: `n36-r2.txt` line 29, "OUTSIDE 
 - **322 confirmed, and a smaller principled fix exists. Verified** (E-659, `logs/worlds-r1.log`).
   - After the library's load, a first native inference from the latest world compiles **0.87 to 0.88 s**.
   - Through `Base.invoke_in_typeinf_world`, it compiles 0.019 s, as without the library and as `next` with `unified`.
-  - The library's own rule already calls native inference in the compiler's world: `checkinstance.jl:74`,
+  - The library's own rule already calls inference in the compiler's world: `checkinstance.jl:74` (native inference),
     `implement.jl:626` and `standin.jl:745`. `Bounds._julia_rt` calls `CC.typeinf_ext` and `CC.typeinf_type` directly.
   - Following that rule removes the native share of `ODECore`'s precompile trace: `typeinf_local(::NativeInterpreter)`
     1.55 s, `handle1` 0.50 s, the finish 0.1 s.
