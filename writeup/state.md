@@ -2,7 +2,7 @@
 
 What is built, on which heads, which suites pass, and what is next. For core developers and for agents.
 
-> **The design documents are paused while the prototype is built** (`CLAUDE.md`). This page's heads are current; its suite rows, the references' status lines and Deviations tables, the open issues and the evidence lag the code. What is current: [the findings list](record/findings.md) and each stage's README in `experiments/implementation/`.
+> **The design documents are paused while the prototype is built** (`CLAUDE.md`). This page's heads are current; its suite rows, the references' status lines and Deviations tables, the open issues and the evidence lag the code. What is current: [the findings list](record/findings.md) and each stage's README in `experiments/implementation/`. Where the work picks up: [the handover of 2026-12-21](../session-notes/2026-12-21-handover.md).
 
 - The design is the four [references](reference/README.md). Each section there ends with a status line, and each reference ends with a Deviations table: where the implementation falls short.
 - Where each goal stands: [the goals](goals.md). The numbers: [the evidence](design/evidence.md). The work: [the work queue](record/todo.md).

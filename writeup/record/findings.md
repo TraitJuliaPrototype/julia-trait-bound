@@ -11,7 +11,6 @@
 | ID | What | Where its case is | Next |
 |---|---|---|---|
 | 331 | A member stored by `new` where no call needs its membership (`qnew`) returns its own result, in a session and a binary. Needs a rule: a store at a place typed by a set is a use of the stored member's membership (§3). | `experiments/implementation/w316/README.md`; the review of w316 F14 | a stage after w336b |
-| 352 | Code compiled in the compile whose queue fails a member still runs within the statement that compiled it: `func() = (for i in 1:1; end; run1(nspf, 3))` and `nsp347.jl nspfirst` return `1.5` after the member failed, with no cache entry left; the next statement raises. Breaks compiler §10.4; not located past `jl_compile_method_internal` and `jl_type_infer_policy`. Deviation C-199. | `experiments/implementation/w336b/README.md` (`dbg/thunk.jl`, `logs/thunk-fix1*.log`) | after w336b's merge |
 | 308 (a) | Fully typed code invokes an instance compiled at a `@nospecialize` signature, which dispatches on every run; the fully typed bit misses it. | `writeup/open-issues.md` 308 | after w336b |
 | 317 | `==` at `Equatable` can return `missing`: a member's `==` against another member is not judged. | `writeup/open-issues.md` 317 | after w336b |
 
@@ -19,6 +18,7 @@
 
 | ID | What | Branch | Before its merge |
 |---|---|---|---|
+| 352, 357 (C-199) | Code compiled in the compile whose queue fails a member ran within that statement (top-level code: emitted before the drain, not ended because it has no method, handed out again by the next inference). Fixed: top-level code ended by its range and inferred again from a copy of its source while the hook is installed; no compile hands out code resting on ended code. The cache invariant narrowed: exact only at a set's positions (`fs` 4,000 entries to 1). Gates n142 to n144. **Not reviewed, not merged.** | julia `w352` 21ea90d40f (off `next` 4d0484c6b0; `src/gf.c`, `src/toplevel.c`); experiments `w352` 9548b1ec, `implementation/w352/README.md` | its review, then the merge |
 
 ## 2b. Merged
 
@@ -38,6 +38,7 @@
 | — | Where every member of a `Union` of sets fails, the last alternative's failure in the `Union`'s order is raised; an alternative with a kept failure is passed over. The existential test reads a variable the match fixes at the match's value, a free or local one at its bounds. | mine (the w336b builder) | `experiments/implementation/w336b/README.md` |
 | — | The raise rule at each split: the call's result stays Julia's over the union; a split is a union's member, a tuple's element or a keyword call's named tuple, past 64 splits not yet; it applies at an obligation, the library's function and an open value, not per split at a declared function's call; the check's owner and notes per package checked. | mine (the ne7 builder) | `experiments/implementation/ne7/README.md` |
 | 362 | **How far the package check reads into Julia's code at concrete types:** a `MethodError` that Julia's code raises only on some runs at the types the package's code passes (`append!(v::Vector{Int}, ["one"])`, `Vector{Int}(::Vector{String})`) is no fault of the package's check, by rule 18 of [the fully typed packages](../plans/2026-12-09-fully-typed-packages.md): a "no method" left in Base's code raises the same `MethodError` in the binary as in the session. A call into Julia's code that raises on every run with a `MethodError` stays a fault (the raise rule, stricter than rule 18, in the gate's safe direction). So 362 is no wrong acceptance of the guarantee; it is recorded as the guarantee's limit. | mine (the main session, 2026-12-21), open to the user | the review of ne7, `experiments/implementation/ne7-review/` (W3, W3B) |
+| — | The compile hands out no code resting on a failed member: code resting on ended code is ended and inferred again, whichever drain ended it; top-level code is ended whenever its compile's queue fails a use, and inferred again from a copy of its source kept while a trait package is loaded. Users see the use raise in the statement whose compile failed the check. The cache invariant's form: exact only at a set's positions, as wide as Julia makes it elsewhere. | mine (the w352 builder) | `experiments/implementation/w352/README.md` |
 | 331 | Proposed, not decided: a store at a place typed by a set is a use of the stored member's membership, and a value read from such a place is refined past the set only where the member's check passed. | the review of w316 F14 | its stage |
 
 ## 4. Recorded, waiting (no stage)
@@ -56,6 +57,11 @@
 | T-208 | The present check accepts 349's pattern (seven rows; the record line on E7A3). | the same |
 | 363 | Every package check advances the world, so it defines something; what is not located, against traits §14.1 (the check leaves nothing in the world). | `experiments/implementation/ne7-review/` (`worlds.jl`) |
 | — | Before the bounds engine is switched on: the check's verdict and residuals kept in a package's image (327, D3); 355 located; a profile of the engine's cost (ODECore's first check about 1 s slower at ne7, unprofiled). | the reviews of ne6 and ne7 |
+| 359 | The pattern behind 352: Julia infers a top-level block once from a source its inference consumes and keeps no edges for it; `invalidate_code_instance` ignores code with no method. A rule that ends code by edges, or ends and re-infers it, misses top-level code unless the source is kept. | `experiments/implementation/w352/README.md` |
+| 360 | At a package's `__init__` the members are checked at dispatch, not by the queue (`by the queue 0, at dispatch 5`); not located; no wrong value. | the same |
+| 361 | `jl_fptr_wait_for_compiled` and `jl_fptr_const_return` refuse ended code only after a wait; no path reaches them after w352. | the same |
+| C-201 | Over-eager: a top-level block is ended and inferred again whenever its compile's queue fails any use or waits, resting on the failure or not; its first module stays emitted in the JIT, unreached. | the same |
+| — | `vs(x::Grow, ys...)` at 4,000 types about 8 % slower on w352 than on `next` (36.7–37.1 against 39.2–40.2 ms), not located, not profiled; the w336b review saw the builds differ on `vs` by as much the other way. | the same |
 | 353 | The existential test's limits: a variable the match fixes and another place binds loosely is read at the match's binding (the member may be asked where the rule would not ask it); a `Union` object at two places counts as occurring elsewhere. | `experiments/implementation/w336b/README.md` |
 | 344 | A verdict in a package's image is checked against plain Base; a session's against the build's replacements of Base (`_build_base()` does nothing in an image's build). Proposal: an overlay method table in every process. | `experiments/implementation/ne6/README.md` |
 | 345 | The engine's pass infers frames that no edge and no split candidate reach (`ODECore`: 471 over four checks, mostly callbacks' methods at `::Any`); the verdict reads them, no entry's verdict changes; which call infers them is not located. | the same |
