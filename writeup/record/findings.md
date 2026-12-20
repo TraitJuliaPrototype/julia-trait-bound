@@ -19,13 +19,13 @@
 
 | ID | What | Branch | Before its merge |
 |---|---|---|---|
-| 349, 356 | The raise rule at each split of a union, at concrete types and at an open value (349); the check's cache owner and notes kept per package checked, not per world only (356). 11 new must-refuse rows, 10 of them accepted before. | TraitWorld `ne7` fcf25c3; experiments `ne7` b6d32177, `implementation/ne7/README.md` | the ne6 reviewer's recheck |
 
 ## 2b. Merged
 
 | ID | What | Where |
 |---|---|---|
 | 336, 337, 342, 347 (its wide entry), C-198, C-197's remainder (finding 351) | The member hook at composite positions, the existential test, and the cache invariant (no entry serves a member whose check has not passed; an entry of a set's method is the call's own types). Merged into julia `next` 4d0484c6b0. Reviews: `writeup/reviews/2026-12-20-w336.md`, `-w336b.md`. | `experiments/implementation/w336/`, `w336b/`; gates n136 to n141 |
+| 349, 356 | The raise rule at each split; the check's owner and notes per package checked. Merged: TraitWorld `unified` fcf25c3. Its recheck: `writeup/reviews/2026-12-21-ne7.md`. | `experiments/implementation/ne7/`, `ne7-review/` |
 | 339, 340, 341 | The bounds check's engine (stages ne2 to ne6) merged behind its switch, off by default: TraitWorld `unified` 6243555, julia `next` d6bdd51ceb (`conditional_change`). Its reviews: `writeup/reviews/2026-12-20-new-engine.md`, `-ne4.md`, `-ne5.md`, `-ne6.md`; its record `experiments/implementation/ne2/` to `ne6/`. | `experiments/implementation/ne6/README.md` |
 
 ## 3. Rule choices that change what users see
@@ -37,6 +37,7 @@
 | — | The engine's other choices: deny by default at the stand-in test's limits; the generalization widening a part it cannot rewrite to a fresh variable under `Any`; `Core.finalizer(f, x)` a call of `f`; the verdict reads every frame the pass inferred but an operation's split candidates; an ambiguity under the bound is a fault; the methods on rule 10's pending list checked as entries at the module's end. | mine (the ne6 builder) | the same |
 | — | Where every member of a `Union` of sets fails, the last alternative's failure in the `Union`'s order is raised; an alternative with a kept failure is passed over. The existential test reads a variable the match fixes at the match's value, a free or local one at its bounds. | mine (the w336b builder) | `experiments/implementation/w336b/README.md` |
 | — | The raise rule at each split: the call's result stays Julia's over the union; a split is a union's member, a tuple's element or a keyword call's named tuple, past 64 splits not yet; it applies at an obligation, the library's function and an open value, not per split at a declared function's call; the check's owner and notes per package checked. | mine (the ne7 builder) | `experiments/implementation/ne7/README.md` |
+| 362 | **How far the package check reads into Julia's code at concrete types:** a `MethodError` that Julia's code raises only on some runs at the types the package's code passes (`append!(v::Vector{Int}, ["one"])`, `Vector{Int}(::Vector{String})`) is no fault of the package's check, by rule 18 of [the fully typed packages](../plans/2026-12-09-fully-typed-packages.md): a "no method" left in Base's code raises the same `MethodError` in the binary as in the session. A call into Julia's code that raises on every run with a `MethodError` stays a fault (the raise rule, stricter than rule 18, in the gate's safe direction). So 362 is no wrong acceptance of the guarantee; it is recorded as the guarantee's limit. | mine (the main session, 2026-12-21), open to the user | the review of ne7, `experiments/implementation/ne7-review/` (W3, W3B) |
 | 331 | Proposed, not decided: a store at a place typed by a set is a use of the stored member's membership, and a value read from such a place is refined past the set only where the member's check passed. | the review of w316 F14 | its stage |
 
 ## 4. Recorded, waiting (no stage)
@@ -53,6 +54,8 @@
 | 354 | A false refusal: the engine types a call over a union by Julia's result at the whole union, with `max_methods` over all its methods (`length(string(y))`, `y::Union{Int, Float64, Bool}`); Julia splits such a call. Proposal: the join of the splits' results where Julia splits. | the same |
 | 355 | The raise rule reads the engine's own unions, so it refuses splits no run takes where a field read is typed too wide (TableCore's `addcolumn!`, ODECore's `nlstage!`; both already not yet); the rule that types them too wide is not located. | the same |
 | T-208 | The present check accepts 349's pattern (seven rows; the record line on E7A3). | the same |
+| 363 | Every package check advances the world, so it defines something; what is not located, against traits §14.1 (the check leaves nothing in the world). | `experiments/implementation/ne7-review/` (`worlds.jl`) |
+| — | Before the bounds engine is switched on: the check's verdict and residuals kept in a package's image (327, D3); 355 located; a profile of the engine's cost (ODECore's first check about 1 s slower at ne7, unprofiled). | the reviews of ne6 and ne7 |
 | 353 | The existential test's limits: a variable the match fixes and another place binds loosely is read at the match's binding (the member may be asked where the rule would not ask it); a `Union` object at two places counts as occurring elsewhere. | `experiments/implementation/w336b/README.md` |
 | 344 | A verdict in a package's image is checked against plain Base; a session's against the build's replacements of Base (`_build_base()` does nothing in an image's build). Proposal: an overlay method table in every process. | `experiments/implementation/ne6/README.md` |
 | 345 | The engine's pass infers frames that no edge and no split candidate reach (`ODECore`: 471 over four checks, mostly callbacks' methods at `::Any`); the verdict reads them, no entry's verdict changes; which call infers them is not located. | the same |

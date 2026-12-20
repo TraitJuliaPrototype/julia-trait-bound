@@ -14,7 +14,7 @@ What is built, on which heads, which suites pass, and what is next. For core dev
 | Tree | Repository, branch | Head | What it is |
 |---|---|---|---|
 | `julia-next` | julia, `next` | 4d0484c6b0 | the member hook at composite positions and the cache invariant merged (`experiments/implementation/w336b/README.md`); `conditional_change(interp, …)` for an interpreter (the bounds check's fourth transfer function) merged; Julia v1.13.2 with the design's changes: the tree the work is done in ([the inventory](design/julia-changes.md)); the branch `e547` merged into it; a box of a member is a use of its membership, and a const result outside the call's type is not taken |
-| `TraitWorld` | TraitWorld, `unified` | 6243555 | the library: `@trait`, `@implement`, the checks, BaseTraits; the bounds check's engine behind its switch (the preference `bounds_engine`, off by default; `experiments/implementation/ne6/README.md`) |
+| `TraitWorld` | TraitWorld, `unified` | fcf25c3 | the library: `@trait`, `@implement`, the checks, BaseTraits; the bounds check's engine behind its switch (the preference `bounds_engine`, off by default; `experiments/implementation/ne7/README.md`) |
 | `TraitDifferentialEquations` | `unified` | 21797a5 | the ODE library |
 | `TraitMakie` | `unified` | 1888698 | the plotting library |
 | `TraitTables`, `TraitCSV`, `TraitReport` | `unified` | e1ec1f4, 094dcb2, ec34d12 | the table library, the CSV reader, the report against pandas |
