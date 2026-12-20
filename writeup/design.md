@@ -213,7 +213,7 @@ What is built, and what is not yet: [the state](state.md). What the measurements
 
 ## Where to read on
 
-- The design, precisely: the [references](reference/README.md), each with its deviations. [The state of the implementation](state.md) in one page. [The proofs](design/proofs.md) of the guarantees.
+- The design, precisely: the [references](reference/README.md), each with its deviations. [The state of the implementation](state.md) in one page. [The proofs](design/proofs.md) of the guarantees. [The end state](design/end-state.md): what fully typed packages give in a session, in caches, at a load and in a build.
 - The measurements: [the evidence](design/evidence.md); the [changes to Julia](design/julia-changes.md) with commits and upstream status; the design against [C++, Rust, Swift and Mojo](design/other-languages.md).
 - [Alternatives considered](design/alternatives.md): what was tried, rejected or replaced, and why. [The lessons](design/lessons.md): what the work taught. [Open issues](open-issues.md), the [glossary](glossary.md).
 - For programmers: [Traits for Julia](intro/traits-for-julia.md), [Traits by example](intro/traits-by-example.md) and [Results](intro/results.md).
