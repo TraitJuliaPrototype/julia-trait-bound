@@ -297,6 +297,14 @@ Rule 10 inferred a method where it meets a declaration with the meeting's `where
 
 An ending of a CodeInstance another task was still inferring found the placeholder's worlds and was lost at the fill (the review's item 2 (b)). Not taken: each note acted on only by the task that noted it, once its inference returned, which changes who drains the queue. Taken: the ending is kept on the code and applied when its worlds are set, at its fill and its update ([compiler §10.4](../reference/compiler.md#104-the-member-hook); gate `n91_member_unfilled`).
 
+### A const result taken for its effects, its type joined into the call's, replaced (2026-12-20)
+
+Constant propagation that sees a member's type reaches the member's own method, whose result a declared result does not bound. The join (open issue 171, `unified` ef1233e79e) kept compiled code within the call's type by widening the type: a box made where its operation is called then compiled to the member's result, outside the declared one (`return 1.5`, typed `Union{Float64, Int64}`; open issue 316, E-671). Not taken: an assertion inserted after the constant-propagated code, which the code inferred at the call's types already holds. Taken: a const result outside the call's type is not taken, for its effects or its exception type either ([compiler §7.1](../reference/compiler.md#71-the-rule); stage w316, mine).
+
+### The box's constructor as no use of its member, replaced (2026-12-20)
+
+A member was noted only where a method at its set served a call, read from the method's signature; Core's box constructor names no set, so a box of a member whose check fails ran the member's fault (open issue 316, E-671, E-672). Not taken: a method per trait at the set for the box's constructor, which the library would make at each `@trait`. Taken: the constructor's call is read by its types, `Dynamic{S}` and the argument's, at inference and at dispatch ([traits §7.7](../reference/traits.md#77-dynamicx), [compiler §10.4](../reference/compiler.md#104-the-member-hook); stage w316, mine).
+
 ### Further options not taken
 
 - **A set's candidates ordered by their declarations' file and line** (2026-12-06): a declaration evaluated without a location (`@eval` of a bare call, any generated declaration) carries `none:1`, and sorts against located ones by an accident of the path's first character (gate `n22_declared_assert`). Taken: the declarer's package by name, then declaration order ([compiler §7.2](../reference/compiler.md#72-the-split)).
