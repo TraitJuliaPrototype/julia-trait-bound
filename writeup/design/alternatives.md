@@ -801,6 +801,26 @@ Decided on 2026-10-27 for the facts-keyed cache (W-66; [decisions](../record/dec
 - **What replaced it:** the bound inference itself puts on a recursion ([compiler §7.6](../reference/compiler.md#76-a-closed-build)): the queue's chain of instances as inference's stack, `type_more_complex` where the call's edge repeats.
 - **Not taken:** compiling the call past the bound at the signature inference limited it to, one instance for every later step ([open issue 303](../open-issues.md#5-implementation-and-measurements), its proposal); a package image that follows no named instance, as Julia's does not (the decision log §14: an invoke is no dynamic call, its target's code runs).
 
+### The library's own call of its `__init__` at a trimmed build's load, replaced; a call in a build driver, every module's `__init__` early, and a new field of a module, not taken (2026-12-19)
+
+- **What it was:** the library called its own `__init__` in its module's body where a trimmed build loaded it from its source.
+- **Why replaced** (W-197, mine; open issue 312; E-633, E-634): a module's body does not run where the module loads from its image, and every build loaded the library from its image: the build's process had no hook, so it checked no member, expanded no definition and made no record of the memberships images activated; a system image's process had the same gap.
+- **What replaced it:** the library's module, a mark the image keeps; Julia runs that module's `__init__` wherever a process loads it ([compiler §10.1](../reference/compiler.md#101-definition-and-image-hooks)).
+- **Not taken:** a call in `juliac-buildscript.jl` or `make_executable`'s driver (one driver among several, and the case missed was a load path, not a driver); running every module's `__init__` in a build's process (it changes plain packages' builds: their state made in the build and kept in the output, an `atexit` hook registered twice); a new field of `jl_module_t` for the mark (a layout change, where a bit of `trait_options` is copied into the image as it is).
+
+### A member check at `Equatable` that passes where Base declared the member, and a contract of the library's for `Equatable`, not taken (2026-12-19)
+
+- **The case** (W-198, mine; open issue 314; E-640): the member check read only the library's contracts, so it refused Base's `Rational` and `Complex` members of `Equatable` at their first use, and skipped `Equatable` among a trait's supertraits.
+- **Not taken:** passing the check where Base's own declaration made the member (open issue 314's proposal): it would accept a family member whose `==` may be `missing`, the fault the set exists to refuse; giving `Equatable` a contract in the library's layout, as `Comparable` has: a second contract of one set, beside the declared signatures that name it.
+- **What was built:** one check, the declared signatures that name the set, read wherever a member is checked ([traits §10.4](../reference/traits.md#104-bases-declared-signatures)).
+
+### The member queue's unbounded check ahead, replaced; a member past its bound refused or checked by inserted code, not taken (2026-12-19)
+
+- **What it was:** the member queue asked the hook for every (member type, set) inference noted, bounded only by one answer per pair.
+- **Why replaced** (W-196, mine; open issue 305, [closed](../../attic/writeup/record/issues-closed.md); E-626, E-627): a member whose operation's code reaches a member one level deeper, in a branch never taken, kept the queue checking deeper members without end at a session's first call and in a closed build's check.
+- **What replaced it:** the bound inference puts on a recursion, along the queue's chain of members ([compiler §10.4](../reference/compiler.md#104-the-member-hook)); a member past it is checked at its first use by dispatch.
+- **Not taken:** refusing a member past the bound (a fault would refuse a program whose deeper member no run reaches); a check inserted into code the inliner keeps static (a mechanism the design does not have, where dispatch already checks a first use); the call past the bound typed `Any`, as a failed use is (the check of the member that noted it reads the result, and would fail a member that holds: open issue 307 for the failed use).
+
 ## 9. Changes to Julia, reverted or moot
 
 ### The invalidation filter and other Julia pieces, reverted or moot
