@@ -80,3 +80,4 @@ The ports prove and develop the design; they do not constrain it (the user, 2026
 
 - Move 2's probe: neither form of the stand-in refuses every must-refuse row while every package that passes builds (the gate's one direction). Then the present engine stays, with move 3's record under it.
 - Move 4's tails: code that is not fully typed losing measurably under `all`. Then the product setting stays a choice.
+- The bounds check's engine: where default deny at a stand-in cannot be held from an `AbstractInterpreter`, the engine moves into Julia's compiler, as a stage of its own (the user, 2026-12-20: "If you have to, do theove into the compiler"; [the decision log](../record/decisions.md) §19).
