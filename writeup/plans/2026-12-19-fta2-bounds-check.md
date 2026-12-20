@@ -1,6 +1,6 @@
 # Move 2: the bounds check (FT-A2's design)
 
-**Status:** proposal (2026-12-19); its first and second stages built behind a switch (§5); K3 on `ODECore` waits for the user (open issues Q-2). Not normative. For [the architecture moves](2026-12-13-architecture-moves.md), move 2; work item W-192. Its probe: E-645, `experiments/implementation/fta2/` (README).
+**Status:** proposal (2026-12-19); its first, second and third stages built behind a switch (§5); K3 on `ODECore` waits for the user (open issues Q-2). Not normative. For [the architecture moves](2026-12-13-architecture-moves.md), move 2; work item W-192. Its probe: E-645, `experiments/implementation/fta2/` (README).
 
 ## 1. What move 2 is
 
@@ -68,8 +68,13 @@ The user (2026-12-19): "Could we instead give up shadow mode (especially since t
 - **Not as §2 states:** a variable bounded by a trait is checked at its box (the present check's `check_signature`), not at a stand-in declared under the trait ([open issue 321](../open-issues.md#5-implementation-and-measurements)).
 - **K3** (§6): the pass alone within 10 times plain inference on probe 3's harness and on `TableCore`; 38 times on `ODECore` ([open issue 320](../open-issues.md#5-implementation-and-measurements), the user's question Q-2).
 
+**The third stage, as built** (julia `ne3` f5889f50ce, TraitWorld `ne3`; E-655 to E-657, `experiments/implementation/ne3/`, README):
+- **The fourth change is Julia's transfer function for the interpreter:** `conditional_change(interp, 𝕃ᵢ, …)`, its default the lattice's rule ([compiler §11](../reference/compiler.md#11-changes-useful-without-traits)); the engine overloads it for its own interpreter and evaluates nothing into `Compiler`, so it runs at a module's end while a package precompiles.
+- **There it leaves nothing in the world,** as the present check: its code is not recorded for the package's image, and its code instances are taken out at its end.
+- **The engine's code is compiled into the library's image** by a workload (a module of the library's own, its entries given); every table the workload fills is restored. Gate n36 fails: the interpreter's overrides that Julia's compiler calls are library code outside the class and behind no run-time site of the library's (open issue 323).
+- **What a precompile still compiles** (E-655): Julia's inference code that the library's load ends, by the engine's interpreter type's methods ([open issue 322](../open-issues.md#5-implementation-and-measurements)), and that a dependency's load ends, with the engine's own (ForwardDiff's `promote_rule`, [open issue 323](../open-issues.md#5-implementation-and-measurements)).
+
 **What moves into the compiler later:**
-- the fourth change: `conditional_change` keeps a refinement at a stand-in (redefined in the session at the first check);
 - the interpreter, as compiler §2.7's interpreter for a package's check, with the package mode's accessors (`closed_root`, `closed_modular`, …) read from its own mode;
 - the lookups under the bound and Julia's results of obligations as check instances with edges, kept across worlds (open issue 320);
 - the record's writer for this interpreter (`callrecord.jl` writes for a `NativeInterpreter` only).

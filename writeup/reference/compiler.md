@@ -1138,6 +1138,7 @@ Each applies to all code.
 - **`Val(x)` is built with `new`,** and `IOContext(io, k => v)` stores through `invoke`: a package's method for its own type does not end their callers.
 - **A closure captures an argument marked `@specialize` with its type.** Only `@nospecialize` leaves a capture untyped; lowering had read both alike, so a closure over a kernel's `@specialize` argument dispatched on every use.
 - **`show(io, ::Symbol)` is a function at `Symbol`** (`show_quoted_sym`): showing a symbol, as `repr(:x)` in an error's message, does not reach the printer of expressions.
+- **A branch's refinement is a transfer function of the interpreter:** `conditional_change(interp, 𝕃ᵢ, currstate, condt, then_or_else)`, the change a branch on a `Conditional` makes to its slot's type. Its default is the lattice's rule, unchanged. An external `AbstractInterpreter` overloads it for its own type, as it overloads a builtin's or a call's transfer function, to keep a refinement the default drops (the library's package check keeps a stand-in's refinement to a type under its bound, traits §14.1).
 - The world-checked caches of §8.1 and §8.2, and an image's rule for a signature type without a hash (§9).
 
 **Status:** Implemented.

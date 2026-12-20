@@ -823,6 +823,13 @@ Decided on 2026-10-27 for the facts-keyed cache (W-66; [decisions](../record/dec
 
 ## 9. Changes to Julia, reverted or moot
 
+### The bounds check's refinement at a stand-in redefined in `Compiler` at run time, replaced; a lattice layer of the check's own, not taken (2026-12-20)
+
+- **What it was:** the bounds check's first call redefined `Compiler.conditional_change` with `Core.eval`, its new branch reading the check in progress from a global.
+- **Why replaced** (W-192 move 2, stage ne3, mine; E-654): a precompile process refuses evaluation into the closed module `Compiler`, so the check could not run at a module's end while a package precompiles; in a session the redefinition ended code compiled before it, and the second call compiled again.
+- **What replaced it:** `conditional_change` takes the interpreter, its default the lattice's rule; the check overloads it for its own interpreter ([compiler §11](../reference/compiler.md#11-changes-useful-without-traits)).
+- **Not taken:** the lattice as the argument that dispatches, a lattice layer of the check's own (every lattice operation would need a forwarding method at the layer).
+
 ### The invalidation filter and other Julia pieces, reverted or moot
 
 **A global invalidation filter**, ignoring later definitions, is unsound for ordinary code. The prototype's filter was Julia pieces 2 (the invalidation policy hook, the old trait-world filter, both halves) and 4 (the post-inference hook). The facts compiler superseded them, and both are reverted (julia-1.13 c4f7e76a2f); `Compiler/src/reinfer.jl` is upstream's again, and their commits remain in the branch's history (4d8eeebc19 to 87dcf22015).
