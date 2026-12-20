@@ -10,6 +10,7 @@
 
 | ID | What | Where its case is | Next |
 |---|---|---|---|
+| 349 | **Blocks switching the bounds engine on**, not its merge: a `MethodError` at one split of a union inside Julia's code at concrete types (`push!(v::Vector{Int}, y)`, `v[1] = y` with `y::Union{Int, String}`) is accepted; the call is settled and typed over the whole union, so the raise rule never fires. The present check accepts them too. Proposal: the obligation's result and the raise rule per split. | `experiments/implementation/ne6-review/` (V3, V3B); `writeup/reviews/2026-12-20-ne6.md` | the engine's next stage |
 | 331 | A member stored by `new` where no call needs its membership (`qnew`) returns its own result, in a session and a binary. Needs a rule: a store at a place typed by a set is a use of the stored member's membership (§3). | `experiments/implementation/w316/README.md`; the review of w316 F14 | a stage after w336b |
 | 347 | A wide cache entry (`Tuple{typeof(nsp), Grow}`), live before a failed member's first use, serves the call after the failure. The instance is inferred `Int64` and returns `1.5`. | `experiments/implementation/w336-review/` (`prog/nsp347.jl`); `writeup/reviews/2026-12-20-w336.md` F1 (design `w336-review`) | w336b: the invariant of 342 |
 | 342 | Reflection's matching (`code_typed`) caches an entry and notes nothing, so a later call of a failed member returns `1.5`. The invariant it needs: no cache entry serves a member whose check has not passed, so an entry is never wider than its call at a set's position. | `experiments/implementation/w336/README.md`; the review of w336 F6 | w336b |
@@ -21,7 +22,12 @@
 | ID | What | Branch | Before its merge |
 |---|---|---|---|
 | 336, 337 | A member matched through a composite position was never noted; a vararg's wide cache entry served a failed call. | julia `w336` d43528698c; experiments `w336`; review `writeup/reviews/2026-12-20-w336.md` (design `w336-review`) | w336b: C-197's remainder (`uv2` raises where `next` returns 3; the test existential at a `Union` member's free variables), the review's F4 and F5 |
-| 339, 340, 341 | The engine accepted 8 programs that fail at run time: its test for a stand-in answered "none" where it could not read further; a `Union{}` result at concrete types made code dead; a finalizer's body was not read. | TraitWorld `ne6` 6243555; experiments `ne6` 402dc5d2, `implementation/ne6/README.md` (the tripwire with its own walk: 0 hits on 190 rows and both cores, its control 11 hits); from `writeup/reviews/2026-12-20-ne5.md` (design `ne5-review`) | the ne5 reviewer's recheck |
+
+## 2b. Merged
+
+| ID | What | Where |
+|---|---|---|
+| 339, 340, 341 | The bounds check's engine (stages ne2 to ne6) merged behind its switch, off by default: TraitWorld `unified` 6243555, julia `next` d6bdd51ceb (`conditional_change`). Its reviews: `writeup/reviews/2026-12-20-new-engine.md`, `-ne4.md`, `-ne5.md`, `-ne6.md`; its record `experiments/implementation/ne2/` to `ne6/`. | `experiments/implementation/ne6/README.md` |
 
 ## 3. Rule choices that change what users see
 
@@ -44,5 +50,7 @@
 | 344 | A verdict in a package's image is checked against plain Base; a session's against the build's replacements of Base (`_build_base()` does nothing in an image's build). Proposal: an overlay method table in every process. | `experiments/implementation/ne6/README.md` |
 | 345 | The engine's pass infers frames that no edge and no split candidate reach (`ODECore`: 471 over four checks, mostly callbacks' methods at `::Any`); the verdict reads them, no entry's verdict changes; which call infers them is not located. | the same |
 | 346 | `Val{(T, 1)}` is refused falsely: the table reads `apply_type` at the stand-in. | the same |
+| 350 | The stand-in test's limits: past its budget it answers "holds" and the row is refused; past its depth (256) the process runs out of memory as plain Julia's does. | `experiments/implementation/ne6-review/` (V1, V2) |
+| — | The raise rule reads a named builtin error (`FieldError`) as a raise on purpose; "a builtin's own error is not yet" holds only where the exception type is `Any`. A `:nothrow` effects override narrows the exception type to `Union{}` (`refine_exception_type`), so a callee so declared that raises reads as on purpose; only Base's code reaches it. | `writeup/reviews/2026-12-20-ne6.md` |
 | T-207 | The present check's record does not reach a frame given to a finalizer. | the same |
 | T-203 to T-206 | Rows the present check accepts and the bounds engine refuses (RS5, Q20, R2, R2B, R6). | the engine's design branches |
