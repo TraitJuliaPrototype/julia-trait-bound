@@ -472,7 +472,7 @@ end
 **When.**
 - At `@implement X S` for one type: at the declaration.
 - For `struct S <: X`: at the `@implement X S` that follows it (§5.2).
-- For a member of a family, of an abstract type or of a trait: at the member's **first use**, the first time a call needs its membership when the program runs: a method at the trait, or an operation's call through the trait (§7.9; [lowering §4](lowering.md#4-members-checked-at-their-first-use)).
+- For a member of a family, of an abstract type or of a trait: at the member's **first use**, the first time a call needs its membership when the program runs: a method at the trait, an operation's call through the trait (§7.9; [lowering §4](lowering.md#4-members-checked-at-their-first-use)), or a box of the trait made of it (`Dynamic{X}(x)`, §7.7).
 - **The check is its check instances:** for each checked call, the serving method's instance at the member and the declared argument types, of the method's own policy, compiled by Julia's inference and kept with its edges, as code is; and the check instance, an instance of the call whose one edge is that serving instance (or the method table's, where no single method serves the call). Julia ends a check instance at every change of what serves the call, as it ends any caller. A package image keeps them with its code. A later session validates them with the image, as it validates any code, and infers nothing again while they hold.
 
 **What.**
@@ -506,7 +506,7 @@ Not everything is caught: a conversion that fails at run time is not proved by t
 - The declared result is read from the trait's contract when the method is defined.
 - A membership loaded from a package's image keeps its check too: its instances are validated with the image. A method already in the session that ends one is found by that validation; the instance is inferred again, and a result outside the declared one is reported at the load (§12.3).
 
-**Status:** Implemented, but for T-129 (a change below an operation's own method is refused after it, not before) and T-165 (a function barrier's plain verdict) (gate `n72_check_instances`; tests `check_instances.jl`).
+**Status:** Implemented, but for T-129 (a change below an operation's own method is refused after it, not before) and T-165 (a function barrier's plain verdict) (gate `n72_check_instances`; tests `check_instances.jl`; a box and a field typed by the trait: gate `n130_box_member_session`); a member stored at a place typed by the trait with no call that needs its membership (by `new` in an inner constructor, into a mutable field, into an element) is not checked there: [open issue 331](../open-issues.md#5-implementation-and-measurements); a member that matches through a `Union`, a `Tuple` or a type parameter in a method's signature is not noted: [open issue 336](../open-issues.md#5-implementation-and-measurements); a call left to dispatch that a cache entry at a wider signature (a vararg's tail, a `@nospecialize` argument) serves: [open issue 337](../open-issues.md#5-implementation-and-measurements); a failed check that a later method does not end: [open issue 338](../open-issues.md#5-implementation-and-measurements).
 
 ### 5.11 Overrides and redeclaration
 
@@ -823,12 +823,12 @@ hooks = Dynamic{Hook}[Dynamic{Hook}(Below(0.9)), Dynamic{Hook}(Always())]
 ```
 
 - **`Dynamic{X}` is a struct of Julia's `Core`** that holds a member of `X`: the box. The library declares its memberships and defines its methods. It is itself a member of `X` and of `X`'s supertraits, and code for it is compiled once per trait instance.
-- **`Dynamic{X}(x)` makes one.** A value that is not a member raises `TypeError`. Making one compiles nothing per value type. Where the code knows `x`'s type, the membership is decided when the code is compiled, so the box tests nothing when it runs ([compiler §4.8](compiler.md#48-negatives-fold-with-an-edge-positives-through-entries)).
+- **`Dynamic{X}(x)` makes one.** A value that is not a member raises `TypeError`. Making one is a use of the member's membership (§5.10): a member of a pattern is checked there at its first use, and a box of a member whose check fails raises its `ImplementError` where it is made, and refuses a closed build whose code makes it (§16). Making one compiles nothing per value type. Where the code knows `x`'s type, the membership is decided when the code is compiled, so the box tests nothing when it runs ([compiler §4.8](compiler.md#48-negatives-fold-with-an-edge-positives-through-entries)).
   - A box of `X` given a box of `X` is that box. Given a box of a subtrait, it holds that box's object at `X`.
   - Given a wrapper, it holds the wrapper's object: the wrapper's choice is erased there.
   - A member of a bits type is allocated when it is boxed.
 - **`X` is a trait with its parameters, or an intersection of such:** `Dynamic{StateVector{Float64}}`, `Dynamic{All{Shape, Placed}}`. `Dynamic{Column}`, with `Column`'s parameter left open, is refused when made (`ArgumentError`, naming `Dynamic{Column{T}}`), as Rust's `dyn Iterator` must name its `Item`. So a box is made where the parameters are known: a method written `c::Column` boxes at the instance the member is in (§7.8); a box at a second signature (a function seen at the duals too) is made again where that signature is known. Members whose parameters differ share a container typed by the trait, `Vector{Column}`.
-- **Its operations** dispatch on the held object when they run, with the declared results. They are forwarding methods of its own, at `Dynamic{<:X}` ([lowering §2](lowering.md#2-trait)). Its declared fields are read and written on the held object.
+- **Its operations** dispatch on the held object when they run, with the declared results, asserted: where the code knows the held object's type, a call through the box takes the member's own result only within them ([compiler §7.1](compiler.md#71-the-rule)). They are forwarding methods of its own, at `Dynamic{<:X}` ([lowering §2](lowering.md#2-trait)). Its declared fields are read and written on the held object.
 - `unwrap(d)` is the held object.
 - **It is a member of `X` and `X`'s supertraits only,** not of the other traits its object belongs to. To pass it where another trait is required, unwrap it, or box it as `Dynamic{All{X, Y}}`, a member of both.
 - **It is under none of its object's declared supertypes:** a boxed function is no `Function`, a boxed vector no `AbstractVector`. For a closed abstract type the eraser is a subtype of it, as `IOContext{IO}` is (§9b).
@@ -838,7 +838,7 @@ hooks = Dynamic{Hook}[Dynamic{Hook}(Below(0.9)), Dynamic{Hook}(Always())]
 - A result declared `::T` is asserted at the parameter's value: at `Float64` for a `Dynamic{StateVector{Float64}}`.
 - Rust's `dyn X` and Swift's `any X` are such boxes: usable through their own trait only. `Dynamic{All{X, Y}}` is Swift's `any X & Y`.
 
-**Status:** Implemented.
+**Status:** Implemented (a box of a member whose check fails: gates `n130_box_member_session`, `n131_box_member_build`; its call's result asserted: `n132_const_result_asserted`), but for [compiler C-196](compiler.md#deviations) (a box made where inference resolves Core's constructor at an abstract type that is no set asks no hook).
 
 ### 7.8 Erasing by default: the forwarder
 <a id="78-keeping-an-argument-with-its-attribute"></a>
@@ -1524,7 +1524,7 @@ Two guarantees, asked for separately.
   ```
 
   - The build is a closed build, in a process of its own. That process loads the program: the file a function of `Main` is written in, or the function's package. The file's top-level statements run there.
-  - **That process loads the program as a session does,** with the library's hooks, whether it loads the library from its source or its image ([compiler §10.1](compiler.md#101-definition-and-image-hooks)). So the build checks the program's members (§5.10): a member whose check fails refuses the build where the program's code needs it, and the build names the member and its check's failure ([compiler §7.6](compiler.md#76-a-closed-build)). A program built without asking is refused there too, not warned: a failed member's call would be left to dispatch, and a build leaves no call to dispatch. Not at an explicit box made where its operation is called: there the member's result is taken, as in a session ([open issue 316](../open-issues.md#5-implementation-and-measurements)).
+  - **That process loads the program as a session does,** with the library's hooks, whether it loads the library from its source or its image ([compiler §10.1](compiler.md#101-definition-and-image-hooks)). So the build checks the program's members (§5.10): a member whose check fails refuses the build where the program's code needs it, and the build names the member and its check's failure ([compiler §7.6](compiler.md#76-a-closed-build)). A program built without asking is refused there too, not warned: a failed member's call would be left to dispatch, and a build leaves no call to dispatch. An explicit box made of the member counts as such a need (§7.7).
   - `make_executable` and `make_library` ask for the program to be fully typed: their build refuses what `fully_typed` refuses. A program built by `juliac` without asking keeps its own "no method"s as warnings; Base's and plain packages' are counted in one line.
   - A program builds exactly where its `main` is fully typed (§14). The two functions run the check first, in the session; where `main` is not fully typed they raise `BuildError` with `fully_typed`'s report, and start no build.
   - **The build's Base.** Julia's build script replaces some of Base's and the standard libraries' methods by forms a closed build can compile: printing a type, `sprint`, logging and deprecation warnings (off), some packages' `__init__`. The check infers against the same replacements, read from the build script's files, so a program that prints a type's name is fully typed where it builds. It applies the script's settings of functions (`max_args`, how many arguments of a varargs call are specialized) for its own duration, and restores them. A function the files add, which replaces nothing, is defined as the files write it. The session's own methods are not changed. `build_base_report()` lists the replacements.
@@ -1544,7 +1544,7 @@ Two guarantees, asked for separately.
   - `complete`: false where the walk stopped at its bound (`bound = 100_000` signatures).
 - A trimmed binary compiles everything plainly ([facts §13.3](facts.md#133-trimmed-binaries)).
 
-**Status:** Implemented, but for [compiler C-86, C-87 and C-156](compiler.md#deviations) (a value the build does not count; the branch's cost; several choosing arguments past the bound); a method that erases compiled ahead at the box: Implemented, but for [compiler C-115](compiler.md#deviations); a member that failed its check, at an explicit box: [open issue 316](../open-issues.md#5-implementation-and-measurements).
+**Status:** Implemented, but for [compiler C-86, C-87 and C-156](compiler.md#deviations) (a value the build does not count; the branch's cost; several choosing arguments past the bound); a method that erases compiled ahead at the box: Implemented, but for [compiler C-115](compiler.md#deviations); a member that failed its check, stored by `new` in a field typed by the trait with no call that needs its membership: [open issue 331](../open-issues.md#5-implementation-and-measurements); a member at a signature's `Union`, `Tuple` or type parameter, or at a vararg's wider cache entry: [open issues 336 and 337](../open-issues.md#5-implementation-and-measurements).
 
 ---
 
