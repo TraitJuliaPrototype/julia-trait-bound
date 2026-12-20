@@ -21,14 +21,15 @@
 | ID | What | Branch | Before its merge |
 |---|---|---|---|
 | 336, 337 | A member matched through a composite position was never noted; a vararg's wide cache entry served a failed call. | julia `w336` d43528698c; experiments `w336`; review `writeup/reviews/2026-12-20-w336.md` (design `w336-review`) | w336b: C-197's remainder (`uv2` raises where `next` returns 3; the test existential at a `Union` member's free variables), the review's F4 and F5 |
-| 339, 340, 341 | The engine accepted 8 programs that fail at run time: its test for a stand-in answered "none" where it could not read further; a `Union{}` result at concrete types made code dead; a finalizer's body was not read. | the engine's stage ne6 (TraitWorld `ne6`), from `writeup/reviews/2026-12-20-ne5.md` (design `ne5-review`) | ne6's recheck by the ne5 reviewer |
+| 339, 340, 341 | The engine accepted 8 programs that fail at run time: its test for a stand-in answered "none" where it could not read further; a `Union{}` result at concrete types made code dead; a finalizer's body was not read. | TraitWorld `ne6` 6243555; experiments `ne6` 402dc5d2, `implementation/ne6/README.md` (the tripwire with its own walk: 0 hits on 190 rows and both cores, its control 11 hits); from `writeup/reviews/2026-12-20-ne5.md` (design `ne5-review`) | the ne5 reviewer's recheck |
 
 ## 3. Rule choices that change what users see
 
 | ID | The choice | Who | Where |
 |---|---|---|---|
 | 348 | A call matched through a `Union` of sets rests on any one member of the `Union` that holds for the argument with no failed membership, not on all of them: `un(x::Union{Grow, Named})` at a member that passes `Named` and fails `Grow` returns. The same existential reading as C-197's fix. | mine (the main session, 2026-12-20) | built in w336b |
-| — | At concrete types, a call into another owner's code that always raises is a fault where the raise is a no-method (`MethodError`, a lowered `convert` included), and no fault where it is deliberate (`throw`, `error`, an exception's constructor), as rule 7 of the fully typed packages says for a stand-in. | the ne6 builder's to state, mine | stage ne6 |
+| — | **The raise rule:** where Julia types another owner's call `Union{}`, at concrete types or at an open value, a `MethodError` among its exception types is a fault however it is raised; no `MethodError` is a raise on purpose, no fault; where the exception type is `Any`, Julia's inference of the callee is read (depth 8), and what neither tells is "not yet"; a builtin's own error is "not yet". | mine (the ne6 builder) | `experiments/implementation/ne6/README.md`, "Rule choices" |
+| — | The engine's other choices: deny by default at the stand-in test's limits; the generalization widening a part it cannot rewrite to a fresh variable under `Any`; `Core.finalizer(f, x)` a call of `f`; the verdict reads every frame the pass inferred but an operation's split candidates; an ambiguity under the bound is a fault; the methods on rule 10's pending list checked as entries at the module's end. | mine (the ne6 builder) | the same |
 | 331 | Proposed, not decided: a store at a place typed by a set is a use of the stored member's membership, and a value read from such a place is refined past the set only where the member's check passed. | the review of w316 F14 | its stage |
 
 ## 4. Recorded, waiting (no stage)
@@ -40,4 +41,8 @@
 | C-196 | A box made where inference resolves Core's constructor at an abstract type that is no set never asks the hook (`TypeError`, not the member's error); no wrong value. | compiler's Deviations; `experiments/implementation/w316-review/` |
 | C-198 | A passing member's call recreates a wide entry that a later dynamic call at the failed member is served by (`TypeError`); no wrong value. | the review of w336 F1 |
 | 319 to 330, 332, 333 | The engine's open issues: completeness ("not yet"), its costs, its image and its tripwire's limits. | the open issues on the engine's design branches (`ne5-writeup`, `ne5-review`) |
+| 344 | A verdict in a package's image is checked against plain Base; a session's against the build's replacements of Base (`_build_base()` does nothing in an image's build). Proposal: an overlay method table in every process. | `experiments/implementation/ne6/README.md` |
+| 345 | The engine's pass infers frames that no edge and no split candidate reach (`ODECore`: 471 over four checks, mostly callbacks' methods at `::Any`); the verdict reads them, no entry's verdict changes; which call infers them is not located. | the same |
+| 346 | `Val{(T, 1)}` is refused falsely: the table reads `apply_type` at the stand-in. | the same |
+| T-207 | The present check's record does not reach a frame given to a finalizer. | the same |
 | T-203 to T-206 | Rows the present check accepts and the bounds engine refuses (RS5, Q20, R2, R2B, R6). | the engine's design branches |
