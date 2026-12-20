@@ -24,6 +24,24 @@ This directory is the design repository of trait-bound Julia. Beside `writeup/` 
 - The rule above, "a failure names a pattern", still holds for naming the pattern and its rule in the record; building a tool and fixing every instance is for the triaged class only.
 - The work is ordered by what decides the size of the rest: move 2's probe before the rest of move 3 (the plan for the architecture moves, "The order").
 
+**The design documents are paused while the prototype is built** (2026-12-20, the user: "So previously we were meticulously working against the design documents. That was warranted as long as the intended shape of Traits and Facts was not settled. But now for the compiler and lowering work I am not actively helping the design. Would it make sense to pause the design documents until the prototype is built and then update them in one go?"; then "Agreed", to the main session's proposal):
+- **Kept at every stage:**
+  - the stage's README in `experiments/`, with its logs, each number tied to its log;
+  - [the findings list](writeup/record/findings.md): one line per defect, open issue or deviation found, with its permanent ID and a link to the README or review that holds its case;
+  - the findings list's rule choices that change what users see, with the user's words where they apply;
+  - the session notes;
+  - `state.md`'s heads.
+- **Paused:**
+  - the references' text, status lines and Deviations tables;
+  - the open issues' full form;
+  - the evidence, the goals and `state.md`'s suite rows;
+  - the registry's full rows (the README is the record);
+  - the build notes, `design/julia-changes.md`, the alternatives and the lessons;
+  - the lint.
+- **Reviews** check the code and the probes, not the documents; a review has no write-up findings and no write-up pass follows it. The working spec is the references as they stand, [the fully typed packages](writeup/plans/2026-12-09-fully-typed-packages.md), the engine's design, and the rule choices in the findings list.
+- **The catch-up:** the documents are rewritten from the built prototype in one go, as a stage of its own with its own review. It starts after the bounds check's engine, the build that consumes its verdict, and two or three packages end to end.
+- The rules below for the documents (one home, change together, no chronology) hold again from the catch-up on. Until then a document that lags the code says so at its top.
+
 **The goals direct the work** (2026-11-10, the user: "The entire point of this project is to show that Traits and Facts actually enable dramatically reducing (re) compilation and potentially improve speed and caching with limited to no downsides and better error messages and better AOT compilation experience. We also want to show that there is a clean and doable path for the ecosystem to transition with clear potting guidelines. Finally unification made the design of the Trait system dramatically simpler, making it easy to teach."). The goals, the claim on each axis and where each stands are [`writeup/goals.md`](writeup/goals.md). The order of work follows the weakest axes (the user: "Clean up our experiment, decisions and work/todo log to reflect the aim to build towards that goal, prioritising weakest spots.").
 
 **The schedule.** The first schedule (the user, 2026-11-11: "The strategy should be to build the complete prototype. Then thoroughly measure it, and then do some performance work as long as it doesn't increase the code complexity too much.") is finished: the tag `prototype-2026-11`. The second, [the next iteration](writeup/plans/2026-11-15-next-iteration.md), is done, with its freeze `round-2026-11-c`. Daily use came before that freeze (2026-11-21, the user: "I support continuing the ODE program until it reaches 0 errors using only principled fixes. We are in no rush to get to stage 7."): the demonstrators' programs build as trimmed binaries with 0 errors, by fixes at a rule of the design or by the port following the design, never by a patch at the case ([the evidence](writeup/design/evidence.md), E-565). **The order of work now is W-192, the fully typed packages** (2026-12-09, the user: "I want you to start implementing the plan we have for the fully typed design. Any work we do on the performance of inference and compilation comes after we have that."), in the order of [the architecture moves](writeup/plans/2026-12-13-architecture-moves.md) (2026-12-13, the user: "Go ahead with all of these as you and the reviewer suggested."); the items: `writeup/record/todo.md`.
@@ -48,6 +66,7 @@ This directory is the design repository of trait-bound Julia. Beside `writeup/` 
 | A decision | first the reference, then a row in `writeup/record/decisions.md` | A decision that is not in a reference is not in force. The log row quotes the user's words verbatim, gives the date, and names the reference sections it changed. |
 | The goals, the claim on each axis, where each stands | `writeup/goals.md` | The standing links to the evidence for numbers and to the work queue for work. Updated in the commit that changes an axis's standing. |
 | A tension between the goals | `writeup/open-issues.md` §2, "Tensions between the goals" | The rule, its measured cost (E-n), a proposal. Its row in the index, `writeup/goals.md` §3, with a stable `GT-n`. |
+| While the design documents are paused (above): a finding, or a rule choice that changes what users see | `writeup/record/findings.md` | One line each, with its permanent ID and a link to its case; carried into the references at the catch-up. |
 | A decision waiting for the user | `writeup/open-issues.md` §1, "Questions for the user" | The reference marks it Open and links the issue; it does not describe a guess. |
 | A choice an agent made while building | the reference, and the decision log marked "mine" | Also listed in `open-issues.md` §3 as input to the synthesis; it does not wait for the user's review. |
 | An alternative considered, rejected or replaced | `writeup/design/alternatives.md`, by topic | With the reason and, where measured, the experiment's ID. The references never mention alternatives. |

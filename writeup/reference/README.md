@@ -1,5 +1,7 @@
 # The references: Julia with traits in its type system
 
+> **Paused while the prototype is built** (`CLAUDE.md`): the status lines and Deviations tables lag the code. New findings and rule choices are in [the findings list](../record/findings.md) until the references are rewritten in one go.
+
 The four references define the design. Each states the design as intended, and records apart from it where the implementation falls short. A fifth page holds the optional extensions, which no rule of the four depends on.
 
 | Reference | Defines | Wins on |
