@@ -20,12 +20,12 @@
 
 | ID | What | Branch | Before its merge |
 |---|---|---|---|
-| 336, 337, 342, 347 (its wide entry), C-198, C-197's remainder (finding 351) | A member matched through a composite position was never noted; a vararg's wide entry served a failed call; reflection's matching made a cache entry with no check; a cache entry wider than its call served a failed member. Fixed by the walk at any depth (w336), the existential test, and the invariant: no cache entry serves a member whose check has not passed, and an entry of a set's method is the call's own types (w336b). | julia `w336b` f4e88f8980 (on `w336` d43528698c); experiments `w336`, `w336b`, `implementation/w336b/README.md`; gates n136 to n141 | the w336 reviewer's recheck |
 
 ## 2b. Merged
 
 | ID | What | Where |
 |---|---|---|
+| 336, 337, 342, 347 (its wide entry), C-198, C-197's remainder (finding 351) | The member hook at composite positions, the existential test, and the cache invariant (no entry serves a member whose check has not passed; an entry of a set's method is the call's own types). Merged into julia `next` 4d0484c6b0. Reviews: `writeup/reviews/2026-12-20-w336.md`, `-w336b.md`. | `experiments/implementation/w336/`, `w336b/`; gates n136 to n141 |
 | 339, 340, 341 | The bounds check's engine (stages ne2 to ne6) merged behind its switch, off by default: TraitWorld `unified` 6243555, julia `next` d6bdd51ceb (`conditional_change`). Its reviews: `writeup/reviews/2026-12-20-new-engine.md`, `-ne4.md`, `-ne5.md`, `-ne6.md`; its record `experiments/implementation/ne2/` to `ne6/`. | `experiments/implementation/ne6/README.md` |
 
 ## 3. Rule choices that change what users see
@@ -47,6 +47,7 @@
 | C-196 | A box made where inference resolves Core's constructor at an abstract type that is no set never asks the hook (`TypeError`, not the member's error); no wrong value. | compiler's Deviations; `experiments/implementation/w316-review/` |
 | C-198 | A passing member's call recreates a wide entry that a later dynamic call at the failed member is served by (`TypeError`); no wrong value. | the review of w336 F1 |
 | 319 to 330, 332, 333 | The engine's open issues: completeness ("not yet"), its costs, its image and its tripwire's limits. | the open issues on the engine's design branches (`ne5-writeup`, `ne5-review`) |
+| 357 | The invariant's form costs a method at a set with an argument it does not specialize: `fs(x::Grow, @nospecialize(y))` at 4,000 types keeps 4,000 cache entries where one served; first calls 46–51 ms against 26 ms, repeat calls about 2.4 times slower. No wrong value. Proposal: keep the entry exact only at a set's positions. | `experiments/implementation/w336b-review/` (`costab-ab.log`, `costab-entries.log`) |
 | 353 | The existential test's limits: a variable the match fixes and another place binds loosely is read at the match's binding (the member may be asked where the rule would not ask it); a `Union` object at two places counts as occurring elsewhere. | `experiments/implementation/w336b/README.md` |
 | 344 | A verdict in a package's image is checked against plain Base; a session's against the build's replacements of Base (`_build_base()` does nothing in an image's build). Proposal: an overlay method table in every process. | `experiments/implementation/ne6/README.md` |
 | 345 | The engine's pass infers frames that no edge and no split candidate reach (`ODECore`: 471 over four checks, mostly callbacks' methods at `::Any`); the verdict reads them, no entry's verdict changes; which call infers them is not located. | the same |
