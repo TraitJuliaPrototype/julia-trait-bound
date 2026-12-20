@@ -11,7 +11,7 @@ What is built, on which heads, which suites pass, and what is next. For core dev
 
 | Tree | Repository, branch | Head | What it is |
 |---|---|---|---|
-| `julia-next` | julia, `next` | d5d6167518 | Julia v1.13.2 with the design's changes: the tree the work is done in ([the inventory](design/julia-changes.md)); the branch `e547` merged into it |
+| `julia-next` | julia, `next` | 0d77133d45 | Julia v1.13.2 with the design's changes: the tree the work is done in ([the inventory](design/julia-changes.md)); the branch `e547` merged into it; a box of a member is a use of its membership, and a const result outside the call's type is not taken |
 | `TraitWorld` | TraitWorld, `unified` | 47e4f2b | the library: `@trait`, `@implement`, the checks, BaseTraits |
 | `TraitDifferentialEquations` | `unified` | 21797a5 | the ODE library |
 | `TraitMakie` | `unified` | 1888698 | the plotting library |

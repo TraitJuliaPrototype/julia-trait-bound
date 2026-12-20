@@ -506,7 +506,7 @@ Not everything is caught: a conversion that fails at run time is not proved by t
 - The declared result is read from the trait's contract when the method is defined.
 - A membership loaded from a package's image keeps its check too: its instances are validated with the image. A method already in the session that ends one is found by that validation; the instance is inferred again, and a result outside the declared one is reported at the load (§12.3).
 
-**Status:** Implemented, but for T-129 (a change below an operation's own method is refused after it, not before) and T-165 (a function barrier's plain verdict) (gate `n72_check_instances`; tests `check_instances.jl`; a box and a field typed by the trait: gate `n130_box_member_session`); a member stored at a place typed by the trait with no call that needs its membership (by `new` in an inner constructor, into a mutable field, into an element) is not checked there: [open issue 331](../open-issues.md#5-implementation-and-measurements).
+**Status:** Implemented, but for T-129 (a change below an operation's own method is refused after it, not before) and T-165 (a function barrier's plain verdict) (gate `n72_check_instances`; tests `check_instances.jl`; a box and a field typed by the trait: gate `n130_box_member_session`); a member stored at a place typed by the trait with no call that needs its membership (by `new` in an inner constructor, into a mutable field, into an element) is not checked there: [open issue 331](../open-issues.md#5-implementation-and-measurements); a member that matches through a `Union`, a `Tuple` or a type parameter in a method's signature is not noted: [open issue 336](../open-issues.md#5-implementation-and-measurements); a call left to dispatch that a cache entry at a wider signature (a vararg's tail, a `@nospecialize` argument) serves: [open issue 337](../open-issues.md#5-implementation-and-measurements); a failed check that a later method does not end: [open issue 338](../open-issues.md#5-implementation-and-measurements).
 
 ### 5.11 Overrides and redeclaration
 
@@ -838,7 +838,7 @@ hooks = Dynamic{Hook}[Dynamic{Hook}(Below(0.9)), Dynamic{Hook}(Always())]
 - A result declared `::T` is asserted at the parameter's value: at `Float64` for a `Dynamic{StateVector{Float64}}`.
 - Rust's `dyn X` and Swift's `any X` are such boxes: usable through their own trait only. `Dynamic{All{X, Y}}` is Swift's `any X & Y`.
 
-**Status:** Implemented (a box of a member whose check fails: gates `n130_box_member_session`, `n131_box_member_build`; its call's result asserted: `n132_const_result_asserted`).
+**Status:** Implemented (a box of a member whose check fails: gates `n130_box_member_session`, `n131_box_member_build`; its call's result asserted: `n132_const_result_asserted`), but for [compiler C-196](compiler.md#deviations) (a box made where inference resolves Core's constructor at an abstract type that is no set asks no hook).
 
 ### 7.8 Erasing by default: the forwarder
 <a id="78-keeping-an-argument-with-its-attribute"></a>
@@ -1544,7 +1544,7 @@ Two guarantees, asked for separately.
   - `complete`: false where the walk stopped at its bound (`bound = 100_000` signatures).
 - A trimmed binary compiles everything plainly ([facts §13.3](facts.md#133-trimmed-binaries)).
 
-**Status:** Implemented, but for [compiler C-86, C-87 and C-156](compiler.md#deviations) (a value the build does not count; the branch's cost; several choosing arguments past the bound); a method that erases compiled ahead at the box: Implemented, but for [compiler C-115](compiler.md#deviations); a member that failed its check, stored by `new` in a field typed by the trait with no call that needs its membership: [open issue 331](../open-issues.md#5-implementation-and-measurements).
+**Status:** Implemented, but for [compiler C-86, C-87 and C-156](compiler.md#deviations) (a value the build does not count; the branch's cost; several choosing arguments past the bound); a method that erases compiled ahead at the box: Implemented, but for [compiler C-115](compiler.md#deviations); a member that failed its check, stored by `new` in a field typed by the trait with no call that needs its membership: [open issue 331](../open-issues.md#5-implementation-and-measurements); a member at a signature's `Union`, `Tuple` or type parameter, or at a vararg's wider cache entry: [open issues 336 and 337](../open-issues.md#5-implementation-and-measurements).
 
 ---
 
