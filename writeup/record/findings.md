@@ -12,13 +12,16 @@
 |---|---|---|---|
 | 331 | A member stored by `new` where no call needs its membership (`qnew`) returns its own result, in a session and a binary. Needs a rule: a store at a place typed by a set is a use of the stored member's membership (§3). | `experiments/implementation/w316/README.md`; the review of w316 F14 | a stage after w336b |
 | 308 (a) | Fully typed code invokes an instance compiled at a `@nospecialize` signature, which dispatches on every run; the fully typed bit misses it. | `writeup/open-issues.md` 308 | after w336b |
+| 366 | A top-level block returns a failed member's value where another task calls the same failed member (11 of 475 blocks on `w352`, 664 of 1,403 on `next`). A fix is tested in the review's probe build. | `experiments/implementation/w352-review/` (branch `w352-review` 3f61a59f); `writeup/reviews/2026-12-22-w352.md` | stage w352b, under way |
+| 367 | While one task calls a failed member in a loop, blocks that use no member stall (new with `w352`); at two or more such tasks the process hangs (`next` too). | the same | stage w352b, under way |
+| 368 | A wrong dispatch: with methods at `Union{Set, Int}`, `Set` and `Any`, a warm call at an `Int` can reach the `Any` method; the wide entry lacks a guard. On `next` and `w352`; the cause is likely, not verified. Gate proposed: n147. | the same | a small stage after w352b |
 | 317 | `==` at `Equatable` can return `missing`: a member's `==` against another member is not judged. | `writeup/open-issues.md` 317 | after w336b |
 
 ## 2. Fixed on a branch, merge pending
 
 | ID | What | Branch | Before its merge |
 |---|---|---|---|
-| 352, 357 (C-199) | Code compiled in the compile whose queue fails a member ran within that statement (top-level code: emitted before the drain, not ended because it has no method, handed out again by the next inference). Fixed: top-level code ended by its range and inferred again from a copy of its source while the hook is installed; no compile hands out code resting on ended code. The cache invariant narrowed: exact only at a set's positions (`fs` 4,000 entries to 1). Gates n142 to n144. **Not reviewed, not merged.** | julia `w352` 21ea90d40f (off `next` 4d0484c6b0; `src/gf.c`, `src/toplevel.c`); experiments `w352` 9548b1ec, `implementation/w352/README.md` | its review, then the merge |
+| 352, 357 (C-199) | Code compiled in the compile whose queue fails a member ran within that statement (top-level code: emitted before the drain, not ended because it has no method, handed out again by the next inference). Fixed: top-level code ended by its range and inferred again from a copy of its source while the hook is installed; no compile hands out code resting on ended code. The cache invariant narrowed: exact only at a set's positions (`fs` 4,000 entries to 1). Gates n142 to n144. **Reviewed 2026-12-22: not to be merged as it stands** (364: an ended block's code is freed while the JIT keeps it by address, segfaults and wrong values; 365: the narrowed entry marks its instance as having one method, so an image's stale code is accepted; both new with the stage, each with a tested fix). | julia `w352` 21ea90d40f (off `next` 4d0484c6b0; `src/gf.c`, `src/toplevel.c`); experiments `w352` 9548b1ec, `implementation/w352/README.md`; `writeup/reviews/2026-12-22-w352.md` | stage w352b (364 to 367), its recheck, then both merge together |
 
 ## 2b. Merged
 
@@ -61,7 +64,7 @@
 | 360 | At a package's `__init__` the members are checked at dispatch, not by the queue (`by the queue 0, at dispatch 5`); not located; no wrong value. | the same |
 | 361 | `jl_fptr_wait_for_compiled` and `jl_fptr_const_return` refuse ended code only after a wait; no path reaches them after w352. | the same |
 | C-201 | Over-eager: a top-level block is ended and inferred again whenever its compile's queue fails any use or waits, resting on the failure or not; its first module stays emitted in the JIT, unreached. | the same |
-| — | `vs(x::Grow, ys...)` at 4,000 types about 8 % slower on w352 than on `next` (36.7–37.1 against 39.2–40.2 ms), not located, not profiled; the w336b review saw the builds differ on `vs` by as much the other way. | the same |
+| 369 | An internal error in inference (`intersect(::WorldRange, …)`'s assertion) where tasks first use one failing member at once: 6 of 8 processes on `next`, 3 of 8 on `w352`. No wrong value. | `experiments/implementation/w352-review/` (branch `w352-review` 3f61a59f); `writeup/reviews/2026-12-22-w352.md` |
 | 353 | The existential test's limits: a variable the match fixes and another place binds loosely is read at the match's binding (the member may be asked where the rule would not ask it); a `Union` object at two places counts as occurring elsewhere. | `experiments/implementation/w336b/README.md` |
 | 344 | A verdict in a package's image is checked against plain Base; a session's against the build's replacements of Base (`_build_base()` does nothing in an image's build). Proposal: an overlay method table in every process. | `experiments/implementation/ne6/README.md` |
 | 345 | The engine's pass infers frames that no edge and no split candidate reach (`ODECore`: 471 over four checks, mostly callbacks' methods at `::Any`); the verdict reads them, no entry's verdict changes; which call infers them is not located. | the same |
