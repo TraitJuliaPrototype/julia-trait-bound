@@ -1,6 +1,6 @@
 # The build that consumes the bounds check's verdict
 
-**Status:** proposal. The design of move 5 of [the architecture moves](2026-12-13-architecture-moves.md), with a probe (E-921 to E-923). Not normative.
+**Status:** stage 1 adopted; the rest is a proposal, corrected after [its review](../reviews/2026-12-23-build-on-the-verdict.md). The design of move 5 of [the architecture moves](2026-12-13-architecture-moves.md), with a probe (E-921 to E-923). Not normative.
 
 - The rules named here are those of [the fully typed packages](2026-12-09-fully-typed-packages.md).
 - *Verified* names a log of the probe's directory, `experiments/implementation/b5/` (branch `b5`). *Reasoned* means no run shows it.
@@ -8,15 +8,15 @@
 
 ## 1. Recommendation
 
-**Do not replace the rounds now. Make the verdict the build's premise first, and close the two gaps the probe found in it.** (Mine.)
+**Do not replace the rounds. Move 5 as adopted is refuted by its own criterion (section 11). Make the verdict say first what it knows about a build.** (Mine; the review agrees.)
 
 1. **The verdict must say whether Julia's code builds.** Today an entry passes while the Julia code it calls dispatches at run time. 11 of 28 written entries pass and do not build (*verified*, `gaps-r1`). So the claim of rule 18 does not follow from the verdicts.
-2. **The check must open a member's form.** `compiled_for(x)` hands a callee a type that no declaration names. The engine refuses it, and "infer once" breaks at the same place (*verified*, `ode-r2`). One rule answers both (section 2).
+2. **The check must settle a call at a value known only by its bound.** The engine refuses `compiled_for(x)` handed to the module's own function, where the same call with a box passes (*verified*, the review's E-931). It is one rule with the callbacks (section 12), and comes after a package written without the engine has been classified.
 3. **The build keeps today's rounds** and reports any error in a passed entry as a defect of the check.
-4. **The count after one inference is a sound shape for fully typed code, and only there.** With the opening rule it misses nothing on the table, the ODE and 11 callback programs (*verified*). On `csvdf`, mostly plain code, it needs 9 times the instances and still misses 271 (*verified*, `csvdf-open2`).
+4. **The count after one inference is a hypothesis, for fully typed code only.** As stated it failed on the ODE. On `csvdf`, a program move 5 was adopted for, it needs 9 times the instances and still misses 271 (*verified*, `csvdf-open2`). A rule added after the failure reached every instance of the programs it was fitted to; section 2 says what was run and what that does not show.
 5. **It would buy little today.** Rounds 2 to 4 of the ODE are 7 % of its inferred code instances. All its inference takes 2.9 s warm, in a build of 89 s. And the rounds could not be deleted while any program uses a plain package, so there would be two builds to keep.
 
-What to build when the numbers change is in sections 3 and 6: the count, not a patch of the rounds.
+**The verdict is no premise of today's builds:** 18 of the 29 ODECore entries the ODE program reaches do not pass, and 4 of the table's 11. Both programs build with 0 errors (*verified*, the review's E-929).
 
 ## 2. The opening rule
 
@@ -25,8 +25,14 @@ What to build when the numbers change is in sections 3 and 6: the count, not a p
   - **the check** reads the callee once, with the hidden type at one fresh stand-in. The callee's result must not name the stand-in, or a declaration must state it;
   - **the build** leaves the call open and lets the count answer it, once per member.
 - **It is known elsewhere:** opening an existential, as Swift does at a call that takes `some P`.
-- **What is verified:** the build's half. The ODE goes from 7,822 instances and 408 unanswered calls to 375 instances and 2 (`ode-r2`, `ode-open2`; the present build has 321).
-- **What is reasoned:** the check's half. No engine was changed.
+- **What the probe ran is weaker than this rule** (`onepass.jl`):
+  - an opened call's result is `Any`, not its declared type;
+  - a call with an argument at `Any` in code that is not Julia's is opened too;
+  - so the program's `tmain` is untyped from its first opening: `solve(…)::Any`, `println(…, ::Any)`;
+  - the one pass's code was never given to the verifier. Its errors are not known.
+- **What it shows:** reading the present build's flow tables, that pass reaches every instance the rounds reach, on the programs it was fitted to. The ODE goes from 7,822 instances and 408 unanswered calls to 375 and 2 (`ode-r2`, `ode-open2`; the present build has 321). The rule as stated is a hypothesis.
+- **What would verify it:** a fully typed program not used so far, declared results in place of `Any`, 0 errors from the verifier on the one pass's code, and no call without an answer.
+- **The check's half is not a new rule.** Rule 7 holds it already: a method at the trait opens the value once (section 12).
 - **Its limit:** only fully typed code. In plain code the hidden type is often `Any`, and opening there is wrong: `csvdf`'s calls then reach about 4,000 types each.
 
 ## 3. What would show this wrong
@@ -34,7 +40,7 @@ What to build when the numbers change is in sections 3 and 6: the count, not a p
 - **The recommendation to wait** is wrong if a fully typed program spends much of its build in rounds. My threshold: rounds after the first take a quarter of the build's time, or a set is still growing after 16 rounds while its types do not grow. Then build the count.
 - **The first stage** is wrong if few entries stay "builds" once Julia's code is asked. In the two cores it is all 40 obligations asked (*verified*, `obligations-r1`). In a package that prints and sorts open values it may be few.
 - **The opening rule** is wrong if the callees of `compiled_for` in the ports mostly return a value that names the hidden type. Then the stand-in escapes, and the check would refuse the barrier for another reason.
-- **The whole claim** is wrong if a binary behaves otherwise than its session in a program whose entries all pass and build. Nothing here tests that; section 9 does.
+- **The whole claim** is wrong if a binary behaves otherwise than its session in a program whose entries all pass and build. Nothing here tests that; gate n240 is the first test.
 
 ## 4. Question 1: what the build takes, and what it still works out
 
@@ -85,7 +91,7 @@ The last is a rule for package authors: a helper that takes several values of no
 
 ## 6. Question 3: the entries that do not pass
 
-The classes come from the engine's messages by pattern (`classify-r1`). An entry counts under each of its causes; "alone" has no other cause.
+The classes come from the engine's messages by pattern (`classify-r1`). An entry counts under each of its causes; "alone" has no other cause. **They count entries, not code** (the review's finding 578): a helper that fails counts once for each entry that reaches it, every D1 or D2 entry of ODECore is also P1, and 121 of P1's 192 distinct calls are at `Any` already.
 
 | Cause | TableCore, 9 (alone) | ODECore, 74 (alone) | Verdict on it |
 |---|---|---|---|
@@ -93,15 +99,15 @@ The classes come from the engine's messages by pattern (`classify-r1`). An entry
 | a contract's bare operation, too many arms, another package's check not kept | E3 2 | E1 8 (8), E2 33, E3 18 | **unfinished:** the engine |
 | another package's undeclared function; a test that is no `Bool` | — | P3 16 (3), P2 12 | **the port** changes |
 | helpers chosen by type, none for some type under the bound | — | P1 40 (4) | the port, **or the rule** |
-| **a member's form handed on** | D1 4 (3) | D1 12 | **the rule excludes it** |
+| **a member's form handed on** | D1 4 (3) | D1 12, of which one line, `_by_duals(u0, jk)`, hands a wrapper on; the rest are constructions at an open function type | **the engine lacks a fact** |
 | **the package's function given to another owner's function** | — | D2 27, an upper count | **the rule excludes it** |
 
-**Ordinary idioms the rules exclude, ranked by how often a user writes them and how little they can do about it (mine):**
+**Ordinary idioms the rules exclude, ranked by judgement (mine), not by the counts above:**
 
 1. **One's own function given to another package or to Julia:** `solve(f)`, `map(f, xs)`, a `do` block (finding 545).
    - *Proposal:* where the callee's argument is a `Callable` trait, read the function there, at the trait's argument types and against its result. For Julia's `map` and its like, a declaration of Base's says at which types it calls its argument.
 2. **`compiled_for(x)` over members.** It is the design's own way to full speed, and three of TableCore's nine have no other cause.
-   - *Proposal:* the opening rule.
+   - *Proposal:* the one rule of section 12.
 3. **Helpers chosen by an argument's type, without a method for every type.** Julia's habit is to let the `MethodError` speak.
    - *Proposal:* keep the rule. The author adds a fallback that throws, or narrows the bound. The message should give that line.
 4. **A function kept to run later:** a `Task`, a finalizer. The engine says not yet for `Threads.@spawn`; the program builds (`gaps-r1`, `spawns`).
@@ -150,13 +156,14 @@ The classes come from the engine's messages by pattern (`classify-r1`). An entry
 | Program | Present: rounds, instances, code instances inferred | One pass with the opening rule | Warm inference, present and one pass |
 |---|---|---|---|
 | table | 1, 295, 3,532 | 311, 3,554 | 0.81 s; 0.73 + 0.03 s |
-| ODE | 4, 321, 7,995 | 375, 4,588 (−43 %) | 2.91 s; 1.18 + 0.09 s |
+| ODE | 4, 321, 7,995 | 375, 4,588 | 2.91 s; 1.18 + 0.09 s |
 | csvdf (plain) | 3, 4,258, 45,224 | 40,346, 93,229 | not run |
 
 Logs: `table-warm`, `ode-warm`, `csvdf-open2`; one run each, in a session. The same counts in a second run after the probe's last change (`ode-open3`, `table-open3`).
 
-- **Compile time:** about 1.6 s of the ODE's 89 s. Nothing on the table.
-- **Code size:** not measured. The one pass has 5 to 17 % more instances, since a member's method is not inlined into its call. A step after the count must inline them again, or run time suffers (*reasoned*).
+- **The one pass's numbers are those of the pass the probe ran** (section 2), with `tmain` untyped. They are no numbers of a build.
+- **Compile time:** at most 1.6 s of the ODE's 89 s. Nothing on the table. Where the other 86 s go is not profiled.
+- **Code size:** not measured. The one pass has 5 to 17 % more instances, part of them from the untyped `tmain`, part because a member's method is not inlined into its call. A step after the count must inline them again, or run time suffers (*reasoned*).
 - **Where rounds do cost,** 55 % of `csvdf`'s inferred code instances, the code is plain and the one pass does not serve it.
 - **Against plain `juliac --trim`:** not measured anew. It refuses `csvdf` with hundreds of errors (E-566). For fully typed code the gain is the 0 errors, not the time.
 
@@ -174,15 +181,17 @@ Logs: `table-warm`, `ode-warm`, `csvdf-open2`; one run each, in a session. The s
 
 ## 11. The probe against its kill criterion
 
+**Move 5 as adopted is refuted.** K1 is met on the ODE and on `csvdf`, and `csvdf` is one of the two programs the move was adopted for.
+
 The criterion was committed before the first run (`b5`'s first commit).
 
 | Criterion | Result |
 |---|---|
-| **K1:** a member or instance the present build needs and one inference cannot reach | **Met by the design as first stated.** The ODE missed 33 instances, 4 of them at methods never reached (`events_after!`, `fd_jacobian!`, `_ad_jacobian!`, `lorenz!`), and 2 members. With the opening rule: 0 on every program within the premise. **Met on `csvdf`,** outside it |
+| **K1:** a member or instance the present build needs and one inference cannot reach | **Met.** The ODE missed 33 instances, 4 of them at methods never reached (`events_after!`, `fd_jacobian!`, `_ad_jacobian!`, `lorenz!`), and 2 members. With the rule added afterwards, in the weaker form of section 2: 0 on the ODE, the table and the callback programs. **Met on `csvdf`** with it too |
 | **K2:** more than one in ten obligations of passed entries do not build | **Not met** in the cores, 0 of 40. The written entries show the premise is still false: 11 of 28 |
 | **K3:** types made give more than twice the members | **Met** |
 
-As the criterion says, K1 changed the design: the opening rule is part of it, and the count is not proposed for plain code.
+As the criterion says, K1 changes the design. The count is no longer proposed; the rule that might bring it back is a hypothesis with its own test (section 2).
 
 **The holes that remain, by name:**
 - `solve_ode`'s `with_problem(Any, ODEProblem, Any, …)`: 2 calls past the bound.
@@ -198,14 +207,21 @@ As the criterion says, K1 changed the design: the opening rule is part of it, an
 - **Gate n239:** on the 31 written entries of `gaps.jl`, "passes and builds" agrees with the closed check on all. On the two cores, every such entry that can be asked at concrete types builds with 0 errors.
 - **Gate n240:** the table's and the ODE's programs, as trimmed binaries: the report names every entry they reach with its verdict, no passed entry has an error, and each binary prints its session's output.
 
-**Stage 2: the opening rule in the check.** TableCore's `rows`, `head` and `sortby` pass. A callee whose result names the hidden type stays refused.
+**Stage 2: a package written without the engine** (`Statistics`), checked as it is and classified entry by entry, nothing fixed. Beside it, the must-refuse rows against three catchers: the engine, a build at the membership, the program's build. The first shows whether the rules shut out ordinary code; the second whether the engine catches what the builds do not. The thresholds are the review's (§3, §6).
 
-**Stage 3: a callback read where it is handed on** (idiom 1).
+**Stage 3: one rule for `compiled_for` and for callbacks** (the review's §4). A call at a value known only by its bound is settled by the callee's declared signature. The caller shows the argument is a member:
+- a wrapper of a member is one by construction;
+- a function is one after it is read at the trait's argument types against its result.
 
-**Then** measure a fully typed program against section 3's threshold, and decide on the count.
+The callee is checked once, at its own stand-in. **Open:** the result of TableCore's `take`, `Vector{eltype(c)}`, is not declared, and `rows`, `head` and `sortby` all go through it. A box in place of the wrapper is refused there too, and passes once the result is declared at the trait (E-931). Either the port declares it, or a rule packs a result to its bound. A third port decides.
+
+**Then** a profile of the ODE's 89 s. The count comes back only through section 2's test and section 3's threshold.
+
+**Where I differ from the review:** in no recommendation. One qualification on finding 568: its count for the check is overstated, as the review says. Its other half is a different fact: "infer once" broke at records of a member's form (`CoreProblem{Float64,F} where F`), which the check does not refuse and stage 3 does not touch.
 
 ## 13. Not checked
 
+- The rule of section 2 as stated, and the verifier on the one pass's code.
 - No binary was built or run with the count. Its speed, its size and its equality with the session are not known.
 - That the flow tables are complete. The probe read the present build's, so a flow both miss is not seen.
 - 27 passed ODECore entries at a box, and obligations at open types or on other owners' code.
