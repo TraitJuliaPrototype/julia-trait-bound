@@ -32,7 +32,12 @@ The review's order (§8), with the surface's tiers and the porting path placed:
    - **Beside it, the probe of one policy per method** (W-193, E-595, [open issue 285](../open-issues.md#facts-and-ownership); the user, 2026-12-18: "record the probe and record that we will want to revisit this at some point soon"): under `all`, the compiler plain and every other method compiled by facts whoever reaches it. It rests on the same premise as move 4 (Base compiled by facts), and it does not touch compiling ahead.
 6. **The surface's remaining tiers:** containers with `Hashable` and `Comparable`, then `string`.
 7. **FT-7, the porting path,** on the engine that stays.
-8. **Move 5,** on `csvdf` and the city report (E-573's programs); then W-191.
+8. **Move 5** (a build that infers once from the verdict) **is refuted by its own criterion** (2026-12-23; [the design and its probe](2026-12-23-build-on-the-verdict.md), [the review](../reviews/2026-12-23-build-on-the-verdict.md)): on `csvdf` one pass makes 9 times the instances and misses 271; the gain is at most 1.6 s of the ODE's 89 s. The build keeps its rounds. In its place, in this order:
+   - the verdict says whether each passed entry builds ahead (stage b5s1);
+   - beside it, the two tests that can show the check itself wrong: a package written without knowledge of the engine (`Statistics`), and the check against its alternative, a build at each member, on composing failures (branch `arch`);
+   - then, if the check stands, one rule for `compiled_for` and callbacks: a call at a value known only by its bound is settled by the callee's declared signature.
+   
+   W-191 follows.
 9. **FT-8,** the claim's gate.
 
 Each stage: one Opus agent, its own trees. Which stages get a review by another Opus agent: `CLAUDE.md`, "What gets a review".
