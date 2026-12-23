@@ -101,3 +101,9 @@ a repaired twin mends one program, while the engine may rightly go on refusing t
 - 588. A type parameter only in `Callable`'s result, `f(g::Callable{Tuple{T}, R}, x::T)::R`, is accepted at the definition and raises `UndefVarError` at the call. `logs/stat-probes3.log`
 - 589. The closed check reports neither a field that does not exist, nor an arm of a union split without a method, nor a condition that may be `missing`; a program that always raises there is "fully typed". `logs/table-twins.log` (k5, e7a2, y1)
 - 590. `Statistics` (not ours): `varm` with an array of means raises for a range and at the default `dims`; `quantile!` of a matrix ignores `beta`. `logs/errors-vanilla.log`
+
+## Addendum (2026-12-23, the main session)
+
+- **O8 and C5 are reported.** The probe `warned.jl` defined every module of a row inside one enclosing module, which the library reads as one package, and rule 17 speaks of two. Defined as modules of their own, on the same build, the report names both methods and the method to write, with the engine on and off. So §3's "a rule outside the engine covers two" is three with rule 5, and finding 583 is corrected in the findings list.
+- **The surface.** Rules 21 to 23 and 26 give a fully typed module `TraitBase` in place of Base. Test A ran against Base with that surface unfinished, and it counts the element types that rule 20 leaves to a plain layer. Without those 19, A1 is 8 of 47, under its threshold.
+- **The user's rule** that fully typed is a property of the package rules out a build at each declared member as its definition. The findings are in the list as 583 to 590 and 609.

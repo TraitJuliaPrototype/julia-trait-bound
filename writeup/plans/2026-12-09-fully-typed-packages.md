@@ -11,7 +11,7 @@
 - **Fully typed is a property of the package** (2026-12-23, the user: "In general fully typed should be a property of the package. It shouldn't change because another fully typed package adds a member. But it could change if a not fully typed package adds a member.").
   - A member that another fully typed package adds does not change it. So an entry is judged by what its declarations state, not by the members there are. A build at every declared member cannot define the property: a new member would be a new question to a finished package.
   - A member that a package which is not fully typed adds can change it: nothing has checked that member against the trait's contract. The report must name such a member.
-  - Follows from it (mine): where two fully typed packages together make an entry raise, one of them is at fault at its own definition, never the package that holds the entry. Findings 584 and 608 are where this does not hold yet.
+  - **The exception: an ambiguity between two packages' methods** (2026-12-23, the user: "I think this type of ambiguity is probably tolerable. It's probably inherent in the fact that Julia dispatch is not mathematically well structured. We need a way to report and allow the user to break the ambiguity."). It is reported when both are loaded, and anyone who loads both may break it (rules 3, 12, 17). No ownership rule forbids the methods that tie.
 
 ## 2. The rules
 
@@ -47,7 +47,7 @@ Items marked *(exists)* are in the design now; the rest are proposed.
     - Where the declared argument type is a trait, a type gets its behaviour into the function by joining the trait.
     - Where it is concrete, only the function's owner adds methods.
 11. **A non-public function of a trait module is owner-only** *(exists: the default, [facts §3](../reference/facts.md#3-fact-signatures))*.
-12. **A fully typed module runs under `no_pirates`:** a pirate is refused, not followed.
+12. **A fully typed module runs under `no_pirates`:** a pirate is refused, not followed. A method that only takes calls that were ambiguous is no pirate, whoever defines it: it changes no call that worked (finding 609).
 
 ### D. Code at a set, and generic code
 
