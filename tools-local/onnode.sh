@@ -20,7 +20,8 @@ while [ $# -gt 0 ]; do
 done
 Q=${QOS:-standby}
 # srun takes no --requeue (sbatch does): a preempted job ends, and the caller runs it again
-EXTRA=""
+# csp14c08 is left out: it has no /home and finds no user (2026-12-23); EXCLUDE= (empty) takes it back in
+X=${EXCLUDE-csp14c08}; EXTRA=${X:+--exclude=$X}
 exec srun --partition=priority --qos="$Q" --account=${SLURM_ACCOUNT_TW:-condynet} --nodes=1 --ntasks=1 \
   --cpus-per-task="$C" --time="$T" $M $EXTRA --job-name=tw-$(basename "${1:-job}") --chdir="$R" \
   bash -c 'source ./env.sh > /dev/null 2>&1; exec "$@"' _ "$@"
