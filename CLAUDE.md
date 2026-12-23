@@ -21,6 +21,7 @@ This directory is the design repository of trait-bound Julia. Beside `writeup/` 
 
 **Triage of defects found while building** (2026-12-19, the user: "I like your recommendation on triage and skipping ahead for the probe.", after the main session's account that the architecture moves had turned into an audit of the prototype: ten stages since 2026-12-13, six of them fixing defects of `next` that shadow comparisons, reviews and the oracles kept finding):
 - A defect gets a stage of its own only where a session or a binary computes a wrong value, or hangs, on code a user writes. Everything else found is recorded (an open issue, a deviation row, a tension) and waits; no stage is opened for it, and no sweep for its pattern is built outside that class.
+- A defect that plain Julia also has is recorded, and fixed only if our changes make it worse or it breaks a trait guarantee (2026-12-23, the user: "A defect plain Julia also has should be recorded, and fixed only if our changes make it worse or it breaks a trait guarantee. add this triage rule to CLAUDE.md"). "Also has" is checked against v1.13.2, not assumed.
 - The rule above, "a failure names a pattern", still holds for naming the pattern and its rule in the record; building a tool and fixing every instance is for the triaged class only.
 - The work is ordered by what decides the size of the rest: move 2's probe before the rest of move 3 (the plan for the architecture moves, "The order").
 
