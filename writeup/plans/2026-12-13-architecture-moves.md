@@ -35,7 +35,7 @@ The review's order (§8), with the surface's tiers and the porting path placed:
 8. **Move 5,** on `csvdf` and the city report (E-573's programs); then W-191.
 9. **FT-8,** the claim's gate.
 
-Each stage: one Opus agent, its own trees, a review by another Opus agent before its merge (the Fable review of 2026-12-11, §5).
+Each stage: one Opus agent, its own trees. Which stages get a review by another Opus agent: `CLAUDE.md`, "What gets a review".
 
 ## How the work is structured
 
@@ -46,7 +46,7 @@ Adopted (the user, 2026-12-13: "Also adopt your suggestion for how to structure 
    **Shadow mode** (moves 1 and 3). A new mechanism is built beside the one it replaces; both run, and each disagreement is logged with its case. The switch comes when the log is empty on the corpus and the two cores (for the package check, in the gate's one direction: nothing that passes fails to build). Removing the old mechanism is a small stage of its own after the switch.
 3. **Stop rules.** Each design states its kill criterion. An agent that meets it stops and reports; it does not repair at the case.
 4. **A tiered test matrix.** Every change: the corpus and the gates. A change to the compiler or the verifier: also the four trimmed builds. The merge candidate: the ODE port's suite, the forks' session check and NetworkDynamics' subset, once.
-5. **One Fable checkpoint** after moves 1 and 3, before move 2's engine switch, in place of a Fable review per stage. The per-stage Opus review before each merge stays.
+5. **One Fable checkpoint** after moves 1 and 3, before move 2's engine switch, in place of a Fable review per stage. Which stages get an Opus review: `CLAUDE.md`, "What gets a review".
 6. **The model for the job** (the user, 2026-12-13: "Please also adopt your suggestion on which model to use for what"): Opus for designs, compiler and runtime work, the library's mechanisms and every review; Sonnet for recording a merged stage, running suites and collecting logs, and measurements whose scripts exist. One agent at a time either way.
 7. **A thin main session.** It directs, decides and writes the design text; it hands an agent a short packet (the design, the stage README, the commit range), not the whole record to read again.
 8. **Velocity and token spend** (the user, 2026-12-19: "Do all of this."): small stages with a probe table per predicate; oracles in a script at every stage and merge; numbers tied to logs; one reviewer per move for routine stages, a fresh one for a rule's change or a switch; a builder and a reviewer side by side; Sonnet for the mechanics; a merge script; the next stage seeded from the merged stage's tree. The rules: [the playbook](../record/playbook.md) §7.

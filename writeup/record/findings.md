@@ -3,10 +3,10 @@
 **While the design documents are paused** (`CLAUDE.md`, 2026-12-20), this page holds what the stages find and the rule choices that change what users see. One line each, with its permanent ID and a link to where its case is: a stage's README, a review, or an open issue as it stood at the pause. At the catch-up each line goes to its home: a reference, a deviation row, an open issue, the ledger.
 
 - **Before the pause:** `writeup/open-issues.md` and the references' Deviations tables as they stand. They are frozen, not deleted: their open items stay open.
-- **The order of work** still follows the triage (`CLAUDE.md`): a wrong value or a hang on code a user writes gets a stage; everything else is recorded here and waits.
+- **Which finding gets a stage:** `CLAUDE.md`: only one that shows a rule of the design or an architectural choice wrong, would falsify a measurement, or blocks planned work. Everything else is recorded here and waits for the review before a measurement round or before going public; a "next" or "later" in §1 names an order, not a stage that is due.
 - IDs stay permanent and are never reused. Each stage gets its range from the main session.
 
-## 1. Open, in the triaged class (a wrong value or a hang on user code)
+## 1. Open: a wrong value, a crash or a hang on user code
 
 | ID | What | Where its case is | Next |
 |---|---|---|---|
