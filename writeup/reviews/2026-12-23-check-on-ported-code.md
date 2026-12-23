@@ -124,3 +124,9 @@
 | 605 | False refusal: two arguments tied by an associated type, one in a box of `Iterable`, find no method if the trait has a supertrait. The cause is open. `controls3-1.log`. |
 | 606 | False refusals: a `Callable`'s result that is a variable, and a declared result that is a trait read as each member. A function given to Base's `sum` or `any` needs a rule of its own. `controls-1.log`, `items.tsv`. |
 | 607 | The surface: Base breaks declared rows of `setindex!`, `push!`, `string`, `>`, `in` (`breaks-1.log`); BaseTraits' `oftype` gives a `Float64` at a box, so `total / oftype(total, n)` raises there (`over-1.log`); the check of one row, `iterate(::AbstractDict)`, does not return; a `Union{}`-typed field raises in inference in plain code beside a row, cause unknown (`instances-toml-r*.log`). |
+
+## Addendum, 2026-12-23, the main session
+
+- **Checked:** the classes' counts against the three `items.tsv` (66, 16, 51 false; 5, 7, 36 real), the passes, the controls of causes 1 to 8, the speed of `mean`, the precompile times. They are as stated. The classes themselves and the split of the engine's lines were not judged again.
+- **To read with it:** 28 of the 34 missing bounds of `Statistics` are one cause (`total / count`), so by items that piece looks better for the check than by causes (4 against 7).
+- **Recommendation 1 is not taken as it stands.** A gate at declared members contradicts what the user said of the property: "In general fully typed should be a property of the package. It shouldn't change because another fully typed package adds a member." The main session proposes to the user: no gate is switched now; one stage for the six repairs and the rule for functions handed on; then this test again, on the first round's sources **and on one piece no repair was made for**, with the same criteria and `mean` at the original's speed. The decision is the user's and open.
