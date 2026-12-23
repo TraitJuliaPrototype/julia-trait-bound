@@ -1,6 +1,6 @@
 # The build that consumes the bounds check's verdict
 
-**Status:** stage 1 adopted; the rest is a proposal, corrected after [its review](../reviews/2026-12-23-build-on-the-verdict.md). The design of move 5 of [the architecture moves](2026-12-13-architecture-moves.md), with a probe (E-921 to E-923). Not normative.
+**Status:** stage 1 built; the rest is a proposal, corrected after [its review](../reviews/2026-12-23-build-on-the-verdict.md). The design of move 5 of [the architecture moves](2026-12-13-architecture-moves.md), with a probe (E-921 to E-923). Not normative.
 
 - The rules named here are those of [the fully typed packages](2026-12-09-fully-typed-packages.md).
 - *Verified* names a log of the probe's directory, `experiments/implementation/b5/` (branch `b5`). *Reasoned* means no run shows it.
@@ -200,8 +200,10 @@ As the criterion says, K1 changes the design. The count is no longer proposed; t
 
 ## 12. The first stage, with its gates
 
-**Stage 1: the verdict says whether it builds** (small; library only, *reasoned*).
+**Stage 1: the verdict says whether it builds** (built: TraitWorld branch `b5s1`; `experiments/implementation/b5s1/README.md`; both gates pass).
 - For each distinct obligation at concrete types, run the closed check on it alone. Keep the answer with the verdict.
+  - The answer needs the build's replacements of Base's methods, which a process that writes an image does not read. So it is made in a session, once in a world; an image keeps the verdict without it.
+  - An obligation at an open type is reported as unbacked.
 - A passed entry whose obligation does not build is reported as "passes; does not build ahead", with the call. It stays fully typed in a session.
 - The build reads the entries `main` reaches and states whether rule 18's claim holds for this program.
 - **Gate n239:** on the 31 written entries of `gaps.jl`, "passes and builds" agrees with the closed check on all. On the two cores, every such entry that can be asked at concrete types builds with 0 errors.
