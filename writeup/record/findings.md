@@ -26,6 +26,7 @@
 
 | ID | What | Branch | Before its merge |
 |---|---|---|---|
+| 551 | **On `next` a membership takes a call from a method at the type's own supertype, where the other method is at a union with a trait part** (traits §6.2 says it never happens): `f(::Number)` beside `f(::Union{Int,Shape})`; after `@implement Shape Float64`, `f(1.5)` runs the union's method, direct and compiled. The same for `g(::AV)` beside `g(::Union{V2,PP})` at a `V1 <: AV` in `PP`. The rule of s475 puts the closed type first. | julia `s475` | its code review. The case: `writeup/reviews/2026-12-23-s475-order-rule.md` (branch `s475-critic`); E-903, `experiments/implementation/s475-critic/README.md` (branch `s475-critic`) |
 
 ## 2b. Merged
 
@@ -51,6 +52,7 @@
 
 | ID | The choice | Who | Where |
 |---|---|---|---|
+| 550 | **A union with a trait among its parts ranks as a trait, at its closed parts too** (the rule of s475; reviewed: keep it). So a closed type that the union names can lose its calls with no message: to a broader closed type (`f(::Number)` beside `f(::Union{Int,Shape})` at `1`, where plain Julia with an abstract type calls the union's method); by an ambiguity (`p(::Number, y)` beside `p(::Union{Int,Table}, ::Int)`); or when a membership makes a trait's method apply (`h(::Shape)` beside `h(::Union{Circle,Shape})` once `Circle` joins `Shape`). Traits §6.2 and one order per pair of methods force the order. **Proposed with it, not built: the named-part report,** a warning at the definition or the membership that names both methods and the method to write, an error under strict mode. The alternative that keeps more, a method at the closed parts beside the method as written, is for the synthesis. | the s475 builder's; the report is the reviewer's proposal | `writeup/reviews/2026-12-23-s475-order-rule.md` (branch `s475-critic`), §2, §7; E-903 to E-905, `experiments/implementation/s475-critic/README.md` (branch `s475-critic`) |
 | 348 | A call matched through a `Union` of sets rests on any one member of the `Union` that holds for the argument with no failed membership, not on all of them: `un(x::Union{Grow, Named})` at a member that passes `Named` and fails `Grow` returns. The same existential reading as C-197's fix. | mine (the main session, 2026-12-20) | built in w336b |
 | — | **The raise rule:** where Julia types another owner's call `Union{}`, at concrete types or at an open value, a `MethodError` among its exception types is a fault however it is raised; no `MethodError` is a raise on purpose, no fault; where the exception type is `Any`, Julia's inference of the callee is read (depth 8), and what neither tells is "not yet"; a builtin's own error is "not yet". | mine (the ne6 builder) | `experiments/implementation/ne6/README.md`, "Rule choices" |
 | — | The engine's other choices: deny by default at the stand-in test's limits; the generalization widening a part it cannot rewrite to a fresh variable under `Any`; `Core.finalizer(f, x)` a call of `f`; the verdict reads every frame the pass inferred but an operation's split candidates; an ambiguity under the bound is a fault; the methods on rule 10's pending list checked as entries at the module's end. | mine (the ne6 builder) | the same |
@@ -66,6 +68,7 @@
 
 | ID | What | Where |
 |---|---|---|
+| 549 | With the rule of s475, a call where three methods apply raises "no method matching", direct and compiled: `q(::Union{A1,V1})`, `q(::AW)`, `q(::All{AV,PP})` at a `V1` in `PP`. `next` answered. The order is not transitive there, through a pair of closed types that plain Julia's union rule orders: 166 such chains are left in the stage's brute force, of 8167 on `next`. Plain Julia v1.13.2 raises the same for three plain unions. Proposal: a call where methods apply and none comes first is an ambiguity, in the lookup. | the same review, §9; E-903 c and d |
 | 338 | A failed check stays failed after the member's method is fixed; compiler §10.4 says a later method can make it pass. The text or the library is wrong. | `experiments/implementation/w316-review/` |
 | 343 | The member lookup at dispatch's miss, where a call's types hold a member below their top level (`Int64` has 16 membership entries on its chain once the library is loaded). Its own share: `_gf_invoke_lookup` 1.33 % to 2.15 % of samples. The proposed per-function bit is sound only under the review's four conditions. | `experiments/implementation/w336/README.md`; the review of w336 F4 |
 | C-196 | A box made where inference resolves Core's constructor at an abstract type that is no set never asks the hook (`TypeError`, not the member's error); no wrong value. | compiler's Deviations; `experiments/implementation/w316-review/` |
