@@ -1,12 +1,17 @@
 # Fully typed packages: the rules that make compiling ahead compose
 
-**Status:** adopted (2026-12-09), being implemented (W-192); rule 26 added 2026-12-12. Its implementation plan, also a proposal: [2026-12-09-fully-typed-packages-implementation.md](2026-12-09-fully-typed-packages-implementation.md). Proposed by the user, drawn up with the main session after [the review of G-6's composing claim](../reviews/2026-12-09-aot-composing-goal.md). Adopted for implementation (the user, 2026-12-09: "I want you to start implementing the plan we have for the fully typed design."); a rule may change where the work shows it must, reviewed by an Opus agent and recorded as mine. The goal it serves: [G-6](../goals.md#1-the-goals); the issue: [open issue 273](../open-issues.md#4-design).
+**Status:** adopted (2026-12-09), being implemented (W-192); rule 26 added 2026-12-12; the property of a package (§1) stated 2026-12-23. Its implementation plan, also a proposal: [2026-12-09-fully-typed-packages-implementation.md](2026-12-09-fully-typed-packages-implementation.md). Proposed by the user, drawn up with the main session after [the review of G-6's composing claim](../reviews/2026-12-09-aot-composing-goal.md). Adopted for implementation (the user, 2026-12-09: "I want you to start implementing the plan we have for the fully typed design."); a rule may change where the work shows it must, reviewed by an Opus agent and recorded as mine. The goal it serves: [G-6](../goals.md#1-the-goals); the issue: [open issue 273](../open-issues.md#4-design).
 
 ## 1. What it is for
 
 - **The claim:** a program whose own code is fully typed, and which uses only fully typed packages, builds ahead with 0 errors. A public function of a fully typed package compiles as `main`, the case where the program adds nothing. The caller need not know whether an API is concrete or generic.
 - **Why the check as it is does not give it:** it checks the instances a session compiled, not a package's functions. Composing packages makes instances no package checked ([open issue 273](../open-issues.md#4-design): five patterns; the review: seven more).
 - **The idea:** a package's every entry is checked once, at its declaration, and every value that crosses its boundary is typed by a declaration. What varies by the caller's types goes through a declaration too. Julia's way of adding behaviour by defining methods stays: where it is declared, it is checked.
+
+- **Fully typed is a property of the package** (2026-12-23, the user: "In general fully typed should be a property of the package. It shouldn't change because another fully typed package adds a member. But it could change if a not fully typed package adds a member.").
+  - A member that another fully typed package adds does not change it. So an entry is judged by what its declarations state, not by the members there are. A build at every declared member cannot define the property: a new member would be a new question to a finished package.
+  - A member that a package which is not fully typed adds can change it: nothing has checked that member against the trait's contract. The report must name such a member.
+  - Follows from it (mine): where two fully typed packages together make an entry raise, one of them is at fault at its own definition, never the package that holds the entry. Findings 584 and 608 are where this does not hold yet.
 
 ## 2. The rules
 
