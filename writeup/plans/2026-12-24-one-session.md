@@ -1,0 +1,41 @@
+# One session, from a CSV file to a binary
+
+**Status:** adopted, 2026-12-24. It leads the work until it is met. The user: "Generally speaking a lot of my judgement on priorities might be out of date now. Feel free to use your own judgement. Overarching goal is to get to a convincing user experience on the prototype. For example: ila session that starts by Loading a CSV, plots a histogram, does a simulation based on the data plots that. Then in the same session creates a binary that runs this workflow on CSVs that fit the schema. Principled fixes first. Be guided by Rust, Swift, Mojo (also in the design of the fully typed trait surface of Base and Standard Lib)."
+
+## The session
+
+At the prompt, in this order, each step as a user would write it who has read `intro/` and nothing else:
+1. Load a CSV file: a numeric column with missing cells, a string column, an integer column.
+2. Look at it: the table at the prompt, a summary, a histogram to a PNG.
+3. Estimate parameters from the columns with ordinary functions of one's own.
+4. Simulate: an ODE whose right-hand side is written at the prompt and whose parameters come from step 3.
+5. Plot the data and the solution together.
+6. Change something (the right-hand side, a bin count) and run again.
+7. Put the steps in one function of a path, and make a binary of it, in the same session.
+8. Run the binary on a second file with the same schema, on a file with a wrong schema, and on a file that does not exist.
+
+## What decides (written before the first run)
+
+| | The criterion |
+|---|---|
+| Written as a user writes it | No line that is there only for the check or the build; where one is needed it is counted and named. The schema is stated once |
+| Time to each result | Each step after the first within 1 s, the first (load, table) within 2 s from the start of Julia; beside plain Julia with the same task, and Python (pandas, matplotlib, scipy) |
+| Step 6 | Nothing but the changed function and its callers is compiled again |
+| Step 7 | The binary builds the first time, from the code that ran in the session, with 0 errors, or the refusal names the user's line and what to write. Within 60 s |
+| Step 8 | The same output as the session's; below 20 MB; starts in 0.1 s; a wrong schema and a missing file each end with one readable line that names the column or the file, and a non-zero exit |
+| Messages | No warning or trace that a user could not act on, in the whole session |
+
+These numbers are the main session's. A criterion that is missed is written down as missed.
+
+## The order
+
+1. **Run it as it is** (stage `ux1`), with every friction listed: what the user had to know, what failed, what was slow, by a profile where it is slow. Beside it the two baselines. Nothing is repaired in this stage.
+2. **The checks' stage `chk3` and the reports' stage `rep`** go on beside it: both are on this path (packages that pass must work together; the first run's 17 s).
+3. **The typed surface of Base and the standard libraries:** which operations of a package's everyday code have a contract, and which leave `Any`. A design guided by Rust's `std` traits (`Iterator`, `Display`, `Read`, `FromStr`, `Hash`), Swift's (`Sequence`, `Codable`, `CustomStringConvertible`) and Mojo's. It is written from what `ux1`, `comp` and `arch2` met, not from a wish list. Printing comes first if the counts say so: it is what stops the builds of `comp`'s program.
+4. **The frictions of (1), by rule:** each group is traced to a rule of the design or a missing part of a library, and repaired there. No repair at the case.
+5. The session again, by the same script, until the table is met; then `intro/` and `TRY.md` show it.
+
+## How the other languages guide it
+
+- **A choice of the design names what Rust, Swift and Mojo do for the same need, and why ours follows or differs.** They compile ahead, check generic code once at its bound, and have had to make that pleasant.
+- Claims about them cite a primary source (their references, standard library documents, proposals), as `writeup/design/other-languages.md` asks.
