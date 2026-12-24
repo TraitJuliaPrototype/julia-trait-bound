@@ -71,6 +71,17 @@ t = TraitCSV.read("visit1.csv", Visit)
 - **A sample does not show everything:** a column without a gap here may have one in the next file. So a field can be stated beside the table (`@schema Visit t hour::Union{Missing, Int}`), and several tables give the schema that fits them all (`@schema Visit t1 t2`). A file that does not fit still ends in one line that says which field to widen.
 - **The others:** Rust, Swift and Mojo write the struct by hand. The nearest is F#'s `CsvProvider`, which types a program from a sample file at compile time; there the sample must stay beside the source. To be checked at its source in the stage.
 
+## 5c. A call that can only raise is refused (752, 589). After `err`
+
+`t.dose` on a table whose schema has no `dose` is "fully typed" today, and raises on every run.
+
+**The rule.** In the program's own code, a call that raises at the types and constants it is given, and that can return at others its method takes, is refused, with the message it would raise: "no column "dose"; the columns are group, hour, conc".
+- **A raise on purpose stays:** `error("…")`, `throw(e)`, and a helper that only raises. They raise at every type their method takes. It is the test the package check has at an open value (traits §14.1), used at a known one.
+- Constants count, since the name of a column is one. So `sqrt(-1.0)`, written so, is refused too.
+- **The others:** Rust refuses `row.dose` because a struct has no such field, and warns of code it can evaluate and knows to panic, as an index past an array's end. To be checked at its source in the stage.
+- **What could show it wrong:** a right program refused. So the four demonstrators, the examples of `intro/` and the target session are run through it first, and each refusal is read.
+- At the prompt the call raises as before; `fully_typed` and the build report it.
+
 ## 6. The typed surface of Base (739, and printing). A design of its own, after these
 
 `map` with a declared result, `show` and `print` over a closed set, containers and strings. From what `ux1`, `comp` and `arch2` met: [the plan](2026-12-24-one-session.md), order 3.
