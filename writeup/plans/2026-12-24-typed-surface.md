@@ -23,7 +23,7 @@ So the surface is not a list of names to work through. The counts say where pack
 
 - **Where:** in the compiler, under the facts policy and in closed builds. Plain code's inference stays as it is (facts §2). Whether Julia should have the rule for all code, through its hook `recursion_relation`, is a proposal for upstream.
 - **What could show it wrong:** inference that takes much longer, or does not end, on code with many closures. So the gate holds growing chains (`f(g) = f(x -> g(x))`), two alternating ones, and the time of inference over the ports.
-- **The others:** Rust's and Swift's checkers read a function's declared signature and never its body, so the question does not arise. Rust stops a generic function that instantiates itself without end at its [recursion limit](https://doc.rust-lang.org/reference/attributes/limits.html).
+- **The others:** Rust's and Swift's checkers read a function's declared signature and never its body, so the question does not arise. Where Rust's compiler works on something that may not end, it has a fixed depth, 128 by default ([`recursion_limit`](https://doc.rust-lang.org/reference/attributes/limits.html), which names macro expansion and auto-dereference), and an error, not a wider type.
 
 ## 3. The surface's families, by what they need
 
