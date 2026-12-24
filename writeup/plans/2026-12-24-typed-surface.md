@@ -43,6 +43,24 @@ So the surface is not a list of names to work through. The counts say where pack
 
 The declarations of each family are written when stage `chk4` has counted the entries that fail by cause.
 
-## 4. Printing
+## 4. Printing (stage `prt`; findings 762, 763)
 
-To write: `show` over a closed set, after stage `err`, whose work on `showerror` over a program's exceptions is the first case of it.
+**What builds today** (`experiments/implementation/surf/print.jl`, `logs/print.log`; 22 types, each by `println`, by interpolation and at the prompt's `show`): numbers, symbols, ranges, structs, and unions with `missing` or `nothing` print. Arrays, dictionaries, sets, pairs, tuples and named tuples do not, although every type is known. The causes are few, and none is a missing contract:
+
+| Cause | Refused |
+|---|---|
+| **The properties of an `IOContext` are values of type `Any`:** `get(io, :typeinfo, Any)`, `haskey(io, :compact)`; a property is written as a `Pair` whose type is made from the value | arrays, dictionaries, sets, pairs, tuples, named tuples |
+| `typeinfo_implicit` is called in the session's latest world | arrays, by interpolation |
+| `inferencebarrier(X)`, written to spare a session compile time | matrices |
+
+**The rule.** A property is read at the type of the default that the reader gives (`get(io, :compact, false)` is a `Bool`; at a default that is a type, it is a type). Base's readers already rely on it. So the repair is a few replacements of Base in a build, beside those of stage `err`. They are of how a property is read and written, not of `show` for each type. A session does not change.
+
+**What stays open is a value whose type is not known** (an element of a `Vector{Any}`, a field typed `Any`). It prints by stage `err`'s printer: Base's plain types as in a session, any other by its type's name. A type's own `show` cannot be found there, since nothing in the program says which types come.
+
+**In a package,** where the value is open: `show(io, x)` at an `x` known by a trait needs a contract that says how `x` prints. The surface declares it once: a type is printable by its `show(io, x)`, with the result dropped.
+- Rust: [`Display`](https://doc.rust-lang.org/std/fmt/trait.Display.html), whose `fmt` takes a [`Formatter`](https://doc.rust-lang.org/std/fmt/struct.Formatter.html): the options of printing are its methods, each with a type (`alternate` a `bool`, `width` an `Option<usize>`). That is the rule above.
+- Mojo: [`Writable`](https://mojolang.org/docs/std/format/Writable/).
+- To decide with the counts of stage `chk4`: whether every type is printable, as in Julia, or a package says it of its open argument, as in Rust. In Julia each value has a `show`, so the first needs no declaration by users; what it must exclude is a `show` that is not fully typed.
+
+**What could show it wrong:** a text that differs from the session's. So the stage compares every case with the session's text, to the letter.
+
