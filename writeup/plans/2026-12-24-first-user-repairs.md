@@ -56,6 +56,15 @@ The stage also adds what the session looked for and did not find (746, 744): `t.
 
 `make_executable(main, path; bundle = true)` writes a directory that runs elsewhere: the libraries the program uses with relative paths, without LLVM and the code generator. Without it, the build says that the program needs this Julia.
 
+## 5a. A quick binary beside the small one (734). Stage `quick`, after `bin`
+
+The user, 2026-12-24: "As part of the session work, Try to figure out the quickest way to create a binary at the price of binary size and runtime speed if need be." The answer, measured on the target program (E-977, `experiments/implementation/quick/`): the user's code as an image over one prepared image of Julia and the packages takes 1.2 s, against 25 to 30 s for the trimmed build. Results are equal; a run takes 0.3 to 0.5 s; the directory is some 650 MB.
+
+- **`make_executable(main, path; quick = true)`** writes that directory. The trimmed build stays the default, and is what one gives away; Rust's `dev` and `release` are the same pair. The name is open.
+- **The prepared image** is kept per set of packages, and written in the background when a first quick build asks for it. Until it is there, the user's image goes over the packages' own images: 3 s, and a run of 1 to 2 s.
+- **The check gives the image its list:** every instance `main` reaches. So nothing is compiled at the first run, and the compiler can be left out where the program is fully typed. Without the check, the compiler stays beside it, and code that is not fully typed runs too, with a line that says so.
+- **What could show it wrong:** a prepared image that is out of date and used; so it is found by the build ids of the packages it holds.
+
 ## 5b. The schema is made from the file, in the session (758). After `err`
 
 The user, 2026-12-24: "A minor idea: The session uses a helper that constructs the schema from the file it read interactively." Today `schema(t)` prints the struct and the user pastes it.
