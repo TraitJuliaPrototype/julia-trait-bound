@@ -1,0 +1,65 @@
+# What the first user's session asks of the design
+
+**Status:** adopted, 2026-12-24 (the main session's choices; the user is away and left the priorities to it). It serves [the plan of one session](2026-12-24-one-session.md). The evidence: `experiments/implementation/ux1/README.md` (E-971).
+
+**In one line:** the session is fast (5.0 s against 30.3 s in plain Julia), and the program that comes out of it is not good: about 20 of 77 lines are there only for the check, the build or a readable error, the build refused three times without saying what to write, and the binary refused a right file.
+
+## 1. The schema is a type (735, 736). Stage `sch`
+
+**The rule.** What a program reads is stated by the program, not decided by the file. A plain struct is the schema; the reader takes it, and the table's type carries it.
+
+```julia
+t = TraitCSV.read("visit1.csv")            # to look: the types are found from the cells
+schema(t)                                  # prints the struct below, to paste
+
+struct Visit
+    group::String
+    hour::Int
+    conc::Union{Missing, Float64}
+end
+t = TraitCSV.read("visit1.csv", Visit)     # a table of Visits: t.conc is a Vector{Union{Missing, Float64}}, in a session and in a build
+d = dropmissing(t, :conc)                  # d.conc is a Vector{Float64}
+```
+
+- **By name:** a field is the column of its name; the file's order does not matter; a column the schema does not name is not read.
+- **Errors name the place:** a missing column names the file, the column and the columns there are; a cell that does not parse names the file, the row, the column and the cell.
+- **A cell may be missing only where the schema says so.** A file with no missing cell is a right file.
+- **Rows are values of the schema:** `t[i]` and iteration give a `Visit`.
+- **What a filter establishes is in the type:** `dropmissing` changes the table's type, by a rule on the schema and not by a second struct.
+- **Compiling:** a new schema compiles the access of its columns, not the reader's or the table's loops. That a schema is a type parameter must not bring back a compile per schema (porting guide, "types per schema"); it is measured.
+- **The others:** Rust's `csv` reads each record into a struct, by header, with `Option<T>` where a value may be absent ([the crate](https://docs.rs/csv)); dropping and changing the type are one operation there (`flatten`, `filter_map`) and in Swift (`compactMap`). Ours follows them. It differs in that a table stays columns, since plots and fits take columns.
+
+The stage also adds what the session looked for and did not find (746, 744): `t.conc`, rows by a mask, a solution's component over time, labels and a legend, `saveat = 1.0`, and `show` for a figure, a solution, a problem and a summary. As a user of DataFrames, Makie and SciML writes them.
+
+## 2. A program's errors (737, 738). Stage `err`
+
+**The rule.** An error that leaves `main` prints as one line, by its `showerror`, on stderr, and the program exits with 1. A user writes nothing for it. The frames come when asked for (`JULIA_BACKTRACE=1` or the like).
+- **In a handler,** `showerror(io, e)`, `sprint(showerror, e)` and `println(io, e.msg)` build. A caught value is known by no type, but a closed build knows which exceptions its program can raise: those its code throws, and the runtime's own. So the call is resolved over that set, as an operation at a trait is over the members a build has.
+- **`@error` and `@warn` print in a binary.** What a build takes away without a word is a fault of the build.
+- **The others:** Rust's `main` may return a `Result`; an `Err` is printed and the exit status is 1 ([`Termination`](https://doc.rust-lang.org/std/process/trait.Termination.html)). It prints the `Debug` form, which its users regret; ours prints the message.
+- **Not chosen:** `msg::String` in Base's exceptions. Base builds these messages lazily (`LazyString`), so a conversion at each `throw` would be paid by plain code. Where the build needs the text's type, the build's own replacements of Base are the place.
+
+## 3. A refusal says one thing, at the user's line, with what to write (742). Stage `err`
+
+- One entry per cause. A call refused because of the result of another refused call is not listed; it is counted.
+- The argument named is the one that is not known, and why. A name that is not defined is called that.
+- Where the rule knows the repair, the entry ends in code: `t["group"]::Vector{String}`.
+- **The others:** Rust's compiler has one cause per error, the user's line, and a suggestion that is code.
+
+## 4. A function called for its effect (740). After `chk3`
+
+**The rule.** `Callable{A, Nothing}` says that the caller reads no result. So the result is dropped, and `f!(du, u, p, t) = @. du = -p * u` is such a function. At any other result type nothing changes: declared results are asserted.
+- **The others:** Swift drops it where a closure is given (its developers have argued about it, since a result can be lost unseen); Rust refuses, with a suggestion. In Julia every function has a value, and the last line's is often an accident, so refusing costs more here than there.
+- **What is lost:** the hint for someone who returns the derivative in place of writing it. An out-of-place right-hand side has another arity, which is still refused.
+
+## 5. A binary to give away (741). Stage `bin`, after `err`
+
+`make_executable(main, path; bundle = true)` writes a directory that runs elsewhere: the libraries the program uses with relative paths, without LLVM and the code generator. Without it, the build says that the program needs this Julia.
+
+## 6. The typed surface of Base (739, and printing). A design of its own, after these
+
+`map` with a declared result, `show` and `print` over a closed set, containers and strings. From what `ux1`, `comp` and `arch2` met: [the plan](2026-12-24-one-session.md), order 3.
+
+## 7. When it is done
+
+The session is written again by someone who has read only the pages, and the criteria's table of the plan is filled again. The aim for the code: the final session has no line that is there only for the check or the build.
