@@ -56,6 +56,21 @@ The stage also adds what the session looked for and did not find (746, 744): `t.
 
 `make_executable(main, path; bundle = true)` writes a directory that runs elsewhere: the libraries the program uses with relative paths, without LLVM and the code generator. Without it, the build says that the program needs this Julia.
 
+## 5b. The schema is made from the file, in the session (758). After `err`
+
+The user, 2026-12-24: "A minor idea: The session uses a helper that constructs the schema from the file it read interactively." Today `schema(t)` prints the struct and the user pastes it.
+
+```julia
+t = TraitCSV.read("visit1.csv")
+@schema Visit t                # defines `struct Visit … end` in the session, and shows it
+t = TraitCSV.read("visit1.csv", Visit)
+```
+
+- **The struct is an ordinary one from then on.** The file is asked once, when the user says so; the program, and the binary, hold the types. What is shown is what one pastes into a script or a package.
+- **The build replays the struct as the session holds it, and reads no file.** Reading it again would let the file on the disk decide the binary's types, which is 735. So the replay takes the definition from the type `Visit`, not from the line that made it.
+- **A sample does not show everything:** a column without a gap here may have one in the next file. So a field can be stated beside the table (`@schema Visit t hour::Union{Missing, Int}`), and several tables give the schema that fits them all (`@schema Visit t1 t2`). A file that does not fit still ends in one line that says which field to widen.
+- **The others:** Rust, Swift and Mojo write the struct by hand. The nearest is F#'s `CsvProvider`, which types a program from a sample file at compile time; there the sample must stay beside the source. To be checked at its source in the stage.
+
 ## 6. The typed surface of Base (739, and printing). A design of its own, after these
 
 `map` with a declared result, `show` and `print` over a closed set, containers and strings. From what `ux1`, `comp` and `arch2` met: [the plan](2026-12-24-one-session.md), order 3.
