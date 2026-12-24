@@ -65,6 +65,13 @@ The user, 2026-12-24: "As part of the session work, Try to figure out the quicke
 - **The check gives the image its list:** every instance `main` reaches. So nothing is compiled at the first run, and the compiler can be left out where the program is fully typed. Without the check, the compiler stays beside it, and code that is not fully typed runs too, with a line that says so.
 - **What could show it wrong:** a prepared image that is out of date and used; so it is found by the build ids of the packages it holds.
 
+**A middle way: the quick build without the compiler (808; to build).** The user, 2026-12-24: "a quick build without inbuilt compiler would be excellent as an intermediate ground. I guess this goes back to whether fully typed means no runtime sites."
+- **What it asks is less than no run-time site.** A call may still be looked up when the program runs, as long as every method it can reach is known, and compiled into the image. That is "fully typed when closed", the property the trimmed build asks for, and the check already lists those methods.
+- **What is missing is the proof for this program.** The check reads the trimmed build's Base, in which some of Base's methods are replaced; the quick program runs Base's own. Two ways: the quick image takes the replacements too, so that both builds run the same code; or the check is asked for Base's own methods. The first is preferred: one check, one meaning, and the two builds accept the same programs, as Rust's do.
+- **What it gives:** a proof that nothing is compiled when the program runs, and LLVM's 110 MB less in a bundle (534 MB for the target program). It does not make the image of the packages smaller.
+- **What could show it wrong:** a method called when the program runs that the image does not hold. Then the program must end with that method's name (`MissingCodeError`), never go on wrongly. So the four demonstrators and the target program are run with the code generator taken away.
+- With the compiler stays possible, for code that is not fully typed.
+
 ## 5b. The schema is made from the file, in the session (758). After `err`
 
 The user, 2026-12-24: "A minor idea: The session uses a helper that constructs the schema from the file it read interactively." Today `schema(t)` prints the struct and the user pastes it.
