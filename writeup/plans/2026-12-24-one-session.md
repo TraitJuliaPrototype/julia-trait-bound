@@ -13,6 +13,7 @@ At the prompt, in this order, each step as a user would write it who has read `i
 6. Change something (the right-hand side, a bin count) and run again.
 7. Put the steps in one function of a path, and make a binary of it, in the same session.
 8. Run the binary on a second file with the same schema, on a file with a wrong schema, and on a file that does not exist.
+9. Make the small, fast binary of the same function by the full build. The user, 2026-12-24: "a good addition for the demonstration session would be to then use compile_for and the full build to get a fast and small binary." For it the simulation gets a heavier step, the uncertainty of the forecast over many draws of the parameters. There the small binary is 3.5 times as fast as the quick one. `compiled_for(decay!)` belongs to step 6: it makes the simulation twice as fast in the session, and changes nothing in the small binary (E-983, `experiments/implementation/fast/README.md`). It does not change the order of the work (the user, the same day: "Don't let the idea change your priorities though.").
 
 ## What decides (written before the first run)
 
