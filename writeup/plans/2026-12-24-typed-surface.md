@@ -55,6 +55,19 @@ So the surface is not a list of names to work through. The counts say where pack
 - **Logging** needs `shouldlog` and `handle_message` at `AbstractLogger`: `@info` in a package is refused in a build and passes in a session (784).
 - Asked for by the test programs, not by the path: `map(f, v)`, `accumulate` and `cumsum` with the result of `f`; `+` at a `Union{T, Missing}`.
 
+## 3a. Stage `decl`: the declarations the path asks for
+
+**What it is for.** 31 of the 104 entries on the path from the CSV file to the binary do not pass because Base states nothing at an open number or container (the table above). Until they do, the packages under the session are not fully typed, and the session's verdict rests on reading their code at the program's types. `convert` is also the largest class of code that is accepted and then raises (776).
+
+**The rules, to be tried against the count before they are built:**
+- **A declaration states what holds for every member, and each member is held to it.** Where Base's own types do not all keep it, the declaration is wrong, not the types.
+- **A conversion is stated by its target.** `convert(T, x)::T` holds always; what has to be known is that a method exists and can return at the source's type. To a number trait: from the literal types a program writes (`Int`, `Float64`) and from `T` itself. A conversion that raises for some values (`Int(1.5)`) is Julia's and stays allowed, with its result stated: the check promises that a method exists, not that it never raises. Rust splits these in two (`From`, `TryFrom`); Julia's one name is kept, for a package's code must stay ordinary Julia.
+- **The result of arithmetic at two types** is stated only where one of them is a number that a program writes, with the member's own type as the result where Julia gives it for every member. Two members of unknown types need a promotion that both declare: refused as today.
+- **A container's element type is the contract's parameter,** never `Any`.
+- **Logging:** `shouldlog` and `handle_message` at `AbstractLogger`, or the build's replacements in all three checks; the way that gives one verdict in session, precompilation and build (784, 819).
+
+**What could show it wrong:** a member of Base's or a port's that does not keep a declaration; plain code that dispatches, infers or is invalidated otherwise than on v1.13.2 with no library loaded; a check that gets slower for everyone.
+
 ## 4. Printing (stage `prt`; findings 762, 763)
 
 **Built** (`experiments/implementation/prt/README.md`). The rule held for every reader but those that give the default `nothing`. Where only `IO` is known of the stream it was not enough: `get` and `haskey` need declared results there (811), which is work for this surface.
