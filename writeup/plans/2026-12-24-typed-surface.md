@@ -57,6 +57,8 @@ So the surface is not a list of names to work through. The counts say where pack
 
 ## 4. Printing (stage `prt`; findings 762, 763)
 
+**Built** (`experiments/implementation/prt/README.md`). The rule held for every reader but those that give the default `nothing`. Where only `IO` is known of the stream it was not enough: `get` and `haskey` need declared results there (811), which is work for this surface.
+
 **What builds today** (`experiments/implementation/surf/print.jl`, `logs/print.log`; 22 types, each by `println`, by interpolation and at the prompt's `show`): numbers, symbols, ranges, structs, and unions with `missing` or `nothing` print. Arrays, dictionaries, sets, pairs, tuples and named tuples do not, although every type is known. The causes are few, and none is a missing contract:
 
 | Cause | Refused |
