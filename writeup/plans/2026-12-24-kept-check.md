@@ -1,6 +1,6 @@
 # The check's results are kept across sessions (stage `keep`)
 
-**Status:** adopted, 2026-12-24; the main session's design, to be built after stage `rec`. The user, the same day: "Caching checks seems the more important high value target." It closes findings 796 to 798, and is a step of [the plan of one session](2026-12-24-one-session.md).
+**Status:** adopted, 2026-12-24; the main session's design. It starts when one of the running stages ends, and is merged after stage `rec`, whose rule it rests on (§5). The user, the same day: "Caching checks seems the more important high value target." It closes findings 796 to 798, and is a step of [the plan of one session](2026-12-24-one-session.md).
 
 ## 1. What was measured
 
@@ -37,7 +37,7 @@ The small build infers the same code again: 15 % of its 25 to 33 s (E-977). Whet
 ## 5. What could show it wrong
 
 - **A "yes" that is out of date.** This is the one that matters: a kept result that a fresh check would not give. So the gate edits a package, a method, a membership and the build's Base between two sessions, and compares each verdict with a fresh one.
-- **An answer that depends on the order of the questions** (759). Kept results fix one order for ever. So stage `rec` comes first.
+- **An answer that depends on the order of the questions** (759). Kept results fix one order for ever. So stage `rec` is merged first.
 - **A frame that reads the program and does not say so.** The test: the same entry checked in two programs with other members, with and without kept results.
 
 ## 6. The others
