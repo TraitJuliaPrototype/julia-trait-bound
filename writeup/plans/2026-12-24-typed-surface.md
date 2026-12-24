@@ -41,7 +41,19 @@ So the surface is not a list of names to work through. The counts say where pack
 | Tuples, pairs, keywords (135) | Syntax: settled by the tuple's type, listed as field access is | — |
 | Text (104) | `string(x)` a `String`; a value's text by `show`, over the types a program can meet. §4 | Mojo: [`Writable`](https://mojolang.org/docs/std/format/Writable/), whose `print` takes `*Ts: Writable` |
 
-The declarations of each family are written when stage `chk4` has counted the entries that fail by cause.
+**What the path from the CSV file to the binary asks for** (stage `chk4`'s count, `experiments/implementation/chk4/README.md`; 31 of the 104 entries that do not pass wait for a declaration of Base's):
+
+| Declaration | Entries |
+|---|---|
+| `Float64(x)`, `Int(x)` and `convert` to a number, at a number trait | 14 |
+| `getindex`, `length`, `iterate` of a container known by a trait, with the element's type; `getproperty` | 12 |
+| Arithmetic at two types: `+ - * / min max sqrt`, `literal_pow`, at a `T` and a `Float64` | 3 |
+| `any(f, v)` at a vector of boxes | 1 |
+| `string(x)::String` | 1 |
+
+- **`convert` comes first.** It is also what is left of the wrong acceptances: a store into a typed place converts, and Base does not say at which types it can (finding 776). Rust's `From` and `Into` are the model: a conversion that can fail has another name.
+- **Logging** needs `shouldlog` and `handle_message` at `AbstractLogger`: `@info` in a package is refused in a build and passes in a session (784).
+- Asked for by the test programs, not by the path: `map(f, v)`, `accumulate` and `cumsum` with the result of `f`; `+` at a `Union{T, Missing}`.
 
 ## 4. Printing (stage `prt`; findings 762, 763)
 
