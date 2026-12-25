@@ -34,6 +34,15 @@ hears(Held(Pet(n)))              # the session: 41; the binary: MethodError
 
 (c) is cheap as a tripwire beside (a): it names a program that (a) missed, at build time, in place of a crash.
 
+**After the proxy** (`experiments/implementation/mem/README.md`, branch `mem`): the rule holds. Over six programs, 484 corpus rows and 960 generated programs none is newly refused; the largest growth is 0.65 %; no generated program differs (26 and 20 on the base). Three changes, adopted:
+1. The note is read once from the finished frame, before inlining, and not at each statement: only there is a value's origin known. So it is (a)'s code with (b)'s carrying.
+2. A branch that is dead by the count alone need not count. If its condition can become true, the count has grown and the branch is inferred again.
+3. A union that flows into a union flows part by part.
+
+**Added to the stage:** findings 943 to 947, places that no list has, and their rule: where the count cannot follow a value, the set is saturated and the build says which place did it. A limit that saturates must not refuse ordinary programs: each saturation over the ports, comp and the corpus is counted and named.
+
+**The rounds** go to the architecture review: with a member counted from the moment its frame is inferred, 4 rounds become 2 or 3, the check's inference gets 9 % faster and cannot get more than 38 % faster that way, since the first round is most of it. In a build, inferring again only what read a set that grew may give more.
+
 ## What decides
 
 1. The reviewer's generator (480 programs, `experiments/implementation/kept-review/`, and as many with new seeds): no accepted binary differs from its session. The base fails in every batch of 40.
