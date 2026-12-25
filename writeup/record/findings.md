@@ -26,6 +26,8 @@
 | 466 | `Base.return_types(f, t; world = w)` for another world asks memberships in the caller's world and caches the answer as valid in `w`; `x isa Q` then runs to a wrong value there. On `next` too. Proposal: the query world from the interpreter's world at inference's entries. | `writeup/reviews/2026-12-23-m424.md` | waits: it needs reflection for another world and code run in it |
 | 929 a | **The package check passes a program that raises: the number of arguments makes a type.** `total(x::Vector{Float64}) = length(x); e(dims::Int...) = total(zeros(dims...))` passes and builds, and raises at two arguments. On `next` too. The rule behind it: an entry with a vararg is read at one sampled count. | `experiments/implementation/ode/cases.jl` (E-987, branch `ode`) | before the engine's switch |
 | 317 | `==` at `Equatable` can return `missing`: a member's `==` against another member is not judged. | `writeup/open-issues.md` 317 | after w336b |
+| 980 | **A session at the prompt leaves nothing for the next session's checks; a script does.** At a prompt `Dates` is loaded but not in `Base.loaded_modules`, and `packages_of` then gives up the whole list in silence. So stage `keep`'s gain reaches no user at a prompt: the quick build takes 7.1 to 7.7 s for 4.2 s. | `experiments/implementation/whole/README.md` (E-986, branch `whole`); `base/sessionstore.jl` | stage `join` (E-994), at work |
+| 981 | The first `describe` at a prompt takes 0.38 s for 0.19: compiling the display of a `Vector{ColSummary}` went from 154 to 415 ms with one of the stages `rec`, `ends`, `keep`. | the same | stage `join`: located first |
 
 ## 2. Fixed on a branch, merge pending
 
