@@ -53,6 +53,7 @@ These numbers are the main session's. A criterion that is missed is written down
    1. Opus agents gather the facts into one short dossier: the profiles, the call paths, the size of each mechanism, what Julia's developers have tried or refused. Each number is tied to its log.
    2. A Fable agent judges. It gets the dossier, the goals and the code; it writes its own list of suspects before it sees the questions above. Each of its proposals says what would show it wrong.
    3. Opus agents test the best two or three by cheap proxies, before anything is built.
+   **Handed in on 2026-12-25:** [the review](../reviews/2026-12-25-architecture.md), with what is done with each proposal at its end. In short: the core is right; two ways to check code against every member stand side by side, and the older one is to be deleted in steps.
 7. The session again, by the same script, until the table is met; then `intro/` and `TRY.md` show it.
 
 ## How the other languages guide it
