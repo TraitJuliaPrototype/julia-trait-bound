@@ -25,6 +25,7 @@
 
 | ID | What | Branch | Before its merge |
 |---|---|---|---|
+| 796, 797, 798, 907, 860, 861, 862, 864, 869, 871 | What a check finds is kept across sessions: the first check 6.2 to 2.0 s (the limit of 1.5 s is missed; what is left is the program's own code, inferred in four rounds), the first quick binary 7.7 to 3.7 s. No verdict differed from a check from nothing in any comparison. A repaired fault stayed refused (862), and a caught exception with known fields crashed the check (861), before too. 871, a caller that kept what it inferred with fewer members, is repaired for checks and open for builds under `--trim`. | `keep` (julia 711aa2ec6f, TraitWorld 56ea5ba); `experiments/implementation/kept/README.md` (E-984) | the independent review, started 2026-12-25 |
 | 904 | While an image was written, the check refused a call that a build replaces (`string(typeof(x))`), which could stop the package's own precompilation. Gate n296. | `whole` | 908 built; after `rec` and `keep` |
 
 ## 2b. Merged
