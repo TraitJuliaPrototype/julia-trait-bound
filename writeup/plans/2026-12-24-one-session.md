@@ -46,6 +46,10 @@ These numbers are the main session's. A criterion that is missed is written down
    - where does a session's and a build's time go in Julia proper (inference, LLVM, linking, loading, the prompt), by the profiles that exist and one new one where they do not say;
    - what do Julia's developers plan or discuss for the same place, from their issues and pull requests.
    A proposal for Julia proper says besides: what plain code sees of it (types, order of methods, speed), whether it stands without traits and so could go upstream, and what it costs to carry it to the next version of Julia. Plain code keeps v1.13.2's meaning; a change that breaks this goes to the user.
+   **Who does it** (the user, the same day, to the main session's proposal: "Sounds good."):
+   1. Opus agents gather the facts into one short dossier: the profiles, the call paths, the size of each mechanism, what Julia's developers have tried or refused. Each number is tied to its log.
+   2. A Fable agent judges. It gets the dossier, the goals and the code; it writes its own list of suspects before it sees the questions above. Each of its proposals says what would show it wrong.
+   3. Opus agents test the best two or three by cheap proxies, before anything is built.
 7. The session again, by the same script, until the table is met; then `intro/` and `TRY.md` show it.
 
 ## How the other languages guide it
