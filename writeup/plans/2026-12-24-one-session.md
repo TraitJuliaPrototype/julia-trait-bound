@@ -42,7 +42,7 @@ These numbers are the main session's. A criterion that is missed is written down
    - what do the check, the session and the build each infer that another has inferred already;
    - what goes when one check engine is left of the two.
    - the check's engine has a rule for each way a value known by its trait is read again (at its box, at a stand-in, as a member; stage `ode` added 17 rules and 600 lines): is there one reading that needs fewer;
-   - must an author write the ties of two traits that state one operation (926), or does one of the two own it;
+   - must an author write the ties of two traits that state one operation (926), or does one of the two own it (decided on 2026-12-25: one owns it, the other requires it; built after `ode`);
    - what does code record of what it did *not* find, and can that record be of one kind: 941, 942, 952 and stage `ends` each repaired or found a hole in it.
    **Julia itself is in its scope, not only our changes to it** (the user, the same day: "This type of architecture check should not be limited to our own code, it should include Julia proper."). There it asks:
    - which part of Julia's own design do we build around, where a change at the root would be smaller: a recursion judged by the frames above the call, caches of inferred code per owner, images that hold only what a workload ran, invalidation by edges, the compiler's own code compiled in a session;
