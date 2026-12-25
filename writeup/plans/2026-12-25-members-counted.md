@@ -1,6 +1,6 @@
 # Counting a program's members from code that does not rest on the count
 
-**Status:** proposal, 2026-12-25, the main session's design. Built as a stage of its own after `keep` is merged (E-989). It repairs finding 955.
+**Status:** adopted, 2026-12-25, the main session's design; the proxy runs first. Built as a stage of its own after `keep` is merged (E-989). It repairs finding 955.
 
 ## What is wrong
 
@@ -41,5 +41,11 @@ hears(Held(Pet(n)))              # the session: 41; the binary: MethodError
 3. The four trimmed programs and the target session's binary: 0 errors, equal output, size at most +3 %, build time at most +10 %.
 4. The first check in a new session no slower than `keep` leaves it, 2.0 to 2.15 s, by more than 10 %.
 5. The rounds, before and after. If the members are known after fewer rounds, that is the way to a faster check, and the architecture review takes it up.
+
+**Decided (mine), after [the review of `keep`](../reviews/2026-12-25-keep.md) §4: (b) is the rule, (c) the verifier's assertion.**
+- (a) misses frames at constants and what is interpreted or evaluated while compiling, which have no inferred code of their own, and it counts code found dead later.
+- (b)'s one weakness, that a note must travel with every answer, is what `keep` repairs (951, 952): the notes belong to the answer, and whoever takes it takes them by one function. The evidence for members becomes one more kind of note. Results of compile-time evaluation and of semi-concrete interpretation are noted too.
+- (c) refuses, or begins another round, where a value of a known type meets no branch.
+- The test: `kept-review/differs.sh 1000 12 40` prints 0 programs that differ. The base has 26 of 480, all of them by this rule.
 
 **What would show the rule wrong:** programs that build today and are refused, since dead code now counts a member for which a call is unresolved. The count of these over the ports and comp comes first, by a proxy, before the rule is built.
