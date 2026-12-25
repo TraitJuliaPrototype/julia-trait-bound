@@ -224,3 +224,5 @@ Copied from `experiments/implementation/arch-judge/REVIEW.md` (c73168a7). I read
 | 8 | **Adopted:** a gate, after `keep` is merged | |
 | Shapes of sets (section 5) | **The census is made** beside the tests of 1 and 2 | 43 % of the difference to Julia rests on it |
 | 926 | **Adopted by the user, 2026-12-25 ("Accept it"):** the second trait requires the first and does not state its operations again | A stage of its own after `ode` is merged; findings §3 |
+
+**Proposal 2, its first test** (E-995, 2026-12-25; `experiments/implementation/firstuse/README.md`). The claim of section 1 that "an operation's result is asserted where it returns" holds only at a value known by its trait. At a known type the wrong result passes in silence. No crash, and no right program changes. The proposal stands with a rule before it (finding 1010); the second test, the share of families checked at the bound, is still to be made.
