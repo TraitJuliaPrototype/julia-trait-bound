@@ -57,6 +57,8 @@ So the surface is not a list of names to work through. The counts say where pack
 
 ## 3a. Stage `decl`: the declarations the path asks for
 
+**Built and merged** (`experiments/implementation/decl/README.md`, E-985; the review: `writeup/reviews/2026-12-24-decl.md`). Three of the rules below changed on the way: arithmetic beside a `Float64` gives `Union{T, Float64}`; `Float64(x)` has a set of its own, `Floatable`; `copy` is stated at `Array` alone, for another array's copy is what its own `similar` makes. Open: logging, which needs a contract of an abstract type without methods (884).
+
 **What it is for.** 31 of the 104 entries on the path from the CSV file to the binary do not pass because Base states nothing at an open number or container (the table above). Until they do, the packages under the session are not fully typed, and the session's verdict rests on reading their code at the program's types. `convert` is also the largest class of code that is accepted and then raises (776).
 
 **The rules, to be tried against the count before they are built:**
