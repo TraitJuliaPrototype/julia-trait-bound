@@ -25,6 +25,7 @@
 
 | ID | What | Branch | Before its merge |
 |---|---|---|---|
+| 904 | While an image was written, the check refused a call that a build replaces (`string(typeof(x))`), which could stop the package's own precompilation. Gate n296. | `whole` | 908 built; after `rec` and `keep` |
 
 ## 2b. Merged
 
@@ -102,6 +103,8 @@
 | 758 | **`@schema Visit t` is for the prompt only;** in a file or a package it is refused, with the struct to write in its place. Of several tables it takes the columns all have; `Int` and `Float64` give `Float64`, text and numbers `String`, any other pair is stated; a column without a value is stated. The build replays the struct as the session holds it. | the user's idea, 2026-12-24; the inference mine (the sc2 builder), after F#'s `CsvProvider` | `experiments/implementation/sc2/README.md` (E-980) §3 |
 | 761 | **A build at the prompt takes what this session ran, and says so where it cannot know:** an input from before the library was loaded, or one that ended with an error, is taken only where the session holds what it defines. A variable, or a function that no input writes out, is refused by name before the build. | mine (the sc2 builder) | `experiments/implementation/sc2/README.md` (E-980) §4 |
 | 752 | **A call of the program's own code that can only raise at the types and constants it is given is refused,** where its method can return at others, with what it raises. A raise on purpose stays: `error`, `throw`, `exit`, `@assert`, a helper that only raises, a raise the function itself catches. At the prompt the call raises as before. Rust's lint `unconditional_panic` is an error by default too. No right program was hit in 2,738 instances asked. | mine (the main session's rule, the sc2 builder's limits) | `experiments/implementation/sc2/README.md` (E-980) §6 |
+| 908, 906 | **A check that passed ends the run-time mode of its package's code:** a session does not ask again what the check settled, and an undeclared type (`Vector{Any}`) runs as ordinary code. A build still refuses it. Changes rule 18 of traits §14. Measured before it: the strict mode takes the first look from 175 to 1352 ms and stops `describe` on a table with a `Vector{Any}` column. Being built. | mine (the main session), from the user's "fully typed should be a property of the package" | `experiments/implementation/whole/README.md` (E-986, branch `whole`) |
+| 902, 903 | **`@trait_module check = bounds`** names the check a module's strict mode means; where the library is compiled without it, the module is an ordinary trait module. **A struct's parameter that no field mentions may be `Any`** in a declared type (`Table{Any}`). On branch `whole`. | mine (the whole builder) | `experiments/implementation/whole/README.md` (E-986, branch `whole`) |
 
 ## 4. Recorded, waiting (no stage)
 
@@ -264,3 +267,11 @@
 | — | The raise rule reads a named builtin error (`FieldError`) as a raise on purpose; "a builtin's own error is not yet" holds only where the exception type is `Any`. A `:nothrow` effects override narrows the exception type to `Union{}` (`refine_exception_type`), so a callee so declared that raises reads as on purpose; only Base's code reaches it. | `writeup/reviews/2026-12-20-ne6.md` |
 | T-207 | The present check's record does not reach a frame given to a finalizer. | the same |
 | T-203 to T-206 | Rows the present check accepts and the bounds engine refuses (RS5, Q20, R2, R2B, R6). | the engine's design branches |
+| 905 | A method at `Column{Union{Missing,T}}` is "not yet" at an open column, so a loop that builds a column without its gaps is refused; `convert` of the whole column passes, at 31 → 40 MB for 10^6 rows. | `experiments/implementation/whole/README.md` (E-986, branch `whole`) |
+| 907 | A dependency checked in a session where its dependents are loaded, in one world: their kept verdicts are asked again without it, and a wrong "not yet" is kept for that world. Given to stage `keep`, whose mechanism it is. | `experiments/implementation/whole/README.md` (E-986, branch `whole`) |
+| 909 | Passing the check compiles nothing ahead: an image holds what the package's workload ran. Proposal: compile each checked entry at its concrete declared signatures while the image is written. It reaches 3 of the 24 instances that the session compiles of the three packages' code; 6 are of the ordinary layer, 15 of Base's display code. A list of all 24 brings the first look from 173 to 81 ms and `describe` from 193 to 3 ms. | `experiments/implementation/whole/README.md` (E-986, branch `whole`) |
+| 910 | A result whose type is computed (756): `select` and `dropmissing` left the checked module for the ordinary layer. The design is on paper: a declared result may call a `:foldable` function of the method's variables. It needs a mechanism of its own and a change of the compiler. | `experiments/implementation/whole/README.md` (E-986, branch `whole`) |
+| 911 | A package's own call at an argument typed `Type` is refused or "not yet": a recursion over types cannot be written. | `experiments/implementation/whole/README.md` (E-986, branch `whole`) |
+| 912 | An untyped `@nospecialize` helper passes the check and raises at its run in strict mode: the two disagree. 908 ends the second for a package that passed. | `experiments/implementation/whole/README.md` (E-986, branch `whole`) |
+| 913 | TraitMakie's `save` to a directory that does not exist returns the path and says nothing: Cairo's status is dropped. | `experiments/implementation/whole/README.md` (E-986, branch `whole`) |
+| 914 | With the bounds engine compiled in, 6 instances of `summarize` are dead right after loading; another holds for each. | `experiments/implementation/whole/README.md` (E-986, branch `whole`) |
