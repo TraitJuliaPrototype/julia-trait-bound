@@ -41,6 +41,11 @@ These numbers are the main session's. A criterion that is missed is written down
    - can a build and a check know a set's members without inferring in rounds;
    - what do the check, the session and the build each infer that another has inferred already;
    - what goes when one check engine is left of the two.
+   **Julia itself is in its scope, not only our changes to it** (the user, the same day: "This type of architecture check should not be limited to our own code, it should include Julia proper."). There it asks:
+   - which part of Julia's own design do we build around, where a change at the root would be smaller: a recursion judged by the frames above the call, caches of inferred code per owner, images that hold only what a workload ran, invalidation by edges, the compiler's own code compiled in a session;
+   - where does a session's and a build's time go in Julia proper (inference, LLVM, linking, loading, the prompt), by the profiles that exist and one new one where they do not say;
+   - what do Julia's developers plan or discuss for the same place, from their issues and pull requests.
+   A proposal for Julia proper says besides: what plain code sees of it (types, order of methods, speed), whether it stands without traits and so could go upstream, and what it costs to carry it to the next version of Julia. Plain code keeps v1.13.2's meaning; a change that breaks this goes to the user.
 7. The session again, by the same script, until the table is met; then `intro/` and `TRY.md` show it.
 
 ## How the other languages guide it
