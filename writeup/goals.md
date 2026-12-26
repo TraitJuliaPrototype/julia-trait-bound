@@ -64,7 +64,7 @@ Each standing rests on the rows of [the evidence](design/evidence.md) for its go
 Where one goal presses on another, or on the design, the tension is recorded, not resolved at the case.
 
 - **The home of an entry** is [the open issues §2](open-issues.md#2-tensions-between-the-goals): the rule, what it costs with its experiment, and a proposal.
-- **This table is the index** of the tensions that stand: each with the axes it sets against each other. A tension takes the next free `GT-n`: **GT-44**.
+- **This table is the index** of the tensions that stand: each with the axes it sets against each other. A tension takes the next free `GT-n`: **GT-45**.
 - **A tension that is decided and built** leaves this table. It is in [the open issues' ledger](../attic/writeup/record/issues-closed.md), with how it was decided.
 - **What each costs:** [the evidence](design/evidence.md#what-each-tension-costs).
 
@@ -88,6 +88,7 @@ Where one goal presses on another, or on the design, the tension is recorded, no
 | GT-39 | [The package check multiplies a package's precompile time](open-issues.md#gt-39-the-package-check-multiplies-a-packages-precompile-time) | G-6 against G-4, G-1 |
 | GT-41 | [A branch needs a `Bool`, against the porting path](open-issues.md#gt-41-a-branch-needs-a-bool-against-the-porting-path) | G-6 against G-7 |
 | GT-43 | [A build's process with the library's hooks costs the build up to twice its time](open-issues.md#gt-43-a-builds-process-with-the-librarys-hooks-costs-the-build-up-to-twice-its-time) | G-6 against G-4 |
+| GT-44 | [Julia's types name sets that no value has as its type, against traits over types that values have](open-issues.md#gt-44-julias-types-name-sets-that-no-value-has-as-its-type-against-traits-over-types-that-values-have) | G-6 against G-7, G-8 |
 
 ## 4. The synthesis
 
