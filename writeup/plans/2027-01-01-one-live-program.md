@@ -121,6 +121,12 @@ The user: "Queue the test, but only as informative. If the compiler hooks compos
 - **When:** after stage `result` is merged, since its test at the call is part of what the tools would read, and when an agent is free that no planned work needs.
 - **Size:** existing tools and scripts, one Sonnet agent. Depots in `/p/tmp`.
 
+**What it gave** (2027-01-01, `experiments/implementation/hooks/README.md`; findings 1274 to 1279):
+- **Every number that came out on trait code was right.** ForwardDiff, Enzyme, Mooncake and Symbolics work at known types, in a vector of a trait and through `compiled_for`, where the contract is declared in the number type.
+- **At a box two tools stop with an error:** Mooncake at any box whose call goes through a split table, Enzyme at a boxed `Callable`. Each lacks one rule for a runtime function of ours.
+- **Their load does not end the program's own compiled code.** It ends 11 to 48 methods of the library's checker.
+- **A generated function's body is not held to its declaration** (1276). That is the piece of §4 that is missing.
+
 ## 7. What is weak today
 
 - **The build's time:** the demonstration's binary takes 47 s, with 0 errors (E-1021, `experiments/implementation/ux2/README.md`). The cause is not known (finding 1233).
