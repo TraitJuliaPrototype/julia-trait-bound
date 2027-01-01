@@ -136,7 +136,7 @@ ODESolution: Success, 25 saved times from 0.0 to 24.0, 3 state variables
   at the end: [0.238301, 0.22818, 0.163746]
 ```
 
-**The idea: a library can take your function without being compiled again for it.** In plain Julia each new right-hand side is a new type, and the solver is compiled for it. Here the solver states what it needs from the function: which arguments it takes and what it returns. The solver's code is compiled once, with the package. Only `simulate`, `decay!` with a thin wrapper around it, and one small helper are compiled now: 3 functions, 0.12 s.
+**The idea: a library can take your function without being compiled again for it.** In plain Julia each function has a type of its own, and a solver written the usual way is compiled again for each right-hand side. Here the solver states what it needs from the function: which arguments it takes and what it returns. The solver's code is compiled once, with the package. Only `simulate`, `decay!` with a thin wrapper around it, and one small helper are compiled now: 3 functions, 0.12 s.
 
 The price is a call through a pointer at each step of the solver, some 25 ns. Where that matters, `ODEProblem(compiled_for(decay!), …)` compiles the solver for your function, as plain Julia does.
 
