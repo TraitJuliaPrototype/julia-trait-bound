@@ -1,18 +1,18 @@
 #!/bin/bash
 # Makes the archive that try/one-session.sh unpacks: Julia with the design's changes, the trait packages at their
-# heads, the registered packages they use, and every package's compiled image. It runs wherever it is unpacked.
+# heads, and the registered packages they use. It runs wherever it is unpacked. The packages' compiled images are not in it:
+# TraitWorld's names the folder it was made in, so one-session.sh makes them where they stay.
 #     try/pack.sh <installed Julia> <workspace> <output folder>
 # - <installed Julia>: what `make install` of julia `next` wrote, built with a Make.user that holds the release's
 #   CPU targets: JULIA_CPU_TARGET=generic;sandybridge,-xsaveopt,clone_all;haswell,-rdrnd,base(1);x86-64-v4,-rdrnd,base(1)
 #   A build writes its path into the images: build at a neutral one (`bwrap --dev-bind / / --bind <tree> /mnt`).
 # - <workspace>: the folder that holds the clones of the trait packages (writeup/setup.md).
-# Steps: fetch (needs the network, for packages and their artifacts), images (needs cores), archive; all, if STEP is empty.
+# Steps: fetch (needs the network, for packages and their artifacts), archive (needs cores); both, if STEP is empty.
 # It publishes nothing. The last line is the archive's size and SHA-256.
 set -euo pipefail
 H=$(cd "$(dirname "$0")" && pwd); JULIA=$(cd "$1" && pwd); ROOT=$(cd "$2" && pwd); mkdir -p "$3"; OUT=$(cd "$3" && pwd)
-STEP=${STEP:-fetch images archive}
+STEP=${STEP:-fetch archive}
 PACKAGES="TraitWorld TraitTables TraitCSV TraitMakie TraitDifferentialEquations"
-TARGETS='generic;sandybridge,-xsaveopt,clone_all;haswell,-rdrnd,base(1);x86-64-v4,-rdrnd,base(1)'
 T=$OUT/trait-julia; E=$T/depot/environments/v1.13
 unset JULIA_LOAD_PATH JULIA_PROJECT JULIA_PKG_OFFLINE
 export JULIA_DEPOT_PATH=$T/depot: JULIA_PKG_PRECOMPILE_AUTO=0
@@ -39,17 +39,6 @@ if [[ $STEP == *fetch* ]]; then
     cp "$H/env/Project.toml" "$H/env/Manifest.toml" "$E/"
     $J -e 'using Pkg; Pkg.instantiate()'
     rm -rf "$T/depot/registries" "$T/depot/logs" "$T/depot/clones" "$T/depot/scratchspaces"
-fi
-if [[ $STEP == *images* ]]; then
-    rm -rf "$T/depot/compiled"
-    # at a neutral path: an image names the folder of its sources
-    JULIA_DEPOT_PATH=/mnt/trait-julia/depot: JULIA_PKG_OFFLINE=true JULIA_CPU_TARGET=$TARGETS bwrap --dev-bind / / --bind "$OUT" /mnt --chdir /mnt \
-        /mnt/trait-julia/julia/bin/julia --startup-file=no -e 'using Pkg; Pkg.precompile(; timing = true)'
-    # (`Pkg.precompile` ends with 0 where a package failed: loading them shows it)
-    JULIA_DEPOT_PATH=/mnt/trait-julia/depot: bwrap --dev-bind / / --bind "$OUT" /mnt --chdir /mnt \
-        /mnt/trait-julia/julia/bin/julia --startup-file=no --compiled-modules=strict -e "using ${PACKAGES// /, }, Statistics"
-    rm -rf "$T/depot/logs"; find "$T/depot/compiled" -name '*.pidfile' -delete
-    ! grep -rlF "$OUT" "$T/depot" "$T/julia/lib/julia" || { echo "these files name $OUT"; exit 1; }
 fi
 if [[ $STEP == *archive* ]]; then
     A=trait-julia-$(sed -n 's/^julia next \(..........\).*/\1/p' "$T/VERSIONS")-linux-x86_64.tar.gz

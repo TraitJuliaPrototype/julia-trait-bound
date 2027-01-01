@@ -1,7 +1,7 @@
 # One session, from a CSV file to a program. Paste it into the prompt a paragraph at a time.
 # The comment above each paragraph says what to look at.
 
-# Load the packages. They come compiled: this is most of the wait before the first result.
+# Load the packages. They are compiled already: this is most of the wait before the first result.
 using TraitCSV, TraitTables, TraitMakie, TraitDifferentialEquations, TraitWorld, Statistics
 
 # 1. Load a CSV file. Under each column's name is its type; `conc` has gaps, so its cells are optional.

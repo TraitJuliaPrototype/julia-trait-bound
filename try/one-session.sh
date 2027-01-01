@@ -4,8 +4,8 @@
 #   play    types the session into a prompt for you, and shows each step with its time (the default)
 #   prompt  opens the prompt, for you to type; the session to follow is <folder>/session/session.jl
 #   setup   only sets up
-# It downloads one archive: Julia with the design's changes and the packages, compiled. Nothing is built from
-# source, nothing is written outside the folder, and deleting the folder removes all. Started again, it goes on
+# It downloads one archive, Julia with the design's changes and the packages, and compiles the packages once. Julia is not
+# built from source. Nothing is written outside the folder, and deleting the folder removes all. Started again, it goes on
 # where it stopped. ARCHIVE=<file> takes an archive that is already here.
 # Needs: Linux on x86-64 with glibc 2.34 or later (Ubuntu 22.04, Debian 12, Fedora 35, RHEL 9), curl, tar, gzip, sha256sum,
 # 3 GB of disk; a C compiler (`cc`) for the step that makes the program; a font for the plots' labels.
@@ -15,7 +15,7 @@ MODE=play; case "${!#}" in play|prompt|setup) MODE=${!#}; set -- "${@:1:$#-1}" ;
 DIR=${1:-$PWD/trait-julia}
 TAG=trait-julia-2027-01-01
 NAME=trait-julia-ad32c3a416-linux-x86_64.tar.gz
-SHA256=494eb337ee6a5b2362cffee41d67eba64151ab133138b059117607e0a71b483c
+SHA256=021bf5575edd308f11b46e69538d7bd590a1cf9090c59e735559f21b03fe7978
 URL=${URL:-https://github.com/TraitJuliaPrototype/julia/releases/download/$TAG/$NAME}
 say() { echo "== $*"; }
 stop() { echo "one-session.sh: $*" >&2; exit 1; }
@@ -54,6 +54,14 @@ export JULIA_DEPOT_PATH="$D/depot:" TMPDIR="$D/tmp" XDG_CACHE_HOME="$D/cache"
 exec "$D/julia/bin/julia" "$@"
 START
 chmod +x start
+
+if [ ! -e depot/.compiled ]; then
+    say "compiling the packages, once: one to three minutes (setup.log)"
+    ./start --startup-file=no -e 'using Pkg; Pkg.precompile()' > setup.log 2>&1 &&
+        ./start --startup-file=no --compiled-modules=strict -e 'using TraitCSV, TraitTables, TraitMakie, TraitDifferentialEquations, TraitWorld, Statistics' >> setup.log 2>&1 ||
+        { tail -40 setup.log; stop "the packages did not compile; the whole log is $DIR/setup.log"; }
+    touch depot/.compiled
+fi
 
 command -v "${CC:-cc}" > /dev/null || say "no C compiler (cc): the step that makes the program will fail. Install gcc, or write make_executable(main, \"decay\"; quick = true) there"
 [ -n "$(ls /usr/share/fonts "$HOME/.fonts" "$HOME/.local/share/fonts" 2> /dev/null)" ] || say "no fonts found: the plots will have no readable labels"
