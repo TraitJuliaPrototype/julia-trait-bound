@@ -35,8 +35,11 @@ if [[ $STEP == *fetch* ]]; then
 fi
 if [[ $STEP == *images* ]]; then
     rm -rf "$T/depot/compiled"
-    JULIA_PKG_OFFLINE=true JULIA_CPU_TARGET=$TARGETS $J -e 'using Pkg; Pkg.precompile(; timing = true)'
+    # at a neutral path: an image names the folder of its sources
+    JULIA_DEPOT_PATH=/mnt/trait-julia/depot: JULIA_PKG_OFFLINE=true JULIA_CPU_TARGET=$TARGETS bwrap --dev-bind / / --bind "$OUT" /mnt --chdir /mnt \
+        /mnt/trait-julia/julia/bin/julia --startup-file=no -e 'using Pkg; Pkg.precompile(; timing = true)'
     rm -rf "$T/depot/logs"; find "$T/depot/compiled" -name '*.pidfile' -delete
+    ! grep -rlF "$OUT" "$T/depot" "$T/julia/lib/julia" || { echo "these files name $OUT"; exit 1; }
     A=trait-julia-$(sed -n 's/^julia next \(..........\).*/\1/p' "$T/VERSIONS")-linux-x86_64.tar.gz
     (cd "$OUT" && tar --owner=0 --group=0 --numeric-owner -cf - trait-julia | $(command -v pigz || echo gzip) > "$A" && ls -l "$A" | awk '{print $5, "bytes"}' && sha256sum "$A" | tee "$A.sha256")
 fi

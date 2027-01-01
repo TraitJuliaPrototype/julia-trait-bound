@@ -15,8 +15,8 @@ MODE=play; case "${!#}" in play|prompt|setup) MODE=${!#}; set -- "${@:1:$#-1}" ;
 DIR=${1:-$PWD/trait-julia}
 TAG=trait-julia-2027-01-01
 NAME=trait-julia-ad32c3a416-linux-x86_64.tar.gz
-SHA256=0000
-URL=https://github.com/TraitJuliaPrototype/julia/releases/download/$TAG/$NAME
+SHA256=f784974c54377d1d8a27ff651b23971f58d69bee995abd17d38368a28205a37d
+URL=${URL:-https://github.com/TraitJuliaPrototype/julia/releases/download/$TAG/$NAME}
 say() { echo "== $*"; }
 stop() { echo "one-session.sh: $*" >&2; exit 1; }
 

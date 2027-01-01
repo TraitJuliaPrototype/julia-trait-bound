@@ -70,6 +70,7 @@ function play(session, times, cmd)
         printstyled('\n', note, '\n'; color = :cyan)
         isempty(code) && continue
         println("julia> ", replace(code, "\n" => "\n       "))
+        if code[1] in "?;]"; write(tty, code[1]); sleep(0.3); code = code[2:end]; end    # a mode's key is typed, not pasted
         write(tty, "\e[200~", code, "\e[201~")
         k = -1; while k != length(RAW); k = length(RAW); sleep(0.15); end
         n = length(RAW); a = time(); write(tty, "\r")
