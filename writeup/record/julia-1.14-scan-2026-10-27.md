@@ -103,3 +103,22 @@ No new kind of native-code caching in 1.14: an image keeps what it keeps in 1.13
 - precompilation: one thread budget shared with LLVM's threads (#61958); several packages precompiled in one session (#63185), in the background (#60943); fewer repeated cache checks (#63317); cache file names with Pkg's `environment_id` (#63268); instrumented images reusable (#62724);
 - smaller images and cheaper loads: no spare array capacity serialized (#63711), compressed debug sections (#63642), line tables only in release builds (#63937), fewer allocations while validating restored code (#63303); `+opt` builds about 10% faster at precompile and load;
 - for us: the edge-shape changes in the rebase table (#62709, #63689).
+
+## Addendum, 2027-01-01: the release notes as of rc2, and the soundness fix in `Type{T}`
+
+Read: the [release notes](https://docs.julialang.org/en/v1.14-dev/NEWS/), and upstream's commits in our clone of `master` (up to 2026-10-19). 1.14.0-rc2 is out since 2026-12-27; no final release. Nothing was run on 1.14.
+
+**The scan above was too short on one line:** "TraitWorld does not rely on `Type{X} <: DataType`" looked at one use. The fix is the visible part of a rework of `Type{T}`:
+- **`Type{T}` is a kind of its own** (26145852c4, #61915): `Type` is `TypeEq{T} where T`, no `DataType`. So `t isa DataType && t.name === Type.body.name` is false for `Type{Int}`: **no error, another branch.** TraitWorld's `src` has 65 lines with `Type.body.name`, 47 of them behind `isa DataType`; our lines in Julia's C that treat `Type` by its name or its parameter: 40.
+- **Identity has a type of its own** (e7fe47b022, #62001): `Core.TypeEgal{T}` holds exactly `T`, by `===`. The dispatch cache and inference use it where they used `Type{T}` to mean "this very type".
+- **The rule itself** (6604df474a, #62263): `Type{T} <: S` only where every `U == T` is an instance of `S`. `Type{Int} <: DataType` is false, `Type{Int} <: Union{DataType,UnionAll}` true.
+- **Subtyping keeps exact meets** (68b586a6b3, #61940): an internal `Intersect` in a variable's upper bound. Near to our `All{X, Y}`; to compare at a move.
+
+**What it says about our design.**
+- The hole is plain Julia's; traits do not widen it (E-1022, `experiments/implementation/jl114/`).
+- Upstream separated two questions that E-1017 separated too: "equal" and "the same type". Theirs has a type for each; ours has `==` (asks memberships) beside `same_type` and `isa Type{T}` (ask declared types). In 1.14 `Type{T}` is by definition every `U` with `U == T`; ours breaks that for `Union{X,S} == X`. An argument for `==` of types by declared types too (finding 1227).
+
+**Other items that are new to this scan and cost us at a move:**
+- **Lowering is JuliaLowering, in Julia** (#63890). Our 21 changed lines in `ast.scm` and `julia-syntax.scm` have to be written again there; `JULIA_USE_FLISP_LOWERING=1` keeps the old one for now.
+- **The option `--trim` is gone.** What it did is in `Compiler.collect_and_infer_code`, `Compiler.write_image!` and JuliaC.jl. `make_executable` calls `juliac --trim`, and our `verifytrim.jl` adds some 750 lines.
+- **Overwriting a method while precompiling is an error** (#65562), and the package is then not precompiled.
