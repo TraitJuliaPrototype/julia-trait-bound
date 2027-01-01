@@ -33,6 +33,7 @@
 
 | ID | What | Branch | Before its merge |
 |---|---|---|---|
+| 1284 | **Inference ends with an error at a declared result that is a union with a `where` inside,** as `Union{Nothing,Tuple{T,Int} where T<:Ty}` at a trait with a type for a member: "in typeassert, expected Type, got a value of type TypeVar". Brought by stage `result` and on `next` since c0a5a52726 (2027-01-02, 00:08). Found by `noread`'s check of the package Uncertain on the merged heads; none of the nine oracles has such a result. | julia `merge4` c3a58f5a86, gate n430 | the build and the checks of `merge4` |
 
 ## 2b. Merged
 
