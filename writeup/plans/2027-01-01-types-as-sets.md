@@ -25,9 +25,16 @@
 | L2 | **No question sees the spelling.** If `S ≡₀ S'`, every question answers the same for both. | the cause of the same hole: the rule asked for the kind of the type *as written* |
 | L3 | **Growth.** If `w ⊆ w'`, then `≤w ⊆ ≤w'`. So a "yes" ends only when something is taken away, and a "no" by any addition. Each recorded "no" needs an edge, and a removal must end each "yes". | findings 442, 470, 934 (removal); 426 (a "no" with no edge) |
 | L4 | **What outlives `w` asks `≤₀`,** or carries its worlds. | finding 1202; gate n408 |
-| L5 | **A type lies under its own wrapper.** `W{A}` can be made only where `A` met the bound of `W`, so `W{A} ≤₀ W`, whichever relation the bound was met by. Rust calls this *implied bounds*. | finding 1228; stage `wrap` |
+| L5 | **A type lies under its own wrapper.** `W{A}` can be made only where `A` met the bound of `W`, so `W{A} ≤₀ W`, whichever relation the bound was met by. Rust calls this *implied bounds*. | finding 1228, repaired by stage `wrap`; what is left is 1273 |
 | L6 | **One equivalence** serves `==`, `hash`, `Type{T}`, type parameters and the keys of dispatch. | finding 1227: `==` at the top level uses `≡w`, all others `≡₀` |
 | L7 | **A join is an upper bound and does not depend on `w`.** | the rule of finding 1200, which holds; before it, 1164 and 1203 |
+
+**What the checker says** (E-1024, 2027-01-01; `experiments/tools/laws/`, 219 and 113 million questions at random worlds on two builds). It asks a build each law, makes each violation small, and asks v1.13.2 whether it is plain Julia's. On `next` it finds ten new rules of faults (1247 to 1256) and nothing that they do not explain. It corrects the laws above:
+- **The aim is "nothing beyond plain Julia's".** v1.13.2 itself breaks transitivity, L5, L6 (equal types with two hashes) and L7 (a join that is not above both), each at types with a variable whose bound is not written (1320).
+- **L2 is too strong.** `===`, `typeof(T)` and `T isa UnionAll` see the spelling, and may. It holds for which values a type has, and for its place in `<:`.
+- **L2 and the bounds of a variable contradict each other** (1248). `Vector{X}` and `Vector{T} where X<:T<:X` are one type, but the bounds ask memberships and a parameter does not, so the second takes `Vector{Union{X,Int}}`. *Proposal:* a variable whose two bounds are one type stands for that type alone.
+- **L3, growth, holds for `<:` and `isa`, not for dispatch:** a new membership can make a call ambiguous.
+- **L5 and transitivity together ask for more than stage `wrap` gives** (1273).
 
 **Why a join cannot do better.** With `S` and `D` both in the traits `X` and `Y`, and unions set aside, `X` and `Y` are both upper bounds, and neither is below the other. There is no least one to choose. An intersection `All{X, Y}` would be one, but it changes with every membership loaded (L7). So the join goes to the declared tree, and that is often `Any`.
 
@@ -43,7 +50,7 @@
 ## 3. Finding 1227: `==` of types
 
 **Proposal: `==` of types asks `≡₀` everywhere.**
-- It follows from L6. `Union{X,S} == X` is then false, as the hashes, `Type{X}` and a type parameter say already.
+- It follows from L6 (which v1.13.2 breaks elsewhere, 1320, but not here). `Union{X,S} == X` is then false, as the hashes, `Type{X}` and a type parameter say already.
 - "Each is a subtype of the other" stays what it is, and can be asked: `A <: B && B <: A`.
 - It agrees with Julia 1.14, where `Type{T}` is by definition every type `==` to `T`.
 - **Cost:** one assertion of gate n45 ("at the top a membership counts"). Plain code sees nothing: without a trait the two equivalences are one.
