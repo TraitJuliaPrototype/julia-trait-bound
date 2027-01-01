@@ -75,7 +75,8 @@
 **The question is what the variable ranges over.** For a trait `X`, Julia's `T <: X` says `⟦T⟧ ⊆ ⟦X⟧`, a *subset*. Rust's `T: X` says that `T` is *one of the types* in `X`. A union of two members passes the first and not the second.
 
 **When the difference does not matter.** Call `Self` *alone* in an operation if it is the type of one plain argument, or the plain result, and appears nowhere else.
-- If `Self` is alone in every operation of `X`, a union of members has all of `X`'s operations: each value brings its own. The same holds for a box of `X`.
+- If `Self` is alone in every operation of `X`, a union of members has all of `X`'s operations: each value brings its own.
+- **Two limits, found by the model in Lean** (E-1027). *A box:* a plain result `Self` is not safe there. The operation gives the object and not a box, so `f(x::T) where {T<:Again} = Vec(again(x), x)` raises (1264). *A member that holds a union:* `Vec{Union{M,S}}` is one type and a member of `Col` by `Vec{T} where T`, and the member's own method may need two values of one type (1181).
 - It is not alone in `+(::Self, ::Self)`, `push!(::Vector{Self}, ::Self)`, `zero(::Type{Self})`, or a result `Vector{Self}`. There a union may lack the method.
 - **So the trait's declaration tells whether the question arises, and 1182 and 1184 are the same question as 1181.** Rust's rule for which traits allow `dyn` is of this kind.
 - **What the criterion does not cover:** code that makes a type from a value (`w = [v[1]]`, `Dict(x => 0)`), also with no trait at all (1162).
@@ -91,13 +92,15 @@
 
 It names the missing cases, and a check can count them. It does not choose between B, C and D. It does speak for a rule both can keep: *unions for values, a sum type where a type variable needs one type.* It is silent on mutation, on worlds and on subtyping between the parts.
 
+**What the model in Lean says about the choice** (E-1027, 2027-01-01): E3 is false under each option as worded, and each but today's can be repaired. The comparison, and what it changes in my proposal, is in [the note on unions](2026-12-26-unions.md) §8.
+
 **What is left to decide.** The laws do not choose the quantifier. They say what each choice gives:
 
 | | E3 holds |
 |---|---|
 | `T` is one type always (option C of [the note on unions](2026-12-26-unions.md)) | for every checked method |
 | `T` is open, checked where a call is mixed (B) | never by the signature alone; each mixed call is checked |
-| both, and the author writes which (D) | where `@enforce_concrete_only T` is written, and for traits in which `Self` is alone |
+| both, and the author writes which (D) | where `@enforce_concrete_only T` is written, if it keeps out every type that holds a union (1265). Not for traits in which `Self` is alone: the two limits above |
 
 The criterion makes D cheaper than that note says: the annotation is needed only where `Self` is not alone, or where the code makes types from values. The checker could say so at the definition. How many methods of the ports that leaves is not counted.
 

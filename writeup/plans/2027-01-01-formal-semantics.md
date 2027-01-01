@@ -1,6 +1,6 @@
 # A formal semantics of a small core
 
-**Status:** adopted, 2027-01-01. The user: "Can we aim for a formalization of the semantics?"; "Yes please." to the plan below in short. It runs beside [the one session](2026-12-24-one-session.md), not ahead of it. Work item W-200, experiment E-1027.
+**Status:** adopted, 2027-01-01. The user: "Can we aim for a formalization of the semantics?"; "Yes please." to the plan below in short. It runs beside [the one session](2026-12-24-one-session.md), not ahead of it. Work item W-200, experiment E-1027. **Step 1 is done** (2027-01-01, `experiments/formal/README.md`): the core runs (790 lines), S4 is false under each option as worded, and B, C and D have a repair without a counterexample up to the sizes searched. Next: step 2, the comparison with the build by random programs.
 
 **In short:**
 - A small model of the language that runs, in Lean; then the same random programs in the model and in the build; then proofs of four statements, checked by machine.
