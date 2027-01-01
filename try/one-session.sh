@@ -45,13 +45,15 @@ if [ ! -e depot/.unpacked ]; then
 fi
 mkdir -p session tmp cache/fontconfig          # (without its folder the font library writes one cache to the home folder)
 for f in "$H"/session/*; do [ -e "session/${f##*/}" ] || cp "$f" session/; done
-# `start` opens this Julia with its own packages, caches and temporary files, from any folder
-cat > start <<'START'
+# `start` opens this Julia with its own packages, caches and temporary files, from any folder. It compiles packages for every
+# processor this Julia runs on, not for this machine's alone: `bundle = true` makes a program for all of them, from these images
+TARGETS=$(JULIA_DEPOT_PATH=$DIR/depot: julia/bin/julia --startup-file=no -e 'print(Sys.sysimage_target())') || stop "this Julia does not start here"
+cat > start <<START
 #!/bin/sh
-D=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+D=\$(cd "\$(dirname "\$(readlink -f "\$0")")" && pwd)
 unset JULIA_PROJECT JULIA_LOAD_PATH
-export JULIA_DEPOT_PATH="$D/depot:" TMPDIR="$D/tmp" XDG_CACHE_HOME="$D/cache"
-exec "$D/julia/bin/julia" "$@"
+export JULIA_DEPOT_PATH="\$D/depot:" TMPDIR="\$D/tmp" XDG_CACHE_HOME="\$D/cache" JULIA_CPU_TARGET="$TARGETS"
+exec "\$D/julia/bin/julia" "\$@"
 START
 chmod +x start
 
