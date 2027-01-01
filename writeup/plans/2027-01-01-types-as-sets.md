@@ -81,6 +81,16 @@
 - **What the criterion does not cover:** code that makes a type from a value (`w = [v[1]]`, `Dict(x => 0)`), also with no trait at all (1162).
 - It is not finding 1149, which asked whether the operations have a method at the union and was wrong at `zero(Union{Int,Float64})`. This one reads the declaration only, and `zero(::Type{Self})` fails it.
 
+**Why the criterion holds: sums and products** (the user, 2027-01-01: "is the whole algebra of types with unions, structs and enums as sum and product types stuff relevant here?"). A struct or a tuple is a product, `A × B`. An enum is a sum, `A + B`: one of the two, and which one is kept.
+- **A function out of a sum is a function for each part.** So an operation with one plain `Self` has, at `A + B`, just the methods that the members bring.
+- **Two places of `Self` make products of sums:** `(A + B) × (A + B) = A×A + A×B + B×A + B×B`. The members bring the first and the last. The two in the middle are the `MethodError`s of 1118 and 1181. With `n` parts and `k` places there are `n^k` cases, and the members bring `n`.
+- **Tuples distribute over a union, vectors do not:** `Tuple{Union{A,B}}` is `Union{Tuple{A},Tuple{B}}`, and `Vector{Union{A,B}}` is no union of vectors. So `Self` inside a `Vector` is not alone.
+- **Julia's `Union` is not a sum. It merges equal parts.** A union of different concrete types is as good as one, since each value knows its type. But `Union{Missing,T}` at `T = Union{Missing,Int}` is `Union{Missing,Int}`, and one level is lost; an `Option{Option{Int}}` keeps both. So in generic code `Union{Missing,T}` does not mean "missing, or a `T`" for every `T`.
+- **`OneOf{U}` and `Option{T}` are sums that are one type.** The membership check at `OneOf{Union{A,B}}` asks for all four cases (1211).
+- **A box of a trait is a sum over its members, and an open one:** every membership adds a part. A closed build closes it, which is why it can branch over the parts. A generic method is the product: one function for each member. E3 says that no factor is missing.
+
+It names the missing cases, and a check can count them. It does not choose between B, C and D. It does speak for a rule both can keep: *unions for values, a sum type where a type variable needs one type.* It is silent on mutation, on worlds and on subtyping between the parts.
+
 **What is left to decide.** The laws do not choose the quantifier. They say what each choice gives:
 
 | | E3 holds |
