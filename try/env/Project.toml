@@ -1,0 +1,14 @@
+[deps]
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+TraitCSV = "e712023c-2e26-4d3a-87f2-b4bc91f10df5"
+TraitDifferentialEquations = "fc9886c1-0241-47c4-acfc-eaf7404dec9a"
+TraitMakie = "46a11cac-d2c9-498a-a901-1fb9b8611426"
+TraitTables = "948581bb-3251-4b70-b92e-dfd8fc23d030"
+TraitWorld = "7a3c1e52-9b4d-4f6e-8a21-5d0c3b9e7f14"
+
+[sources]
+TraitCSV = {path = "../../dev/TraitCSV"}
+TraitDifferentialEquations = {path = "../../dev/TraitDifferentialEquations"}
+TraitMakie = {path = "../../dev/TraitMakie"}
+TraitTables = {path = "../../dev/TraitTables"}
+TraitWorld = {path = "../../dev/TraitWorld"}
