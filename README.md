@@ -28,8 +28,8 @@ Where each stands, with what supports it and what is weakest: [the goals](writeu
 
 | You are | Read |
 |---|---|
-| trying it | [`TRY.md`](TRY.md): one script downloads the changed Julia and runs a data session with pandas, plain Julia and the trait forks |
-| a Julia programmer | [Traits for Julia](writeup/intro/traits-for-julia.md), then [Traits by example](writeup/intro/traits-by-example.md), [Porting to traits](writeup/intro/porting.md) and [the results](writeup/intro/results.md) |
+| trying it | [`TRY.md`](TRY.md): one script sets up the changed Julia and plays one session, from a CSV file to a program |
+| a Julia programmer | [One session, step by step](writeup/intro/one-session.md), then [Traits for Julia](writeup/intro/traits-for-julia.md), then [Traits by example](writeup/intro/traits-by-example.md), [Porting to traits](writeup/intro/porting.md) and [the results](writeup/intro/results.md) |
 | a core developer | [the goals](writeup/goals.md) and [the state](writeup/state.md); the four references below; [the rationale](writeup/design.md) and [the proofs](writeup/design/proofs.md); then [the evidence](writeup/design/evidence.md), [Julia's changes](writeup/design/julia-changes.md), [other languages](writeup/design/other-languages.md), [the alternatives](writeup/design/alternatives.md), [the lessons](writeup/design/lessons.md) and [the open issues](writeup/open-issues.md) |
 | an agent | [`CLAUDE.md`](CLAUDE.md), then [the record's index](writeup/record/INDEX.md) |
 

@@ -50,6 +50,7 @@ nav:
   - Home: README.md
   - Development setup: writeup/setup.md
   - For programmers:
+      - One session, step by step: writeup/intro/one-session.md
       - Traits for Julia: writeup/intro/traits-for-julia.md
       - Traits by example: writeup/intro/traits-by-example.md
       - Porting to traits: writeup/intro/porting.md

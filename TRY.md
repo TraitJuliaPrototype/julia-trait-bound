@@ -1,70 +1,127 @@
 # Try it
 
-One script downloads Julia with the design's changes and runs the same interactive data session four ways, each in fresh processes:
+One session: load a CSV file with gaps, look at it, fit a model, simulate it, plot both, change the model, and make a program of it that runs on other files. You type it into a prompt, or let a script type it for you.
 
-| Setting | What runs |
-|---|---|
-| `py` | Python with pandas |
-| `up-stock` | plain Julia 1.13.2 with upstream CSV.jl and DataFrames.jl |
-| `up-all` | Julia with the design's changes, with the same upstream packages as they are, under `--compile-by-facts=all` |
-| `fk-patched` | Julia with the design's changes, with the trait forks of CSV.jl, DataFrames.jl and Tables.jl |
+## What you need
 
-The forks keep the packages' API, so the session is the same file in both Julia settings. It is typed into a REPL one input at a time, as a person would type it ([`forks/scripts/session.jl`](https://github.com/TraitJuliaPrototype/forks/blob/unified/scripts/session.jl)):
-- read a CSV file of 10,000 rows, show it, describe it;
-- filter, sort, group and combine;
-- apply a user function, join a second file, add a column, write;
-- then the same steps on other files.
+- Linux on x86-64 with glibc 2.34 or later: Ubuntu 22.04, Debian 12, Fedora 35, RHEL 9, or newer.
+- `git`, `curl`, `tar`, and 3 GB of free disk.
+- A C compiler (`cc`, from gcc or clang) for the step that makes the program.
+- Any font, for the plots' labels.
 
-Python runs the same steps ([`forks/scripts/session.py`](https://github.com/TraitJuliaPrototype/forks/blob/unified/scripts/session.py)).
+Julia is not built from source, and nothing is written outside the folder you name.
 
-## Run it
-
-You need Linux on x86-64 with git, curl and `script` (util-linux), plus [juliaup](https://julialang.org/install/) for plain Julia 1.13.2. [uv](https://github.com/astral-sh/uv) is optional, for the Python baseline. Nothing is compiled from source.
+## One command
 
 ```sh
-git clone https://github.com/TraitJuliaPrototype/julia-trait-bound
-julia-trait-bound/try/try.sh ~/trait-julia
+git clone --depth 1 https://github.com/TraitJuliaPrototype/julia-trait-bound
+julia-trait-bound/try/one-session.sh ~/trait-julia
 ```
 
-The script:
-1. clones the library TraitWorld and the forks side by side;
-2. downloads Julia with the design's changes, a binary of the julia repository's release `trait-julia-2026-12-06` (413 MB), checks it against its SHA-256 and unpacks it into `julia-bin`;
-3. installs plain Julia 1.13.2 with juliaup, and pandas with uv;
-4. precompiles each environment with the Julia that runs it;
-5. runs the session once per setting to warm the file cache, then three times per setting, and prints the minimum and median seconds of each step.
+It downloads one archive of 476 MB (Julia with the design's changes, and the packages), unpacks it into `~/trait-julia`, compiles the packages once, types the session into a real prompt and shows each step with its time. After the download it takes about three minutes. Started again, it goes on where it stopped. To remove everything, delete the folder.
 
-These environment variables adjust it:
+## What you will see
 
-| Variable | Effect |
-|---|---|
-| `RUNS` | runs per setting |
-| `PATCHED` | a Julia with the changes already at hand: no download |
-| `BUILD=1` | build Julia with the changes from source (branch `next`) in place of the download: Julia's build tools, about half an hour to an hour |
-| `JOBS` | parallel jobs for that build |
-| `PLAIN` | a Julia 1.13.2 binary |
-| `PYENV` | a Python environment with pandas and matplotlib |
+The session is [`try/session/session.jl`](try/session/session.jl). Parts of it, with the output and the times of one run (8 cores of an AMD EPYC 9554, shared with other work; julia `next` ad32c3a416, 2027-01-01):
 
-## What to look for
+```
+# 1. Load a CSV file. Under each column's name is its type; `conc` has gaps, so its cells are optional.
+julia> t = TraitCSV.read("visit1.csv")
+1000×3 Table
+group   hour  conc           
+String  Int   Option{Float64}
+low     18    0.4672         
+medium  24    0.1943         
+high    12    missing        
+…
+  (0.11 s)
 
-- `wall`: the whole session, from the process's start to its exit.
-- `session (no imports)`: the steps after `using`. This is where plain Julia compiles each operation the first time it meets it, and where the forks' code, compiled by facts and kept in their package images, is used as it is.
+# Solve it.
+julia> sol = simulate(fits)
+ODESolution: Success, 25 saved times from 0.0 to 24.0, 3 state variables
+  10 steps, 62 calls of the right-hand side
+  at the end: [0.238301, 0.22818, 0.163746]
+  (0.12 s)
 
-One run on a shared machine, as a sample:
+# 7. Change the model: the decay saturates at high concentrations.
+julia> function decay!(du, u, p, t)
+           @. du = -p * u / (1 + u / 20)
+       end
 
-| Setting | Wall | Session (no imports) |
-|---|---|---|
-| pandas | 1.19 s | 0.32 s |
-| trait forks | 3.11 s | 0.75 s |
-| plain Julia | 13.9 s | 12.4 s |
+# Solve again. Only what depends on `decay!` is compiled again.
+julia> sol = simulate(fits)
+…
+  (0.15 s)
 
-The build was `next` 7fdfa7e0f8 (2026-12-05). The setting `up-all`, the same upstream packages under `--compile-by-facts=all`, took 8.2–8.3 s and 6.6 s on `next` 6555e72160, against plain Julia's 13.8 s and 12.2 s, in another run (E-553). The current numbers, with the runs and the machine's load, are in [the evidence](writeup/design/evidence.md).
+# 9. Make the program, from what you typed. This takes about a minute: the whole program is checked and compiled.
+julia> make_executable(main, "decay")
+…
+  (47.23 s)
+
+# 10. Run the program on another file. It starts no Julia.
+julia> run(`./decay visit2.csv`)
+low: c0 = 2.314, k = 0.078, after a day 0.392
+high: c0 = 10.9, k = 0.1392, after a day 0.644
+medium: c0 = 4.639, k = 0.1492, after a day 0.162
+  (0.23 s)
+
+# A file with a column missing: one line that says which.
+julia> run(ignorestatus(`./decay wrong-column.csv`))
+ERROR: wrong-column.csv: no column conc; the columns are group, hour, concentration
+```
+
+The other 27 inputs take 3.3 s together, with the start of Julia.
+
+What to look for:
+- **The wait.** The packages load in about a second. No step after that takes more than half a second, but for the program.
+- **The change.** After `decay!` is written again, only what depends on it is compiled again. The plot compiles nothing.
+- **The program.** It is made from what you typed. There is no build script and no second version of the code. It has no compiler in it, and it starts in less than a tenth of a second.
+- **The errors.** A file that does not fit gives one line that names the column, or the line and the cell.
+
+The plots, `hist.png` and `fit.png`, and the program, `decay`, are in `~/trait-julia/session`. At the end of the session the plots show the second file, for the program writes them too. A walk through the session, with what happens at each step and why: [One session](writeup/intro/one-session.md).
+
+## By hand
+
+```sh
+julia-trait-bound/try/one-session.sh ~/trait-julia prompt
+```
+
+This opens the prompt in `~/trait-julia/session`. Paste `session.jl` a paragraph at a time; the comment above each says what to look at. Then change things, or put a CSV file of your own there. `~/trait-julia/start` opens the same Julia from any folder, with the same packages.
+
+## What does not work yet
+
+- **The packages are small.** TraitTables, TraitCSV, TraitMakie and TraitDifferentialEquations show the design. They have a fraction of what DataFrames, CSV, Makie and DifferentialEquations offer, and a call they lack is a `MethodError`.
+- **Making the program takes the better part of a minute,** each time. For the work in between, `make_executable(main, "decay"; quick = true)` takes seconds and gives a larger, slower program.
+- **A program must state the schema:** read a file with its struct, `TraitCSV.read(path, Visit)`. Without it the columns' types are not known, and most of what a program does with them is refused. The message does not yet say what to write.
+- **A column with gaps does not join one without:** `vcat` of the two is a `Vector{Any}`.
+- **Some messages are for the library's developers:** "given 3 calls read from Julia's code", and the warning about internal bindings that `?TraitCSV.read` prints.
+- **The program runs on this machine, with this folder.** `make_executable(main, "decay"; bundle = true)` writes a folder that runs elsewhere. Without a `HOME` it prints warnings about a font cache.
+
+## The comparison with DataFrames and pandas (December 2026)
+
+A second script, [`try/try.sh`](try/try.sh), runs one table session four ways, each in fresh processes: read a CSV file of 10,000 rows, show, describe, filter, sort, group, combine, join and write. It shows what the design gives packages that keep their API. Its build is julia `next` cb2b43514a (2026-12-06), which it downloads as a release of its own (413 MB); it also needs [juliaup](https://julialang.org/install/) and, for Python, [uv](https://github.com/astral-sh/uv).
+
+```sh
+julia-trait-bound/try/try.sh ~/trait-julia-tables
+```
+
+One run on a shared machine (julia `next` 7fdfa7e0f8, 2026-12-05), as a sample:
+
+| Setting | What runs | The whole session | Without the imports |
+|---|---|---|---|
+| `py` | pandas | 1.19 s | 0.32 s |
+| `fk-patched` | the ports of CSV.jl, DataFrames.jl and Tables.jl to traits | 3.11 s | 0.75 s |
+| `up-all` | the packages as they are, compiled by facts (`--compile-by-facts=all`; another run, `next` 6555e72160, E-553) | 8.2–8.3 s | 6.6 s |
+| `up-stock` | the packages as they are, on plain Julia 1.13.2 | 13.9 s | 12.4 s |
+
+What the script does, and the variables that adjust it, are at its top. The numbers, with the runs and the machine's load, are in [the evidence](writeup/design/evidence.md).
 
 ## Try it on your own packages
 
-The setting `all` compiles everything but the compiler by facts: Base, the standard libraries, your packages and the code you type, as they are. Start the Julia the script downloaded with it:
+The setting `all` compiles everything but the compiler by facts: Base, the standard libraries, your packages and the code you type, as they are. Start the Julia of either script with it:
 
 ```sh
-~/trait-julia/julia-bin/bin/julia --compile-by-facts=all --project=path/to/your/env
+~/trait-julia/start --compile-by-facts=all --project=path/to/your/env
 ```
 
 (`JULIA_COMPILE_BY_FACTS=1` does the same.) What happens:
@@ -85,4 +142,4 @@ The current numbers for the setting are in [the evidence](writeup/design/evidenc
 
 - **Why it is faster:** [the introduction](writeup/intro/traits-for-julia.md) and [the design](writeup/design.md).
 - **Writing trait code:** [traits by example](writeup/intro/traits-by-example.md), whose examples run in `experiments/docs-examples/`.
-- **The other demonstrators:** the ODE solver (TraitDifferentialEquations), the plotting library (TraitMakie), and the CSV-to-report task (TraitReport). Each has a README with the commands; the full setup is [`writeup/setup.md`](writeup/setup.md).
+- **The demonstrators:** the ODE solver (TraitDifferentialEquations), the plotting library (TraitMakie), and the CSV-to-report task (TraitReport). Each has a README with the commands; the full setup is [`writeup/setup.md`](writeup/setup.md).
