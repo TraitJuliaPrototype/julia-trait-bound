@@ -18,7 +18,7 @@ git clone --depth 1 https://github.com/TraitJuliaPrototype/julia-trait-bound
 julia-trait-bound/try/one-session.sh ~/trait-julia
 ```
 
-It downloads one archive of 476 MB (Julia with the design's changes, and the packages), unpacks it into `~/trait-julia`, compiles the packages once, types the session into a real prompt and shows each step with its time. After the download it takes about three minutes. Started again, it goes on where it stopped. To remove everything, delete the folder.
+It downloads one archive of 476 MB (Julia with the design's changes, and the packages), unpacks it into `~/trait-julia`, compiles the packages once, types the session into a real prompt and shows each step with its time. After the download it takes three to four minutes. Started again, it goes on where it stopped. To remove everything, delete the folder.
 
 ## What you will see
 
@@ -56,14 +56,14 @@ julia> sol = simulate(fits)
 # 9. Make the program, from what you typed. This takes about a minute: the whole program is checked and compiled.
 julia> make_executable(main, "decay")
 …
-  (47.23 s)
+  (47.18 s)
 
 # 10. Run the program on another file. It starts no Julia.
 julia> run(`./decay visit2.csv`)
 low: c0 = 2.314, k = 0.078, after a day 0.392
 high: c0 = 10.9, k = 0.1392, after a day 0.644
 medium: c0 = 4.639, k = 0.1492, after a day 0.162
-  (0.23 s)
+  (0.24 s)
 
 # A file with a column missing: one line that says which.
 julia> run(ignorestatus(`./decay wrong-column.csv`))
@@ -95,7 +95,7 @@ This opens the prompt in `~/trait-julia/session`. Paste `session.jl` a paragraph
 - **A program that works on a column's values must state the schema:** `TraitCSV.read(path, Visit)`. Without the struct it is refused, and the message does not yet say that this is what to write.
 - **A column with gaps does not join one without:** `vcat` of the two is a `Vector{Any}`.
 - **Some messages are for the library's developers:** "given 3 calls read from Julia's code", and the warning about internal bindings that `?TraitCSV.read` prints.
-- **The program runs on this machine, with this folder.** `make_executable(main, "decay"; bundle = true)` writes a folder that runs elsewhere. Without a `HOME` it prints warnings about a font cache.
+- **The program runs on this machine, with this folder.** `make_executable(main, "decay-app"; bundle = true)` writes a folder of 92 MB that runs on any x86-64 Linux with glibc 2.34 or later, without Julia. Without a `HOME` its program prints warnings about a font cache.
 
 ## The comparison with DataFrames and pandas (December 2026)
 

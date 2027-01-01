@@ -101,7 +101,7 @@ julia> save("hist.png", histogram(d; bins = 30))
 
 After `dropmissing` the cells of `conc` are plain `Float64`, and the table's type says so.
 
-**The idea: the plotting library does not know tables, and the table library does not know plots.** `hist` takes any type that belongs to its trait `Sample`, and a vector of `Float64` does. The code that draws was compiled with the package: the first histogram of the session takes 0.03 s.
+**The idea: the plotting library does not know tables, and the table library does not know plots.** `hist` takes any type that belongs to its trait `Sample`, and a vector of `Float64` does. The code that draws was compiled with the package: the first histogram of the session takes 0.04 s.
 
 ## 5. A fit, in ordinary Julia
 
@@ -218,7 +218,7 @@ ERROR: BuildError: main(::Vector{String}) is not fully typed: a build refuses 8 
 
 What `decay` is:
 - a file of 10 MB with no compiler in it, which starts in less than a tenth of a second;
-- bound to this folder: it uses Julia's runtime library and the drawing library from there. `make_executable(main, "decay"; bundle = true)` writes a folder that holds all of it and runs on another machine.
+- bound to this folder: it uses Julia's runtime library and the drawing library from there. `make_executable(main, "decay-app"; bundle = true)` writes a folder that holds all of it, 92 MB, and runs on another Linux machine without Julia.
 
 ## 10. Other files
 

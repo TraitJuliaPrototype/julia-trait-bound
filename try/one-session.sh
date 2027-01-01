@@ -58,7 +58,7 @@ START
 chmod +x start
 
 if [ ! -e depot/.compiled ]; then
-    say "compiling the packages, once: one to three minutes (setup.log)"
+    say "compiling the packages, once: two to three minutes (setup.log)"
     JULIA_PKG_OFFLINE=true ./start --startup-file=no -e 'using Pkg; Pkg.precompile()' > setup.log 2>&1 &&
         ./start --startup-file=no --compiled-modules=strict -e 'using TraitCSV, TraitTables, TraitMakie, TraitDifferentialEquations, TraitWorld, Statistics' >> setup.log 2>&1 ||
         { tail -40 setup.log; stop "the packages did not compile; the whole log is $DIR/setup.log"; }
