@@ -22,6 +22,9 @@ if [[ $STEP == *fetch* ]]; then
     rm -rf "$T"; mkdir -p "$T/depot/dev" "$E"
     cp -a "$JULIA" "$T/julia"
     rm -rf "$T/julia/share/doc/julia/html"                       # the manual is online
+    # `make install` leaves out the script that `make_executable` builds with, and TraitWorld's image reads it when it is
+    # made: without it the packages' check refuses what a build would take, and no program can be made
+    mkdir -p "$T/julia/share/julia/juliac"; (cd "$T/julia/share/julia/test/trimming" && cp juliac-*.jl abi_export.jl "$T/julia/share/julia/juliac/")
     {   echo "julia next $("$T/julia/bin/julia" --startup-file=no -e 'print(Base.GIT_VERSION_INFO.commit)')"
         for p in $PACKAGES; do
             echo "$p $(git -C "$ROOT/$p" rev-parse --abbrev-ref HEAD) $(git -C "$ROOT/$p" rev-parse HEAD)"
@@ -38,6 +41,9 @@ if [[ $STEP == *images* ]]; then
     # at a neutral path: an image names the folder of its sources
     JULIA_DEPOT_PATH=/mnt/trait-julia/depot: JULIA_PKG_OFFLINE=true JULIA_CPU_TARGET=$TARGETS bwrap --dev-bind / / --bind "$OUT" /mnt --chdir /mnt \
         /mnt/trait-julia/julia/bin/julia --startup-file=no -e 'using Pkg; Pkg.precompile(; timing = true)'
+    # (`Pkg.precompile` ends with 0 where a package failed: loading them shows it)
+    JULIA_DEPOT_PATH=/mnt/trait-julia/depot: bwrap --dev-bind / / --bind "$OUT" /mnt --chdir /mnt \
+        /mnt/trait-julia/julia/bin/julia --startup-file=no --compiled-modules=strict -e "using ${PACKAGES// /, }, Statistics"
     rm -rf "$T/depot/logs"; find "$T/depot/compiled" -name '*.pidfile' -delete
     ! grep -rlF "$OUT" "$T/depot" "$T/julia/lib/julia" || { echo "these files name $OUT"; exit 1; }
     A=trait-julia-$(sed -n 's/^julia next \(..........\).*/\1/p' "$T/VERSIONS")-linux-x86_64.tar.gz

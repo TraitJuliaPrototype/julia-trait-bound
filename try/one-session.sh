@@ -8,7 +8,7 @@
 # source, nothing is written outside the folder, and deleting the folder removes all. Started again, it goes on
 # where it stopped. ARCHIVE=<file> takes an archive that is already here.
 # Needs: Linux on x86-64 with glibc 2.34 or later (Ubuntu 22.04, Debian 12, Fedora 35, RHEL 9), curl, tar, gzip, sha256sum,
-# 4 GB of disk; a C compiler (`cc`) for the step that makes the program; a font for the plots' labels.
+# 3 GB of disk; a C compiler (`cc`) for the step that makes the program; a font for the plots' labels.
 set -euo pipefail
 H=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 MODE=play; case "${!#}" in play|prompt|setup) MODE=${!#}; set -- "${@:1:$#-1}" ;; esac
@@ -27,13 +27,13 @@ for c in tar gzip sha256sum; do command -v $c > /dev/null || stop "needs $c"; do
 mkdir -p "$DIR"; DIR=$(cd "$DIR" && pwd); cd "$DIR"
 
 if [ ! -e depot/.unpacked ]; then
-    [ "$(df -Pk . | awk 'NR == 2 {print $4}')" -gt 4000000 ] || stop "needs 4 GB of free disk in $DIR"
+    [ "$(df -Pk . | awk 'NR == 2 {print $4}')" -gt 3000000 ] || stop "needs 3 GB of free disk in $DIR"
     if [ -z "${ARCHIVE:-}" ]; then
         ARCHIVE=$DIR/$NAME
         if [ ! -f "$ARCHIVE" ]; then
             command -v curl > /dev/null || stop "needs curl"
             say "downloading $NAME"
-            curl -fL --retry 3 -C - -o "$NAME.part" "$URL" || stop "no download from $URL"
+            curl -fL --progress-bar --retry 3 -C - -o "$NAME.part" "$URL" || stop "no download from $URL"
             mv "$NAME.part" "$NAME"
         fi
     fi
@@ -43,14 +43,14 @@ if [ ! -e depot/.unpacked ]; then
     touch depot/.unpacked
     [ "$ARCHIVE" != "$DIR/$NAME" ] || rm "$ARCHIVE"
 fi
-mkdir -p session cache tmp
+mkdir -p session tmp cache/fontconfig          # (without its folder the font library writes one cache to the home folder)
 for f in "$H"/session/*; do [ -e "session/${f##*/}" ] || cp "$f" session/; done
 # `start` opens this Julia with its own packages, caches and temporary files, from any folder
 cat > start <<'START'
 #!/bin/sh
 D=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 unset JULIA_PROJECT JULIA_LOAD_PATH
-export JULIA_DEPOT_PATH="$D/depot:" XDG_CACHE_HOME="$D/cache" TMPDIR="$D/tmp"
+export JULIA_DEPOT_PATH="$D/depot:" TMPDIR="$D/tmp" XDG_CACHE_HOME="$D/cache"
 exec "$D/julia/bin/julia" "$@"
 START
 chmod +x start
@@ -59,8 +59,10 @@ command -v "${CC:-cc}" > /dev/null || say "no C compiler (cc): the step that mak
 [ -n "$(ls /usr/share/fonts "$HOME/.fonts" "$HOME/.local/share/fonts" 2> /dev/null)" ] || say "no fonts found: the plots will have no readable labels"
 cd session
 case $MODE in
-    play)   say "the session, typed for you: $DIR/session/session.jl"
+    play)   rm -f decay
+            say "the session, typed for you: $DIR/session/session.jl"
             ../start --startup-file=no "$H/play.jl" session.jl ../times.tsv -- ../start --banner=no
+            [ -x decay ] || stop "the session did not make the program: a step above shows an error"
             say "the plots and the program are in $DIR/session. To type it yourself: $DIR/start" ;;
     prompt) say "type or paste from $DIR/session/session.jl; Ctrl-D ends the session"; exec ../start ;;
     setup)  say "ready: cd $DIR/session, then ../start" ;;
