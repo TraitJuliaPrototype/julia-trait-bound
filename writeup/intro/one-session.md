@@ -136,7 +136,7 @@ ODESolution: Success, 25 saved times from 0.0 to 24.0, 3 state variables
   at the end: [0.238301, 0.22818, 0.163746]
 ```
 
-**The idea: a library can take your function without being compiled again for it.** In plain Julia each new right-hand side is a new type, and the solver is compiled for it. Here the solver states what it needs from the function: which arguments it takes and what it returns. The solver's code is compiled once, with the package. Only `simulate`, `decay!` and a thin wrapper of it are compiled now: 3 functions, 0.12 s.
+**The idea: a library can take your function without being compiled again for it.** In plain Julia each new right-hand side is a new type, and the solver is compiled for it. Here the solver states what it needs from the function: which arguments it takes and what it returns. The solver's code is compiled once, with the package. Only `simulate`, `decay!` with a thin wrapper around it, and one small helper are compiled now: 3 functions, 0.12 s.
 
 The price is a call through a pointer at each step of the solver, some 25 ns. Where that matters, `ODEProblem(compiled_for(decay!), …)` compiles the solver for your function, as plain Julia does.
 
@@ -163,7 +163,7 @@ ODESolution: Success, 25 saved times from 0.0 to 24.0, 3 state variables
 julia> save("fit.png", fitplot(d, sol))
 ```
 
-**The idea: an edit costs what it changes.** `decay!` is new, so it and what calls it directly are compiled: 4 functions. The plot does not depend on it, and compiles nothing: 0.02 s.
+**The idea: an edit costs what it changes.** `decay!` is new, so it is compiled with what calls it directly and two helpers of the new formula: 4 functions. The plot does not depend on it, and compiles nothing: 0.02 s.
 
 ## 8. The steps as one function
 
@@ -203,6 +203,17 @@ julia> make_executable(main, "decay")
 - **The program is checked.** Starting at `main`, every call in it must have a method at types that are known. If one does not, nothing is built, and you are told which line of yours it is.
 - **The program is compiled,** with all it calls in the packages and in Julia, and nothing else. What you typed is taken from the prompt: the definitions that `main` needs, in their last form.
 
+A refusal looks like this. It is a program that picks the rows of each group from a file read without the struct:
+
+```
+ERROR: BuildError: main(::Vector{String}) is not fully typed: a build refuses 8 calls it cannot resolve, for 3 causes
+
+  REPL[3]:3  `d.group` is a `Column`, known only by its trait
+      → write `d.group::T`, with `T` the type it must have
+      5 calls are refused because of it, as `Core.kwcall(::@NamedTuple{digits::Int64}, ::typeof(round), ::Any)`
+…
+```
+
 **The idea: library code that was checked against its traits needs no compiler when the program runs.** Trait code names what it relies on, so the check has an answer. Plain Julia 1.13.2 has the same kind of build, but it refuses a call whose types are not known, and most packages have many: the same task with CSV, DataFrames, CairoMakie and OrdinaryDiffEq is refused with 1,082 errors.
 
 What `decay` is:
@@ -241,7 +252,7 @@ The session gives the same numbers for `visit2.csv`. **The idea: an error is wri
 ## What does not work yet
 
 - **Making the program takes the better part of a minute,** each time. `make_executable(main, "decay"; quick = true)` takes seconds and needs no C compiler. Its program starts Julia, so it is larger and slower.
-- **A program must state the schema.** Without the struct, the columns' types are not known before the file is read, and most of what a program does with them is refused. The message names the line, and not yet what to write: `TraitCSV.read(path, Visit)`.
+- **A program that works on a column's values must state the schema.** Without the struct, a column's type is known only when the file has been read. The mean of a column still builds; picking the rows of a group does not, as step 9 shows. The message says to write `d.group::T`, and not yet what is meant: `TraitCSV.read(path, Visit)`.
 - **A column with gaps does not join one without.** `vcat(d.conc, t.conc)` is a `Vector{Any}`.
 - **The packages are small.** A call they lack is a `MethodError`, as in step 2, with Julia's list of candidates after the useful lines.
 - **Some lines are for the library's developers:** "given 3 calls read from Julia's code", and a warning about internal bindings that `?TraitCSV.read` prints.

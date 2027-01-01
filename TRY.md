@@ -92,7 +92,7 @@ This opens the prompt in `~/trait-julia/session`. Paste `session.jl` a paragraph
 
 - **The packages are small.** TraitTables, TraitCSV, TraitMakie and TraitDifferentialEquations show the design. They have a fraction of what DataFrames, CSV, Makie and DifferentialEquations offer, and a call they lack is a `MethodError`.
 - **Making the program takes the better part of a minute,** each time. For the work in between, `make_executable(main, "decay"; quick = true)` takes seconds and gives a larger, slower program.
-- **A program must state the schema:** read a file with its struct, `TraitCSV.read(path, Visit)`. Without it the columns' types are not known, and most of what a program does with them is refused. The message does not yet say what to write.
+- **A program that works on a column's values must state the schema:** `TraitCSV.read(path, Visit)`. Without the struct it is refused, and the message does not yet say that this is what to write.
 - **A column with gaps does not join one without:** `vcat` of the two is a `Vector{Any}`.
 - **Some messages are for the library's developers:** "given 3 calls read from Julia's code", and the warning about internal bindings that `?TraitCSV.read` prints.
 - **The program runs on this machine, with this folder.** `make_executable(main, "decay"; bundle = true)` writes a folder that runs elsewhere. Without a `HOME` it prints warnings about a font cache.
