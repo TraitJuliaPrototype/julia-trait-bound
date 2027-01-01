@@ -26,6 +26,7 @@ site-src/
 /.jl-locks/
 /tools-local/logs/
 /.venvs/
+/.lean/
 
 
 /.julia-depot-e551-*/

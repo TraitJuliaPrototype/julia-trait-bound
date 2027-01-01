@@ -98,7 +98,7 @@ If every step of inference is monotone on an order with no infinite ascent, the 
 ## 7. What it does not do
 
 - It says nothing about time, size, messages or the porting work.
-- It proves nothing about the code. Julia's full subtyping is undecidable, so a proof covers a small core ([Belyakova and others, PLDI 2024](https://julbinb.github.io/files/papers/pldi2024_dec-julia-sub.pdf)).
+- It proves nothing about the code. Julia's full subtyping is undecidable, so a proof covers a small core ([Belyakova and others, PLDI 2024](https://julbinb.github.io/files/papers/pldi2024_dec-julia-sub.pdf)). The plan for one: [a formal semantics](2027-01-01-formal-semantics.md).
 - [The proofs](../design/proofs.md) of G1 and G2 take subtyping as given. The laws state what they take as given.
 
 ## 8. A checker of the laws (stage `laws`, E-1024, at work)
