@@ -101,7 +101,7 @@ If every step of inference is monotone on an order with no infinite ascent, the 
 - It proves nothing about the code. Julia's full subtyping is undecidable, so a proof covers a small core ([Belyakova and others, PLDI 2024](https://julbinb.github.io/files/papers/pldi2024_dec-julia-sub.pdf)).
 - [The proofs](../design/proofs.md) of G1 and G2 take subtyping as given. The laws state what they take as given.
 
-## 8. Next, if wanted: a checker of the laws
+## 8. A checker of the laws (stage `laws`, E-1024, at work)
 
 A tool in `experiments/tools/laws/`: it makes small types, wrappers with bounds and memberships at random, and asks each law of a build: L1 by values, L2 by two spellings, L3 and L4 before and after a membership is added and taken back, L5 to L7 directly. The laws that name no trait run on v1.13.2 too, as a control. It would have found 1228: the types of the earlier random pairs had no wrapper whose bound a membership meets.
 
